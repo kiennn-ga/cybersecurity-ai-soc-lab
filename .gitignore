@@ -1,0 +1,94 @@
+# =========================
+# Bí mật và cấu hình cục bộ
+# =========================
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+secrets/
+credentials*.json
+*.token
+
+# =========================
+# Dữ liệu Splunk và log thô
+# =========================
+splunk-data/
+splunk-var/
+splunk-etc/
+*.evtx
+*.pcap
+*.pcapng
+*.log
+logs/
+raw-logs/
+
+# =========================
+# VM, snapshot, đĩa ảo
+# =========================
+*.vdi
+*.vmdk
+*.vhd
+*.vhdx
+*.vmem
+*.vmsd
+*.vmx
+*.vmxf
+*.nvram
+*.ova
+*.ovf
+*.iso
+.vagrant/
+Snapshots/
+Virtual Machines/
+
+# =========================
+# Báo cáo sinh tự động (chỉ giữ báo cáo mẫu trong docs/samples/)
+# =========================
+reports/*
+!reports/.gitkeep
+
+# =========================
+# Kết quả chạy tạm, cache
+# =========================
+evaluation/tmp/
+evaluation/cache/
+.cache/
+llm_cache/
+*.sqlite
+*.sqlite3
+
+# =========================
+# Python
+# =========================
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+dist/
+build/
+
+# =========================
+# Công cụ, editor, hệ điều hành
+# =========================
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# =========================
+# Docker override cục bộ
+# =========================
+docker-compose.override.yml

@@ -1,0 +1,25 @@
+# Cài đặt (chạy một lần trong thư mục repo):
+#   pip install pre-commit
+#   pre-commit install
+#   pre-commit run --all-files     # quét thử toàn bộ repo
+#
+# Sau khi cài, nên chạy `pre-commit autoupdate` để cập nhật phiên bản hook mới nhất.
+
+repos:
+  # Quét bí mật (API key, token, mật khẩu) trước khi commit
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.0
+    hooks:
+      - id: gitleaks
+
+  # Kiểm tra vệ sinh repo
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: detect-private-key
+      - id: check-added-large-files
+        args: ["--maxkb=1024"]
+      - id: check-yaml
+      - id: check-merge-conflict
+      - id: end-of-file-fixer
+      - id: trailing-whitespace

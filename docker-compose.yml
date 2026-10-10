@@ -1,0 +1,28 @@
+# Giá trị lấy từ file .env (cùng thư mục). KHÔNG ghi mật khẩu thật vào file này.
+services:
+  splunk:
+    image: splunk/splunk:${SPLUNK_VERSION:-latest}   # nên ghim phiên bản cụ thể trong .env
+    container_name: splunk_siem
+    restart: unless-stopped
+    mem_limit: ${SPLUNK_MEM_LIMIT:-4g}               # giới hạn RAM cho máy 16 GB
+    environment:
+      - SPLUNK_START_ARGS=--accept-license
+      - SPLUNK_GENERAL_TERMS=--accept-sgt-current-at-splunk-com
+      - SPLUNK_PASSWORD=${SPLUNK_PASSWORD:?Hãy đặt SPLUNK_PASSWORD trong file .env}
+    ports:
+      - "127.0.0.1:8000:8000"   # Splunk Web UI (chỉ truy cập từ máy host)
+      - "127.0.0.1:8089:8089"   # REST API (script đánh giá, kiểm thử từ máy host)
+      - "9997:9997"             # Nhận log từ Universal Forwarder trên các VM
+    volumes:
+      - splunk_var:/opt/splunk/var
+      - splunk_etc:/opt/splunk/etc
+    networks:
+      - soc-lab
+
+networks:
+  soc-lab:
+    name: soc-lab
+
+volumes:
+  splunk_var:
+  splunk_etc:

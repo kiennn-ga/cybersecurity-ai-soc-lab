@@ -57,7 +57,13 @@ Nếu phải sửa luật baseline hoặc prompt sau khi đã khóa: ghi rõ ở
 ---
 
 ## Tóm tắt cuối mỗi tuần
+## 2026-10-12 — Dọn log 2 host cũ
 
+- Xóa log của `WIN10-01` (latest 2026-10-09 14:09) và `DC01` (latest 2026-10-11 23:46) bằng `| delete`.
+- Lý do: UF đã đổi hostname sang `WIN10-CLIENT` và `DC-SERVER`.
+- Kết quả: `index=windows_* | stats count by host` chỉ còn 2 host mới.
+- Lưu ý: `| delete` chỉ ẩn event khỏi search, không giải phóng disk.
+- Đã gỡ role `can_delete` khỏi admin sau khi hoàn tất.
 > Điền vào cuối tuần.
 
 ### Tuần N: tóm tắt

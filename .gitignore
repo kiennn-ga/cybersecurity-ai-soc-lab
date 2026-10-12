@@ -92,3 +92,16 @@ desktop.ini
 # Docker override cục bộ
 # =========================
 docker-compose.override.yml
+
+# =========================
+#atomic red team
+# =========================
+# Dump, binary công cụ, framework tải về, kết quả chạy
+# =========================
+*.dmp
+*.exe
+*.dll
+atomic-red-team/
+AtomicRedTeam/
+attacks/**/output/
+attacks/**/results/

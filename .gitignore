@@ -105,3 +105,4 @@ atomic-red-team/
 AtomicRedTeam/
 attacks/**/output/
 attacks/**/results/
+attacks/logs/

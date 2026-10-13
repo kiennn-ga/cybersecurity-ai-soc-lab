@@ -50,6 +50,8 @@ _Chưa có. Số liệu sẽ được bổ sung sau tuần 8, gồm: detection r
 
 Chi tiết phương pháp so sánh có AI / không AI: `docs/baseline-comparison.md` (sẽ bổ sung).
 
+Project có kiểm chứng ngoài lab trên dữ liệu công khai
+
 ## 5. Yêu cầu môi trường
 
 - Máy chủ 16 GB RAM (đã tính toán ngân sách tài nguyên cho 2 VM Windows, Splunk, WSL2).

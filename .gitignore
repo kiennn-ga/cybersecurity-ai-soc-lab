@@ -93,16 +93,8 @@ desktop.ini
 # =========================
 docker-compose.override.yml
 
-# =========================
-#atomic red team
-# =========================
-# Dump, binary công cụ, framework tải về, kết quả chạy
-# =========================
-*.dmp
-*.exe
-*.dll
+# Atomic Red Team framework tải về (chỉ commit attacks/atomic/selected-tests.md)
 atomic-red-team/
 AtomicRedTeam/
-attacks/**/output/
-attacks/**/results/
-attacks/logs/
+atomics/
+invoke-atomicredteam/

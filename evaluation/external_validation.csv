@@ -1,0 +1,5 @@
+# Kết quả chạy SPL cốt lõi + 2 nhánh triage (AI/baseline) trên log thực tế bên ngoài lab.
+# Nguồn dữ liệu: Security-Datasets (Mordor) hoặc EVTX-ATTACK-SAMPLES — ghi rõ ở cột source_dataset.
+# KHÔNG dùng ground_truth.csv của lab — dùng nhãn công bố sẵn của chính bộ dữ liệu.
+# Điền từ tuần 4 (thử nghiệm nạp dữ liệu) và tuần 8 (chạy đầy đủ).
+run_id,date,source_dataset,source_file,mitre_technique,pipeline,detected,ground_truth_label,correct_severity,correct_technique,time_to_detect_sec,ai_latency_sec,notes

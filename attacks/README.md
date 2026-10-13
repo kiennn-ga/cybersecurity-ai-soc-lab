@@ -1,22 +1,36 @@
 # Attack Scenarios – LAB ONLY
 
-> ⚠️ **CẢNH BÁO:** Toàn bộ script trong thư mục này chỉ dùng cho **lab cô lập** của chính bạn.
-> - Script bash (`_common.sh`) từ chối chạy nếu `TARGET_IP` không nằm trong danh sách đích lab (`LAB_ALLOWED_TARGETS`).
+> ⚠️ **CẢNH BÁO:** Các script trong thư mục này mô phỏng kỹ thuật tấn công, chỉ dùng cho **lab cô lập** của chính bạn.
+> - Script bash (`_common.sh`) từ chối chạy nếu `TARGET_IP` không nằm trong `LAB_ALLOWED_TARGETS`.
 > - Script PowerShell (`_common.ps1`) từ chối chạy nếu máy hiện tại không phải VM lab (`WIN10-CLIENT`, `DC-SERVER`).
 > - **KHÔNG** chạy với mục tiêu thật hoặc trên máy không thuộc lab. Xem [SECURITY.md](../SECURITY.md).
+>
+> Dữ liệu hoạt động bình thường (không phải tấn công), dùng để đo cảnh báo giả, nằm ở [`../benign/`](../benign/README.md) — thư mục riêng, ngang hàng với `attacks/`.
 
 ## Cấu trúc
 
-| Thư mục | Mô tả | MITRE |
+### Kịch bản tấn công (cốt lõi)
+
+| Thư mục | Mô tả | MITRE | Chạy ở đâu | Guard |
+|---|---|---|---|---|
+| `powershell/` | PowerShell đáng ngờ | T1059.001 | VM | `_common.ps1` |
+| `persistence/` | Scheduled Task, Registry Run Key | T1053.005, T1547.001 | VM | `_common.ps1` |
+| `credential-dumping/` | Truy cập bộ nhớ LSASS (qua Atomic Red Team) | T1003.001 | VM | `_common.ps1` |
+| `bruteforce-rdp-smb/` | Brute force RDP/SMB | T1110 | Máy tấn công | `_common.sh` |
+
+### Kịch bản mở rộng (chỉ làm nếu còn thời gian)
+
+| Thư mục | Mô tả | MITRE | Chạy ở đâu | Guard |
+|---|---|---|---|---|
+| `nmap/` | Quét cổng | T1046 | Máy tấn công | `_common.sh` |
+| `lateral-movement/` | Di chuyển ngang | T1021 | Tùy kỹ thuật | Xem README riêng |
+
+### Khác
+
+| Thư mục | Mô tả | Khi nào làm |
 |---|---|---|
-| `powershell/` | PowerShell đáng ngờ | T1059.001 |
-| `persistence/` | Scheduled Task, Registry Run Key | T1053, T1547 |
-| `credential-dumping/` | Truy cập bộ nhớ LSASS | T1003.001 |
-| `bruteforce-rdp-smb/` | Brute force RDP/SMB | T1110 |
-| `nmap/` | Quét cổng | T1046 |
-| `lateral-movement/` | Lateral movement | T1021 |
-| `atomic/` | Danh sách test Atomic Red Team đã chọn | — |
-| `benign/` (thư mục gốc repo) | Hoạt động bình thường để đo cảnh báo giả | — |
+| `atomic/` | Danh sách Atomic Red Team test đã chọn + runner | Tuần 2 trở đi |
+| `../benign/` (ở gốc repo, không nằm trong `attacks/`) | Hoạt động bình thường, đo cảnh báo giả | Tuần 4 |
 
 ## Thiết lập trước khi chạy
 
@@ -28,7 +42,7 @@
    export TARGET_IP="<IP VM đích>"
    ```
 
-3. Đảm bảo `LAB_ALLOWED_TARGETS` (danh sách IP đích, cách nhau bởi dấu cách) hoặc `TARGET_WIN10_IP` / `TARGET_WINSERVER_IP` đã được đặt. Chỉ IP nằm trong danh sách này mới được phép.
+3. Đảm bảo `LAB_ALLOWED_TARGETS` (hoặc `TARGET_WIN10_IP` / `TARGET_WINSERVER_IP`) đã được đặt. Chỉ IP trong danh sách này mới được phép.
 
 ## Cách dùng
 
@@ -38,7 +52,6 @@ Script bash phải source `_common.sh`:
 #!/usr/bin/env bash
 source "$(dirname "$0")/../_common.sh"
 banner "T1059.001 – PowerShell đáng ngờ"
-# ... logic tấn công
 ```
 
 Script PowerShell chạy trên VM phải dot-source `_common.ps1`:
@@ -46,13 +59,14 @@ Script PowerShell chạy trên VM phải dot-source `_common.ps1`:
 ```powershell
 . "$PSScriptRoot\..\_common.ps1"
 Show-LabBanner "T1003.001 – LSASS access"
-# ... logic kiểm thử
 ```
+
+Mỗi kịch bản là một **orchestrator** (`run.ps1` / `run.sh`) nhận tham số `-Variant` / `--variant`; các file trong `variants/` chỉ định nghĩa hàm, không tự chạy, để không thể bỏ qua guard.
 
 ## Log
 
-Nhật ký chạy được ghi vào `attacks/logs/attacks.log` (đã nằm trong `.gitignore`, không commit).
+Nhật ký chạy ghi vào `attacks/logs/attacks.log` (đã nằm trong `.gitignore`, không commit).
 
-## Quy ước cho mỗi kịch bản
+## Quy ước README cho mỗi kịch bản
 
-Mỗi thư mục có `README.md` ghi: mục tiêu, MITRE technique, điều kiện trước, cách chạy, dấu vết kỳ vọng, dấu vết quan sát được (điền sau khi chạy thật), cách dọn dẹp, và lưu ý về Defender.
+Mục tiêu, MITRE technique, điều kiện trước, cách chạy, dấu vết kỳ vọng (tách theo biến thể), dấu vết quan sát được (điền sau khi chạy thật), cách dọn dẹp, lưu ý về Defender.

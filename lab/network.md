@@ -39,6 +39,9 @@
 
     + Nhược: Phải cấu hình firewall.
 
+## Dữ liệu ngoài
+- Splunk sẽ nhận thêm dữ liệu nạp trực tiếp (qua “Add Data”), không qua forwarder
+
 ## IP nguồn khi tấn công từ WSL2 / Docker
 
 Khi máy tấn công chạy trong WSL2 hoặc Docker, kết nối tới VM thường đi qua NAT của máy host, nên log trên VM có thể ghi **IP nguồn là IP của host/gateway**, không phải IP riêng của máy tấn công. Ghi lại IP nguồn thực tế quan sát được trong log (Security 4625, Sysmon Event ID 3) để dùng khi viết SPL:

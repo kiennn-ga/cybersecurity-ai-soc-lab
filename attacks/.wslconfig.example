@@ -1,0 +1,5 @@
+[wsl2]
+memory=4GB       # Giới hạn Docker/WSL tối đa 4GB RAM (đủ mượt cho Splunk lab)
+processors=2     # Cấp tối đa 2 nhân CPU
+swap=2GB
+localhostForwarding=true

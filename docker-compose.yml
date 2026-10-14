@@ -16,6 +16,7 @@ services:
     volumes:
       - splunk_var:/opt/splunk/var
       - splunk_etc:/opt/splunk/etc
+      - ./splunk-config/default:/opt/splunk/etc/apps/soc_lab_app/default
     networks:
       - soc-lab
 
@@ -25,4 +26,8 @@ networks:
 
 volumes:
   splunk_var:
+    external: true
+    name: splunk-lab_splunk_var
   splunk_etc:
+    external: true
+    name: splunk-lab_splunk_etc

@@ -70,3 +70,13 @@ Nhật ký chạy ghi vào `attacks/logs/attacks.log` (đã nằm trong `.gitign
 ## Quy ước README cho mỗi kịch bản
 
 Mục tiêu, MITRE technique, điều kiện trước, cách chạy, dấu vết kỳ vọng (tách theo biến thể), dấu vết quan sát được (điền sau khi chạy thật), cách dọn dẹp, lưu ý về Defender.
+
+# Cấu hình Máy Tấn Công (Attacker Machine - WSL2)
+
+Để tiết kiệm RAM trên hệ thống host 16 GB, máy tấn công ưu tiên chạy trực tiếp trên **WSL2 (Kali Linux hoặc Ubuntu)** thay vì chạy thêm một máy ảo độc lập hoặc container nặng.
+
+## Giới hạn tài nguyên WSL2
+1. Copy file `.wslconfig.example` trong thư mục này tới `C:\Users\<Username>\.wslconfig`.
+2. Mở PowerShell trên Windows Host và khởi động lại WSL:
+   ```powershell
+   wsl --shutdown

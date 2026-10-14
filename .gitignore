@@ -92,3 +92,9 @@ desktop.ini
 # Docker override cục bộ
 # =========================
 docker-compose.override.yml
+
+# Atomic Red Team framework tải về (chỉ commit attacks/atomic/selected-tests.md)
+atomic-red-team/
+AtomicRedTeam/
+atomics/
+invoke-atomicredteam/

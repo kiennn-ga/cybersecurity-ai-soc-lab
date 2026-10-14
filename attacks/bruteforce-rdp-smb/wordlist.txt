@@ -1,0 +1,14 @@
+# Wordlist nhỏ, tự tạo cho tài khoản thử nghiệm trong lab.
+# KHÔNG dùng wordlist thật hoặc tải về từ Internet — mục đích chỉ là sinh
+# đủ số lần đăng nhập sai để vượt ngưỡng phát hiện (ví dụ 20 lần với PSO
+# đã cấu hình LockoutThreshold=20, xem lab/win-server.md).
+WrongPass1
+WrongPass2
+WrongPass3
+Summer2024
+Password123
+Winter2024!
+Spring2025
+Autumn2025
+Test1234
+Qwerty123

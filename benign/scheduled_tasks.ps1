@@ -1,7 +1,7 @@
 # Mô phỏng tạo scheduled task hợp lệ (ví dụ dọn dẹp định kỳ), để đối chứng
 # với kịch bản persistence/ (T1053.005).
 . "$PSScriptRoot\..\attacks\_common.ps1"
-Show-LabBanner "Benign – scheduled task"
+Show-LabBanner "Benign - scheduled task"
 
 $taskName = "LabBenignCleanup"
 Write-LabLog "Tạo scheduled task hợp lệ: $taskName"

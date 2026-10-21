@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Orchestrator cho T1053.005 / T1547.001 – Persistence.
+    Orchestrator cho T1053.005 / T1547.001 - Persistence.
 .DESCRIPTION
     Dot-source guard (_common.ps1) + các hàm biến thể, dispatch theo -Variant.
     Các file trong variants\ chỉ định nghĩa hàm – không tự chạy.
@@ -16,7 +16,7 @@ param(
 . "$PSScriptRoot\variants\registry_run_key.ps1"
 . "$PSScriptRoot\variants\scheduled_task.ps1"
 
-Show-LabBanner "T1053.005 / T1547.001 – Persistence (orchestrator)"
+Show-LabBanner "T1053.005 / T1547.001 - Persistence (orchestrator)"
 
 $variants = if ($Variant -eq 'all') { @('registry_run_key', 'scheduled_task') } else { @($Variant) }
 Write-LabLog "Biến thể sẽ chạy: $($variants -join ', ')"

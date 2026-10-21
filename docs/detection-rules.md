@@ -1,0 +1,183 @@
+# Tài liệu Đặc tả Bộ luật Phát hiện (Detection Rules Specification - v1.1)
+
+Tài liệu này mô tả chi tiết logic kỹ thuật, nguồn dữ liệu, quy ước trường đầu ra, kết quả kiểm thử biến thể và các hạn chế đã biết cho bộ luật phát hiện SPL (phiên bản 1) của đồ án **Cybersecurity Detection Lab with AI-Powered Triaging & Reporting**.
+
+> **Thay đổi so với v1.0**: hiệu đính lại Bảng kiểm thử (mục 3) theo đúng bằng chứng đã thu được trong phiên test RULE-004/005/006; hạ mức tin cậy các mục chưa có ảnh chụp xác nhận; sửa mâu thuẫn nội bộ ở RULE-006; thêm ghi chú phạm vi xác nhận cho sourcetype và Logon_Type.
+
+---
+
+## 1. Quy ước Thiết kế & Định dạng Đầu ra
+
+Mọi câu truy vấn phát hiện (SPL) phải tuân thủ chuẩn giao diện đầu ra thống nhất để dịch vụ AI Triage & Reporting ở Tuần 5 có thể tự động phân tích và xử lý mà không cần viết lại parser:
+
+### 1.1. Bảy (7) cột chuẩn bắt buộc
+1. `_time`: Thời gian ghi nhận sự kiện (định dạng timestamp mặc định của Splunk).
+2. `host`: Tên máy tính/endpoint phát sinh sự kiện.
+3. `User`: Tài khoản người dùng liên quan đến hành vi (hoặc `TargetUserName`). Nếu không có dữ liệu thực tế, điền giá trị `"N/A"`.
+4. `Image`: Đường dẫn đầy đủ của tiến trình thực thi (Process Image).
+5. `CommandLine`: Chuỗi dòng lệnh và tham số thực thi (đối với PowerShell 4104, trích đoạn nội dung script).
+6. `ParentImage`: Đường dẫn đầy đủ của tiến trình cha. Điền `"N/A"` nếu sự kiện không có ngữ cảnh tiến trình cha (ví dụ: Sysmon 13, Event 4625).
+7. `ParentCommandLine`: Dòng lệnh của tiến trình cha. Điền `"N/A"` nếu không có dữ liệu.
+
+### 1.2. Cột ngữ cảnh bổ sung
+- Nằm ngay sau 7 cột chuẩn, bắt đầu bằng `EventCode`.
+- Tuyệt đối không nhồi các trường ngữ cảnh riêng (như `TargetImage`, `GrantedAccess`, `src_ip`, `CallTrace`) vào 7 cột chuẩn.
+
+### 1.3. Cấu hình môi trường Lab thực tế
+- **Index**: Mặc định sử dụng `index=windows_security` (hoặc cấu hình tùy chỉnh tương ứng trong `indexes.conf`).
+- **Sourcetype — phạm vi đã xác nhận**: `XmlWinEventLog` (không dùng hậu tố `:Security`) đã được **xác nhận bằng dữ liệu thật** cho các sự kiện thuộc kênh Security (4625, 4740, 4624 — dùng cho RULE-004/005/006). Sysmon (EventCode 1, 10, 13 — dùng cho RULE-001/002/003) và PowerShell Operational (EventCode 4104 — RULE-001) thường được thu qua input add-on khác và **có thể có sourcetype khác** (ví dụ dạng `XmlWinEventLog:Microsoft-Windows-Sysmon/Operational`). Trước khi tin tưởng tuyệt đối RULE-001/002/003 chạy đúng, xác nhận bằng:
+  ```spl
+  index=windows_* (EventCode=1 OR EventCode=10 OR EventCode=13 OR EventCode=4104)
+  | stats count by sourcetype, EventCode
+  ```
+- **Xử lý Regex**: Ký tự `\` trong chuỗi đường dẫn/registry bắt buộc phải escape bằng 4 dấu gạch chéo ngược (`\\\\`) khi dùng trong hàm `match()`.
+
+---
+
+## 2. Chi tiết Bộ luật Phát hiện
+
+### RULE-001: Suspicious PowerShell Execution
+- **File**: `splunk-config/queries/powershell_suspicious.spl`
+- **Mục tiêu**: Phát hiện việc khởi chạy tiến trình PowerShell với các tham số che giấu, tải payload từ xa hoặc thực thi mã độc trong bộ nhớ (T1059.001).
+- **Nguồn log & EventCode**:
+  - `Sysmon EventCode=1` (Process Creation)
+  - `PowerShell/Operational EventCode=4104` (Script Block Logging)
+- **Logic SPL**:
+  - Lọc tiến trình `powershell.exe`/`pwsh.exe` kèm cờ tham số đáng ngờ: mã hóa base64 (`-e`, `-enc`, `-encodedcommand`), ẩn cửa sổ (`-w hidden`, `-windowstyle hidden`), bỏ qua Execution Policy (`bypass`), thực thi biểu thức tải động (`iex`, `iwr`, `downloadstring`, `frombase64string`).
+  - Sử dụng ranh giới từ `(^|[^a-z])` để tránh bắt nhầm (False Positive) các từ khóa hợp lệ như `-Encoding` hay `iexplore.exe`.
+  - Đối với Event 4104: Trích xuất 2000 ký tự đầu của `ScriptBlockText` vào `CommandLine`.
+- **Cột đầu ra**:
+  `_time, host, User, Image, CommandLine, ParentImage, ParentCommandLine, EventCode`
+- **Hạn chế đã biết**:
+  - Các script quản trị hợp lệ trong nội bộ có thể kích hoạt cảnh báo nếu dùng `-NoProfile` (`-nop`) hoặc `Bypass`. Cần xây dựng Whitelist/Baseline ở Tuần 4.
+
+---
+
+### RULE-002: Persistence via Scheduled Task or Registry Run Key
+- **File**: `splunk-config/queries/persistence.spl`
+- **Mục tiêu**: Phát hiện kẻ tấn công thiết lập cơ chế duy trì quyền truy cập (Persistence) thông qua tác vụ định thời hoặc khóa khởi động Run/RunOnce (T1053.005, T1547.001).
+- **Nguồn log & EventCode**:
+  - `Sysmon EventCode=1` (Thực thi `schtasks.exe /create` hoặc `reg.exe add ...\CurrentVersion\Run`)
+  - `Sysmon EventCode=13` (Registry Value Set trực tiếp vào các khóa Run/RunOnce)
+- **Logic SPL**:
+  - Bắt lệnh dòng lệnh gọi `schtasks.exe` tạo tác vụ mới (`/create`).
+  - Bắt lệnh `reg.exe` thao tác ghi đè/thêm giá trị vào registry autostart.
+  - Bắt sự kiện Sysmon 13 khi có bất kỳ tiến trình nào ghi dữ liệu vào registry hive `SOFTWARE\Microsoft\Windows\CurrentVersion\Run` hoặc `RunOnce`.
+  - Chuẩn hóa: Với Event 13 không có tiến trình cha, `ParentImage` và `ParentCommandLine` được đặt là `"N/A"`.
+- **Cột đầu ra**:
+  `_time, host, User, Image, CommandLine, ParentImage, ParentCommandLine, EventCode, TargetObject, Details`
+- **Hạn chế đã biết**:
+  - Các chương trình cài đặt phần mềm hợp lệ (software installers/updaters) thường tự động ghi Run key khi hoàn tất cài đặt, gây cảnh báo giả.
+
+---
+
+### RULE-003: OS Credential Dumping (LSASS & SAM/SYSTEM)
+- **File**: `splunk-config/queries/credential_dumping.spl`
+- **Mục tiêu**: Phát hiện hành vi đọc trích xuất bộ nhớ tiến trình xác thực `lsass.exe` hoặc sao lưu trái phép các hive cơ sở dữ liệu SAM/SYSTEM/SECURITY (T1003.001, T1003.002).
+- **Nguồn log & EventCode**:
+  - `Sysmon EventCode=10` (Process Access tới `lsass.exe`)
+  - `Sysmon EventCode=1` (Thực thi `comsvcs.dll`, `procdump`, `mimikatz`, `reg save`)
+- **Logic SPL**:
+  - Bắt tiến trình mở handle tới `TargetImage` kết thúc bằng `\lsass.exe` với quyền truy cập đặc biệt (`GrantedAccess` thuộc nhóm `0x1fffff, 0x1f3fff, 0x1010, 0x1410, 0x1438, 0x143a`). Chuẩn hóa chữ thường bằng `lower(GrantedAccess)`.
+  - Bắt dòng lệnh sử dụng tiện ích có sẵn (LOLBAS) như `rundll32.exe comsvcs.dll, #24` / `MiniDump`, `procdump.exe -ma lsass`, hoặc lệnh trích xuất cơ sở dữ liệu `reg.exe save hklm\sam` / `system` / `security`.
+- **Cột đầu ra**:
+  `_time, host, User, Image, CommandLine, ParentImage, ParentCommandLine, EventCode, SourceImage, TargetImage, GrantedAccess, CallTrace`
+- **Hạn chế đã biết**:
+  - Quyền truy cập `0x1010` và `0x1410` bị kích hoạt bởi các tiến trình hệ thống và bảo mật hợp lệ (`csrss.exe`, `svchost.exe`, `MsMpEng.exe`). Cần phân tích CallTrace và áp dụng Whitelist tiến trình ở Tuần 4.
+
+---
+
+### RULE-004: RDP and SMB Password Brute Force
+- **File**: `splunk-config/queries/bruteforce.spl`
+- **Mục tiêu**: Phát hiện các đợt tấn công dò quét mật khẩu (Password Guessing) hoặc thử mật khẩu diện rộng (Password Spraying) qua dịch vụ RDP hoặc SMB/IPC$ (T1110.001, T1110.003).
+- **Nguồn log & EventCode**:
+  - `XmlWinEventLog EventCode=4625` (An account failed to log on)
+  - `XmlWinEventLog EventCode=4740` (A user account was locked out)
+- **Logic SPL**:
+  - Lọc sự kiện xác thực mạng thất bại. Chỉ `Logon_Type=3` (SMB qua `net use`) đã được **xác nhận bằng dữ liệu thật** trong lab này. `Logon_Type=10` (RDP) được giữ trong điều kiện lọc cho mục đích tổng quát hóa nhưng **chưa được kiểm thử** — cần một kịch bản tấn công RDP riêng để xác nhận trước khi coi là đã kiểm chứng.
+  - Phân loại chi tiết dùng field `Sub_Status` (khác với field `Status` dùng ở RULE-005 — cả hai field cùng tồn tại trên event 4625, không phải lỗi đánh máy), chuẩn hóa bằng `lower(Sub_Status)` để tránh phân biệt hoa/thường (ví dụ `0xC000006A` vs `0xc000006a`).
+  - Trích xuất địa chỉ IP nguồn: `coalesce(IpAddress, Source_Network_Address, src)`.
+  - Gom nhóm sự kiện vào cửa sổ thời gian 5 phút (`bucket _time span=5m`), tính tổng số lần thất bại (`failed_count`) và số lượng tài khoản đích khác nhau (`dc(TargetUserName)`).
+  - Ngưỡng kích hoạt cảnh báo: `failed_count >= 5` từ cùng một IP nguồn.
+- **Cột đầu ra**:
+  `_time, host, User, Image, CommandLine, ParentImage, ParentCommandLine, EventCode, src_ip, failed_count, user_count`
+- **Hạn chế đã biết**:
+  - Cơ chế `bucket span=5m` có thể bỏ sót trường hợp tấn công chậm (low-and-slow) hoặc bị chia cắt chuỗi thất bại ở biên cửa sổ thời gian — **đã quan sát thực tế**: một đợt 20 lần thất bại liên tiếp (03:20–03:21) bị chia thành hai bucket (14 + 6), vẫn vượt ngưỡng 5 ở cả hai bucket nên không bỏ sót lần này, nhưng với đợt tấn công ít lần hơn việc chia bucket có thể khiến không bucket nào đạt ngưỡng. Tuần 4 sẽ cân nhắc chuyển sang `streamstats time_window=5m`.
+  - `Caller_Computer_Name` trên Event 4740 trong lab luôn trả về `"N/A"`.
+
+---
+
+### RULE-005: Brute Force with Correct Password but Logon Denied
+- **File**: `splunk-config/queries/bruteforce_credential_leak.spl`
+- **Mục tiêu**: Phát hiện dấu hiệu lộ lọt thông tin xác thực (mật khẩu nhập vào là chính xác nhưng bị hệ điều hành từ chối đăng nhập do vi phạm chính sách đăng nhập, giờ giới hạn, tài khoản vô hiệu hóa hoặc quyền hạn không đủ) (T1110.001).
+- **Nguồn log & EventCode**:
+  - `XmlWinEventLog EventCode=4625`
+- **Logic SPL**:
+  - Bắt các sự kiện Event 4625 có mã `Status` đặc thù (lưu ý: dùng field `Status`, khác với `Sub_Status` của RULE-004):
+    - `0xC000015B`: Người dùng không được cấp quyền đăng nhập (Logon type not granted).
+    - `0xC0000072`: Tài khoản đang bị vô hiệu hóa (Account disabled).
+    - `0xC0000193`: Tài khoản đã hết hạn (Account expired).
+    - `0xC0000071`: Mật khẩu hết hạn (Password expired).
+    - `0xC000006E`: Đăng nhập ngoài khung giờ cho phép hoặc máy tính không thuộc danh sách cho phép (Logon outside authorized hours/workstation).
+  - Không lọc theo `Logon_Type`: dữ liệu thật trong lab cho thấy các sự kiện này xuất hiện với `Logon_Type=2` (interactive), không phải `3`; lọc cứng `Logon_Type=3` sẽ loại bỏ toàn bộ kết quả.
+- **Cột đầu ra**:
+  `_time, host, User, Image, CommandLine, ParentImage, ParentCommandLine, EventCode, src_ip, Status`
+- **Trạng thái kiểm thử**: đã quan sát được 2 sự kiện thật với `Status=0xC000015B` khi chưa lọc `Logon_Type`; cần chạy lại và lưu ảnh chụp để xác nhận chính thức trước khi đánh dấu "Đã kiểm thử — đạt" trong mục 3.
+- **Hạn chế đã biết**:
+  - Cần đối chiếu với danh sách mã phụ thuộc vào Domain Controller và cấu hình OS. Cần kết hợp phân tích tương quan để đánh giá mức độ rủi ro.
+
+---
+
+### RULE-006: Successful Logon After Brute Force (Possible Compromise)
+- **File**: `splunk-config/queries/bruteforce_compromised.spl`
+- **Mục tiêu**: Phát hiện dấu hiệu tài khoản đã bị xâm phạm thành công ngay sau một chuỗi nỗ lực dò quét mật khẩu thất bại (T1110, Initial Access).
+- **Nguồn log & EventCode**:
+  - `XmlWinEventLog EventCode=4624` (An account was successfully logged on)
+- **Logic SPL**:
+  - Trích xuất sự kiện đăng nhập thành công (`Logon_Type IN (3, 10)`).
+  - **Bản v1 chỉ liệt kê, KHÔNG tương quan với chuỗi 4625 trước đó.** Vì vậy rule này ở trạng thái hiện tại sẽ khớp với **bất kỳ đăng nhập thành công nào qua mạng**, kể cả hoàn toàn bình thường (máy trạm join domain, tài khoản dịch vụ, người dùng hợp lệ) — không riêng gì trường hợp "sau brute force". Tên rule và mục tiêu mô tả ở trên chỉ đúng khi được dùng **kết hợp thủ công** với kết quả RULE-004 trong cùng cửa sổ thời gian và cùng `src_ip`/`TargetUserName`, hoặc sau khi triển khai `transaction`/sliding window như nêu ở mục 4.
+- **Cột đầu ra**:
+  `_time, host, User, Image, CommandLine, ParentImage, ParentCommandLine, EventCode, src_ip, Logon_Type`
+- **Trạng thái kiểm thử — quan trọng**: trong kịch bản tấn công đã chạy ở lab này (toàn bộ 20+ lần thử đều dùng mật khẩu sai), **không có sự kiện đăng nhập thành công nào phát sinh từ chính kịch bản brute force**, vì tấn công chưa bao giờ gửi đúng mật khẩu. Do đó rule này **chưa được kiểm chứng với một ca dương tính thật** (true positive) trong phiên làm việc hiện tại. Để kiểm chứng, cần tạo thêm một bước: mở khóa tài khoản và đăng nhập bằng đúng mật khẩu ngay sau chuỗi thất bại (trong vòng khung thời gian tương quan dự kiến), sau đó chạy lại.
+- **Hạn chế đã biết**:
+  - Bản v1 chưa tự động tương quan liên kết thời gian giữa chuỗi Event 4625 và Event 4624. Cần triển khai lệnh `transaction` hoặc logic cửa sổ trượt (sliding window) ở giai đoạn tiếp theo để giảm cảnh báo giả từ các phiên làm việc bình thường.
+
+  - Trường User cho sự kiện 4104 là SID (ví dụ S-1-5-21-..., S-1-5-18 cho SYSTEM), không phải username — đã xác nhận bằng fieldsummary. Hiển thị dạng SID:<giá trị> để phân biệt với username thật từ Sysmon. Dịch SID sang tên (nếu cần) để lại cho giai đoạn sau.
+---
+
+## 3. Bảng Tổng Hợp Kiểm Thử Biến Thể Tấn Công
+
+Bảng dưới đây ghi nhận kết quả kiểm thử. Cột "Mức tin cậy" phân biệt rõ giữa kết quả đã có ảnh chụp/bằng chứng xác nhận trong phiên làm việc gần nhất, và kết quả còn mang tính kế thừa từ các phiên trước hoặc chưa kiểm chứng — **đây là điểm sửa chính so với bản v1.0**, vốn ghi toàn bộ 12 mục là "Bắt được" mà không phân biệt mức độ xác nhận, trong đó mục 10 và 12 không có cơ sở từ dữ liệu đã thu thập.
+
+| STT | Kịch bản / Biến thể tấn công | Mã luật | Kết quả | Mức tin cậy | Ghi chú |
+| :---: | :--- | :---: | :---: | :---: | :--- |
+| 1 | PowerShell Download Cradle (`IWR`, `DownloadString`) | RULE-001 | Bắt được | Kế thừa (phiên trước) | `docs/images/week3/rule1_powershell_cradle.png` — xác nhận file ảnh còn tồn tại trước khi nộp báo cáo |
+| 2 | PowerShell Encoded Command | RULE-001 | Bắt được | Kế thừa (phiên trước) | `docs/images/week3/rule1_powershell_enc.png` |
+| 3 | PowerShell Hidden Window | RULE-001 | Bắt được | Kế thừa (phiên trước) | `docs/images/week3/rule1_powershell_hidden.png` |
+| 4 | Scheduled Task Persistence | RULE-002 | Bắt được | Kế thừa (phiên trước) | `docs/images/week3/rule2_schtasks_create.png` |
+| 5 | Registry Run Key Persistence | RULE-002 | Bắt được | Kế thừa (phiên trước) | `docs/images/week3/rule2_reg_run.png` |
+| 6 | LSASS Dump qua `comsvcs.dll` ordinal `#24` | RULE-003 | Bắt được | Kế thừa (phiên trước) | `docs/images/week3/rule3_comsvcs_24.png` |
+| 7 | LSASS Memory Dump qua `procdump.exe` | RULE-003 | Bắt được | Kế thừa (phiên trước) | `docs/images/week3/rule3_procdump_lsass.png` |
+| 8 | Registry Save SAM/SYSTEM/SECURITY | RULE-003 | Bắt được | Kế thừa (phiên trước) | `docs/images/week3/rule3_reg_save_sam.png` |
+| 9 | SMB Password Guessing đơn tài khoản (20+ lần, `test_bruteforce`) | RULE-004 | Dữ liệu thô khớp | **Trung bình** | Đã xác nhận 20 sự kiện 4625 + 1 sự kiện 4740 qua ảnh chụp thật. **Chưa có ảnh chụp** câu truy vấn tổng hợp (`bucket`+`stats`+`where failed_count>=5`) thực sự trả kết quả — cần chạy và chụp lại trước khi coi là "đã kiểm thử đầy đủ" |
+| 10 | SMB Password Spraying đa tài khoản (`dc(TargetUserName)>1`) | RULE-004 | **Chưa kiểm thử** | — | Toàn bộ phiên làm việc chỉ dùng một tài khoản (`test_bruteforce`). Cần tạo kịch bản tấn công nhiều tài khoản cùng lúc rồi kiểm thử lại trước khi ghi "Bắt được" |
+| 11 | Đúng mật khẩu nhưng tài khoản bị chặn / khóa quyền | RULE-005 | Có dấu hiệu khớp, cần xác nhận lại | **Trung bình** | Quan sát được 2 sự kiện `Status=0xC000015B` trước khi sửa lỗi lọc `Logon_Type`; chưa có ảnh chụp sau khi sửa. Chạy lại câu đã hiệu đính ở mục 2 (RULE-005) và lưu ảnh trước khi xác nhận |
+| 12 | Đăng nhập thành công sau chuỗi Brute Force | RULE-006 | **Chưa kiểm thử — không có ca dương tính trong dữ liệu hiện tại** | — | Script tấn công chỉ dùng mật khẩu sai nên không tự sinh sự kiện 4624 liên quan. Cần tạo thêm bước: mở khóa tài khoản (`Unlock-ADAccount`) và đăng nhập bằng mật khẩu đúng ngay sau chuỗi thất bại, trong cùng cửa sổ thời gian dự kiến tương quan, rồi kiểm thử lại |
+
+---
+
+## 4. Kế hoạch Cải tiến cho Giai đoạn tiếp theo (Tuần 4+)
+
+1. **Giảm thiểu cảnh báo giả (Noise Reduction / Whitelist)**:
+   - Xây dựng danh sách tiến trình tin cậy truy cập `lsass.exe` (`MsMpEng.exe`, `csrss.exe`, `svchost.exe`).
+   - Loại trừ các tác vụ quản trị tự động hợp lệ trong Domain Controller.
+2. **Nâng cấp thuật toán cửa sổ trượt (Sliding Window)**:
+   - Chuyển đổi từ `bucket _time span=5m` sang `streamstats time_window=5m` để xử lý triệt để bài toán cắt đôi chuỗi tấn công ở biên thời gian.
+3. **Tự động hóa tương quan chuỗi sự kiện**:
+   - Sử dụng lệnh `transaction` hoặc xâu chuỗi trong pipeline AI của Tuần 5 để tự động kết nối chuỗi: `RULE-004` (Brute Force) → `RULE-006` (Logon thành công) → Đánh giá xâm phạm nghiêm trọng.
+4. **Hoàn thiện kiểm thử còn thiếu (mới, bổ sung từ v1.1)**:
+   - Chạy và chụp ảnh xác nhận câu truy vấn tổng hợp ngưỡng của RULE-004 (mục 3, dòng 9).
+   - Thiết kế và chạy kịch bản password spraying đa tài khoản cho RULE-004 (mục 3, dòng 10).
+   - Chạy lại và chụp ảnh xác nhận RULE-005 sau khi bỏ lọc `Logon_Type` (mục 3, dòng 11).
+   - Tạo ca test dương tính thật cho RULE-006: brute force thất bại → mở khóa → đăng nhập đúng mật khẩu (mục 3, dòng 12).
+   - Xác nhận sourcetype thật cho nguồn Sysmon/PowerShell (RULE-001/002/003), hiện mới xác nhận cho kênh Security.

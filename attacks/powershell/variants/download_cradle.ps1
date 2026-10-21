@@ -1,6 +1,6 @@
 <#
 .NOTES
-    DUOC DOT-SOURCE boi run.ps1. KHONG chay truc tiep file nay.
+    File nay phai duoc DOT-SOURCE boi run.ps1. KHONG chay truc tiep file nay.
     URL mac dinh tro HTTP server lab (xem README).
 #>
 
@@ -14,10 +14,10 @@ function Invoke-DownloadCradleVariant {
     Write-LabLog "Variant download_cradle: bat dau, URL=$CradleUrl"
 
     # Kiem tra URL phai la host lab, khong ra Internet.
-    # 192.168.100.1 = Windows host nhin tu WSL2 qua NAT (xem lab/network.md).
+    # 192.168.53.1 = Windows host nhin tu WSL2 qua NAT (xem lab/network.md).
     # Them IP thuc te cua ban vao danh sach nay neu mang lab khac mac dinh.
     $uri = [uri]$CradleUrl
-    $allowedHosts = @('192.168.100.1','127.0.0.1','localhost')
+    $allowedHosts = @('192.168.53.1','127.0.0.1','localhost')
     if ($uri.Host -notin $allowedHosts) {
         throw "REFUSING: CradleUrl host '$($uri.Host)' khong nam trong danh sach lab ($($allowedHosts -join ', '))."
     }

@@ -49,3 +49,17 @@ Kiểm tra thủ công không còn file `.dmp` sót lại (`.gitignore` đã ch�
 ## Lưu ý Defender
 
 Rất có khả năng bị chặn nếu Defender real-time đang bật — đây là hành vi mong đợi của kỹ thuật này. Ghi kết quả (bị chặn hay không) vào `lab/defender-config.md`, vì nó ảnh hưởng trực tiếp đến detection rate khi đánh giá.
+
+## Dấu vết quan sát được (Validation Results)
+
+- **Thời gian kiểm thử:** 2026-10-18T04:14:00Z
+- **Kỹ thuật kiểm thử:** T1003.001 (OS Credential Dumping: LSASS Memory)
+- **Công cụ / Biến thể đã kích hoạt:**
+  1. `comsvcs.dll` MiniDump (`rundll32.exe`)
+  2. `Out-Minidump.ps1` & `Invoke-Mimikatz` (`powershell.exe`)
+  3. LOLBin `rdrleakdiag.exe /fullmemdmp`
+  4. `procdump_renamed.ps1` (`diagtrack_helper.exe`)
+- **Sự kiện ghi nhận trên Splunk (11 events sau khi dedup):**
+  - `Sysmon EventCode=10`: Ghi nhận truy cập trực tiếp vào `C:\Windows\system32\lsass.exe` với `GrantedAccess` (`0x1410`, `0x10147a`, `0x1010`, `0x1fffff`, `0x1f3fff`).
+  - `Sysmon EventCode=1`: Ghi nhận dòng lệnh khởi tạo tiến trình dump bộ nhớ LSASS.
+- **Minh chứng Splunk:** Xem ảnh `docs/images/week3/rule3_credential_dumping.png`.

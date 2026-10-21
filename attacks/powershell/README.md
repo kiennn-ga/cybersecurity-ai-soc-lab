@@ -109,6 +109,18 @@ Remove-Item (Get-PSReadlineOption).HistorySavePath -ErrorAction SilentlyContinue
 
 Đầy đủ: khôi phục snapshot `clean-baseline`.
 
+## Dấu vết quan sát được (Validation Results)
+
+- **Thời gian kiểm thử:** 2026-10-17 / 2026-10-18
+- **Biến thể đã kiểm thử thành công:**
+  1. `encoded_command.ps1`
+  2. `obfuscated.ps1`
+  3. `download_cradle.ps1`
+- **Sự kiện ghi nhận trên Splunk:**
+  - `Sysmon EventCode=1` (Process Creation): Phát hiện `powershell.exe` thực thi với tham số `-NoProfile -EncodedCommand` chứa chuỗi Base64.
+  - `PowerShell EventCode=4104` (Script Block Logging): Bắt trọn nội dung mã giải mã trong RAM gọi `(New-Object Net.WebClient).DownloadString(...)` và `IEX`.
+- **Minh chứng Splunk:** Xem ảnh `docs/images/week3/rule1_powershell_variant.png`.
+
 ## Lưu ý Defender
 
 `encoded_command` và `download_cradle` có thể bị AMSI/Defender chặn ở bước thực thi, tùy cấu hình Defender hiện tại của VM (xem `lab/defender-config.md` — đừng giả định trạng thái bật/tắt, kiểm tra thực tế trước khi chạy).

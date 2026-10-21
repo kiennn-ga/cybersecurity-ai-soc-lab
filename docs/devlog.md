@@ -66,6 +66,12 @@ Nếu phải sửa luật baseline hoặc prompt sau khi đã khóa: ghi rõ ở
 - Đã gỡ role `can_delete` khỏi admin sau khi hoàn tất.
 > Điền vào cuối tuần.
 
+## Tuần 4 — bắt buộc trước khi đánh giá
+- [ ] Bỏ `TargetUserName="test_bruteforce"` khỏi RULE-004, RULE-006
+- [ ] Thêm `by TargetUserName` để vẫn theo dõi tài khoản bị nhắm
+- [ ] Chạy benign/ (đăng nhập hợp lệ) để đo false positive sau khi tổng quát hóa
+- [ ] Whitelist tài khoản dịch vụ/hệ thống nếu gây nhiễu
+
 ### Tuần N: tóm tắt
 
 - **Mục tiêu tuần:**

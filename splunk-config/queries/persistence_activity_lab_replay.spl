@@ -1,0 +1,35 @@
+((index=windows_sysmon EventCode=13 (TargetObject="*MicrosoftEdgeAutoLaunch_*" OR TargetObject="*LabT1547Marker")) OR (index=windows_security EventCode=4698 (TaskName="*LabT1053Marker" OR TaskName="*LabBenignCleanup"))) earliest=1792195200 latest=1793821560
+| eval cl=lower(coalesce(CommandLine, "")), img=lower(coalesce(Image, "")), tobj=lower(coalesce(TargetObject, ""))
+| eval test_case=case(_time>=1793802600 AND _time<1793803770 AND host="WIN10-CLIENT" AND EventCode=13 AND match(tobj,"microsoftedgeautolaunch_[0-9a-f]{32}$"),"benign_edge_run", _time>=1792195200 AND _time<1792368000 AND EventCode=13 AND match(tobj,"labt1547marker$"),"attack_registry_run_key", _time>=1792195200 AND _time<1792368000 AND EventCode=4698 AND match(lower(coalesce(TaskName,"")),"labt1053marker$"),"attack_scheduled_task", _time>=1793821500 AND _time<1793821560 AND host="WIN10-CLIENT" AND EventCode=4698 AND match(lower(coalesce(TaskName,"")),"labbenigncleanup$"),"benign_scheduled_task")
+| where isnotnull(test_case)
+| eval row_kind="input"
+| appendpipe [
+| eval cl=lower(coalesce(CommandLine, ""))
+| eval img=lower(coalesce(Image, ""))
+| eval tobj=lower(coalesce(TargetObject, ""))
+| eval expected_edge_autolaunch=if(EventCode=13 AND img="c:\\program files (x86)\\microsoft\\edge\\application\\msedge.exe" AND match(tobj,"^hku\\\\s-1-5-21-[0-9]+-[0-9]+-[0-9]+-[0-9]+\\\\software\\\\microsoft\\\\windows\\\\currentversion\\\\run\\\\microsoftedgeautolaunch_[0-9a-f]{32}$") AND lower(coalesce(Details,""))="\"c:\\program files (x86)\\microsoft\\edge\\application\\msedge.exe\" --no-startup-window --win-session-start",1,0)
+| where expected_edge_autolaunch=0
+| where (EventCode=1 AND ((match(img, "\\\\schtasks\.exe$") AND match(cl, "/create")) OR (match(img, "\\\\reg\.exe$") AND match(cl, "add.*\\\\currentversion\\\\(run|runonce)"))))
+     OR (EventCode=13 AND match(tobj, ".*\\\\currentversion\\\\(run|runonce).*"))
+     OR (EventCode=4698)
+| eval CommandLine=case(
+    EventCode=13, "RegistrySet: " . TargetObject . " -> " . coalesce(Details, "N/A"),
+    EventCode=4698, "TaskCreated: " . coalesce(TaskName, "N/A"),
+    true(), CommandLine
+)
+| eval Image=case(
+    EventCode=13, coalesce(Image, "Registry Modification (Event 13)"),
+    EventCode=4698, "TaskScheduler (Event 4698)",
+    true(), Image
+)
+| eval ParentImage=coalesce(ParentImage, "N/A")
+| eval ParentCommandLine=coalesce(ParentCommandLine, "N/A")
+| eval User=coalesce(User, SubjectUserName, "N/A")
+| eval activity_type=case(EventCode=4698,"scheduled_task_created",EventCode=13,"registry_run_value_set",EventCode=1 AND match(img,"\\\\schtasks[.]exe$"),"scheduled_task_command",true(),"registry_run_command"), priority="review", verdict="needs_context", detection="Persistence-related activity; context required"
+| table _time host User Image CommandLine ParentImage ParentCommandLine EventCode TaskName TaskContent TargetObject Details activity_type priority verdict detection
+| eval row_kind="review", test_case=case(EventCode=13 AND match(lower(coalesce(TargetObject,"")),"labt1547marker$"),"attack_registry_run_key",EventCode=4698 AND match(lower(coalesce(TaskName,"")),"labt1053marker$"),"attack_scheduled_task",EventCode=4698 AND match(lower(coalesce(TaskName,"")),"labbenigncleanup$"),"benign_scheduled_task",true(),"benign_edge_run")
+]
+| stats count(eval(row_kind="input")) AS input_events count(eval(row_kind="review")) AS review_rows values(eval(if(row_kind="review",activity_type,null()))) AS activity_types values(eval(if(row_kind="review",priority,null()))) AS priorities values(eval(if(row_kind="review",verdict,null()))) AS verdicts BY test_case
+| eval evidence_status=if(input_events>0,"INPUT_PRESENT","MISSING_INPUT")
+| table test_case evidence_status input_events review_rows activity_types priorities verdicts
+| sort test_case

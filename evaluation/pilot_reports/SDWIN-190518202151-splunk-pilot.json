@@ -1,0 +1,24 @@
+{
+    "phase":  "pilot-search",
+    "results":  [
+                    {
+                        "host":  "WORKSTATION5.theshire.local",
+                        "signal":  "lsass_access_observation",
+                        "retained_rows":  "2",
+                        "priority_signals":  "0",
+                        "review_signals":  "2",
+                        "access_masks":  [
+                                             "0x1000",
+                                             "0x2000"
+                                         ]
+                    },
+                    {
+                        "host":  "WORKSTATION5.theshire.local",
+                        "signal":  "lsass_memory_or_handle_access",
+                        "retained_rows":  "1",
+                        "priority_signals":  "1",
+                        "review_signals":  "0",
+                        "access_masks":  "0x1010"
+                    }
+                ]
+}

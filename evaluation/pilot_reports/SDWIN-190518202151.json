@@ -1,0 +1,112 @@
+{
+  "dataset_id": "SDWIN-190518202151",
+  "source_revision": "d9d40ef123d2c87d5d3df28c96bcab4f0faccc87",
+  "archive_sha256": "bb4c057b62d781be5426e011872ba1a15070c07afbb24848a14458f4b22b06fb",
+  "archive_bytes": 716749,
+  "member": "empire_mimikatz_logonpasswords_2020-08-07103224.json",
+  "member_bytes": 43478765,
+  "member_sha256": "eee28c885baa43b564ee1c123aecf0d2a5e456b5e2ff756a83180bd92e8c4ba8",
+  "normalized_file": "evaluation/cache/otrf-SDWIN-190518202151/otrf_SDWIN-190518202151_normalized.jsonl",
+  "normalized_sha256": "b75722f2154868ae417ce5f41ecf364e4f71358de18c0753f29d0b2f22ca51cf",
+  "normalized_bytes": 2604585,
+  "records": 6026,
+  "channel_counts": {
+    "Microsoft-Windows-Sysmon/Operational": 679,
+    "Security": 702,
+    "Windows PowerShell": 2949,
+    "Microsoft-Windows-PowerShell/Operational": 1695,
+    "Microsoft-Windows-WMI-Activity/Operational": 1
+  },
+  "provider_counts": {
+    "Microsoft-Windows-Sysmon": 679,
+    "Microsoft-Windows-Security-Auditing": 702,
+    "PowerShell": 2949,
+    "Microsoft-Windows-PowerShell": 1695,
+    "Microsoft-Windows-WMI-Activity": 1
+  },
+  "event_id_counts": {
+    "10": 272,
+    "12": 154,
+    "5158": 195,
+    "5156": 211,
+    "3": 90,
+    "800": 2940,
+    "4103": 1695,
+    "4672": 10,
+    "4624": 10,
+    "4627": 10,
+    "4634": 10,
+    "11": 14,
+    "7": 81,
+    "5": 11,
+    "4689": 11,
+    "4703": 13,
+    "9": 3,
+    "13": 45,
+    "600": 8,
+    "400": 1,
+    "17": 2,
+    "18": 5,
+    "4690": 43,
+    "4658": 86,
+    "4656": 49,
+    "1": 1,
+    "4663": 43,
+    "4688": 1,
+    "5857": 1,
+    "5140": 1,
+    "5145": 2,
+    "4670": 1,
+    "22": 1,
+    "4673": 6
+  },
+  "sysmon_candidate_input_counts": {
+    "10": 272,
+    "1": 1
+  },
+  "timestamp_source_counts": {
+    "UtcTime": 679,
+    "@timestamp": 5347
+  },
+  "missing_fields": {
+    "sysmon_10:User": 272,
+    "sysmon_10:SourceUser": 272,
+    "sysmon_1:SourceUser": 1
+  },
+  "distinct_hosts": 3,
+  "first_event_epoch": 1596810738.896,
+  "last_event_epoch": 1596810926.113,
+  "max_source_line_bytes": 21670,
+  "max_normalized_line_bytes": 5925,
+  "offline_status": "FORMAT_MAPPING_INSPECTED",
+  "splunk_status": "PILOT_COUNTS_MAPPING_AND_FROZEN_QUERY_CHECKED",
+  "label_granularity": "scenario only; not event-level ground truth",
+  "exposure_status": "pilot_reviewed",
+  "detection_rules_changed": false,
+  "rules": {
+    "catalog_sha256": "09f2fd54ff0b9c4bb6f78c13aa09311c775693e6ed275c434312d3c02b0a3f4e",
+    "snapshot_sha256": "13eadd5fc6ad8c587f590d2edd1202b2ee8a35b2f379a5896aa9a2814d644ab9",
+    "verified_files": 10
+  },
+  "license_sha256": "fce88163b60d67ecabd317b75f7638233e11cbe648fe608ebbf6c10161564686",
+  "splunk_verification": {
+    "source": "otrf_SDWIN-190518202151_normalized.jsonl",
+    "pilot_query_sha256": "84871fb62d21726360d5d07fcfc0d5f44fb9f040ae53de16fbad3260929de868",
+    "raw_query_sha256": "d6c2688e754500a82f0728b8d675d69467285f7ded948d9b7f52a6676288c751",
+    "priority_rows": 1,
+    "formal_validation_status": "Chưa kiểm thử",
+    "qc_status": "COUNTS_AND_MAPPING_OK",
+    "ingested_events": 6026,
+    "index": "external_validation",
+    "review_rows": 2,
+    "server_version": "10.6.0.5",
+    "retained_rows": 3,
+    "detection_rules_changed": false
+  },
+  "retrieval_evidence": {
+    "date_local": "2026-11-05",
+    "timezone": "UTC+07:00",
+    "archive_last_write_utc": "2026-11-04T21:29:46Z",
+    "basis": "filesystem metadata observed at handoff; not a signed HTTP receipt"
+  }
+}

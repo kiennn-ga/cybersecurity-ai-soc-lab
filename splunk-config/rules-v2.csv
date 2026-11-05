@@ -1,0 +1,10 @@
+rule_id,spl_file,role,validation_status,mitre_ids,notes
+PS-001,splunk-config/queries/powershell_suspicious_candidate.spl,candidate_alert,lab_replay_confirmed,T1059.001;T1105,NoProfile alone removed; four lab fixtures replayed
+BF-001,splunk-config/queries/bruteforce_threshold_candidate.spl,candidate_alert,synthetic_and_lab_replay_confirmed,T1110.001,Five wrong-password-coded events per fixed five-minute bucket; B1 B2 and benign replayed
+CD-001,splunk-config/queries/credential_dumping_alert_candidate.spl,priority_candidate,synthetic_benign_and_historical_source_replay_confirmed,T1003;T1003.001,Historical replay has 22 rows; five old masks and missing-access command rows visibly retained; not every row or variant classified
+CD-REVIEW,splunk-config/queries/credential_dumping_candidate.spl,activity_review,synthetic_benign_and_historical_source_replay_confirmed,T1003;T1003.001,Benign retains eleven rows as three priority and eight review; historical source replay observed; no malicious or benign verdict inferred
+PERSIST-REVIEW,splunk-config/queries/persistence_activity_review.spl,activity_review,synthetic_and_four_lab_cases_replayed,T1053.005;T1547.001,Registry marker and both tasks retained for context; two Edge rows excluded; task intent not determined
+LOCKOUT-001,splunk-config/queries/account_lockout.spl,outcome_review,one_lab_case_confirmed,T1110.001,4740 confirms lockout outcome; caller and source IP may be unavailable
+RDP-REVIEW,splunk-config/queries/rdp_failures_review.spl,failure_review,one_lab_case_confirmed,T1110.001,Failure classification; type 3 alone does not identify RDP
+NMAP-001,splunk-config/queries/nmap_port_scan.spl,candidate_alert,lab_attack_and_benign_replayed,T1046,Blocked TCP only; fixed-minute bucket
+SERVICE-001,splunk-config/queries/lateral_service_execution.spl,candidate_alert,lab_attack_and_benign_replayed,T1569.002,Service shell and temp batch heuristic; does not independently establish remote source

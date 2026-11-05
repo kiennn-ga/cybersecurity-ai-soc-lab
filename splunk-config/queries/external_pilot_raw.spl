@@ -1,0 +1,5 @@
+index=external_validation source="otrf_SDWIN-190518202151_normalized.jsonl" earliest=0 latest=now
+| eval EventCode=tonumber(EventCode), event_epoch=tonumber(event_epoch)
+| stats count AS imported_events dc(dataset_host) AS source_hosts min(event_epoch) AS first_event_epoch max(event_epoch) AS last_event_epoch count(eval(isnull(event_epoch))) AS missing_event_time count(eval(isnull(EventCode))) AS missing_event_code count(eval(isnull(dataset_host) OR dataset_host="")) AS missing_host count(eval(dataset_channel="Microsoft-Windows-Sysmon/Operational" AND EventCode=10)) AS sysmon_10 count(eval(dataset_channel="Microsoft-Windows-Sysmon/Operational" AND EventCode=1)) AS sysmon_1
+| eval qc_status=if(imported_events=6026 AND missing_event_time=0 AND missing_event_code=0 AND missing_host=0 AND sysmon_10=272 AND sysmon_1=1,"COUNTS_AND_MAPPING_OK","CHECK_IMPORT_OR_MAPPING")
+| table qc_status imported_events source_hosts sysmon_10 sysmon_1 missing_event_time missing_event_code missing_host first_event_epoch last_event_epoch

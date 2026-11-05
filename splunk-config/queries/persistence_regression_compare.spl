@@ -1,0 +1,9 @@
+((index=windows_sysmon EventCode=13 (TargetObject="*MicrosoftEdgeAutoLaunch_*" OR TargetObject="*LabT1547Marker")) OR (index=windows_security EventCode=4698 (TaskName="*LabT1053Marker" OR TaskName="*LabBenignCleanup"))) earliest=1792195200 latest=1793821560
+| eval cl=lower(coalesce(CommandLine, "")), img=lower(coalesce(Image, "")), tobj=lower(coalesce(TargetObject, ""))
+| eval test_case=case(_time>=1793802600 AND _time<1793803770 AND host="WIN10-CLIENT" AND EventCode=13 AND match(tobj,"microsoftedgeautolaunch_[0-9a-f]{32}$"),"benign_edge_run", _time>=1792195200 AND _time<1792368000 AND EventCode=13 AND match(tobj,"labt1547marker$"),"attack_registry_run_key", _time>=1792195200 AND _time<1792368000 AND EventCode=4698 AND match(lower(coalesce(TaskName,"")),"labt1053marker$"),"attack_scheduled_task", _time>=1793821500 AND _time<1793821560 AND host="WIN10-CLIENT" AND EventCode=4698 AND match(lower(coalesce(TaskName,"")),"labbenigncleanup$"),"benign_scheduled_task")
+| where isnotnull(test_case)
+| eval expected_edge_autolaunch=if(EventCode=13 AND img="c:\\program files (x86)\\microsoft\\edge\\application\\msedge.exe" AND match(tobj,"^hku\\\\s-1-5-21-[0-9]+-[0-9]+-[0-9]+-[0-9]+\\\\software\\\\microsoft\\\\windows\\\\currentversion\\\\run\\\\microsoftedgeautolaunch_[0-9a-f]{32}$") AND lower(coalesce(Details,""))="\"c:\\program files (x86)\\microsoft\\edge\\application\\msedge.exe\" --no-startup-window --win-session-start",1,0)
+| eval original_match=if((EventCode=1 AND ((match(img,"\\\\schtasks\.exe$") AND match(cl,"/create")) OR (match(img,"\\\\reg\.exe$") AND match(cl,"add.*\\\\currentversion\\\\(run|runonce)")))) OR (EventCode=13 AND match(tobj,".*\\\\currentversion\\\\(run|runonce).*")) OR EventCode=4698,1,0)
+| eval candidate_match=if(original_match=1 AND expected_edge_autolaunch=0,1,0)
+| stats count AS input_events sum(original_match) AS original_matches sum(candidate_match) AS candidate_matches BY test_case host
+| sort test_case host

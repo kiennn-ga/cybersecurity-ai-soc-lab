@@ -1,0 +1,16 @@
+| makeresults count=41
+| streamstats count AS n
+| eval host="SYNTHETIC-ONLY", EventCode=4625, TargetDomainName="LAB", AuthenticationPackageName="NTLM", Status="0xc000006d", SubStatus=case(n>=10 AND n<=14,"0xc0000234",n>=20 AND n<=24,"0xc0000072",n=25,"0xc0000064",n>=15 AND n<=19,null(),true(),"0xC000006A"), Sub_Status=if(n>=15 AND n<=19,"0xc000006a",null()), LogonType=if(n>=15 AND n<=19,null(),3), Logon_Type=if(n>=15 AND n<=19,10,null()), IpAddress=case(n=26,"",n>=27 AND n<=31 AND n%2=0,"::ffff:192.0.2.10",n>=27 AND n<=31,"192.0.2.10",true(),"192.0.2.1")
+| eval TargetUserName=case(n<=4,"case_four_failures",n<=9,"case_five_type3",n<=14,"case_locked",n<=19,"case_five_type10",n<=24,"case_disabled",n=25,"case_unknown",n=26,"case_missing_ip",n<=31 AND n%2=0,"CASE_Normalized",n<=31,"case_normalized",n<=34,"case_split_a",n<=36,"case_split_b",true(),"case_boundary_split"), _time=case(n>=37 AND n<=38,1800000299,n>=39,1800000301,true(),1800000000+n)
+| eval User=lower(trim(coalesce(TargetUserName,""))), domain=lower(trim(coalesce(nullif(TargetDomainName,""),"N/A"))), logon_type=tonumber(coalesce(LogonType,Logon_Type)), src_ip=replace(lower(trim(coalesce(IpAddress,Source_Network_Address,src,""))),"^::ffff:",""), status_norm=lower(coalesce(Status,"")), sub_status_norm=lower(coalesce(SubStatus,Sub_Status,"")), event_time=_time
+| where EventCode=4625 AND (logon_type=3 OR logon_type=10) AND User!="" AND User!="-" AND src_ip!="" AND src_ip!="-"
+| where (status_norm="0xc000006a" OR sub_status_norm="0xc000006a") AND NOT (status_norm IN ("0xc0000234","0xc0000072","0xc000015b") OR sub_status_norm IN ("0xc0000234","0xc0000072","0xc000015b"))
+| bin _time span=5m
+| stats count AS failed_events min(event_time) AS first_seen max(event_time) AS last_seen values(logon_type) AS logon_types values(AuthenticationPackageName) AS authentication_packages BY _time host src_ip domain User
+| where failed_events>=5
+| eval EventCode=4625, Image="N/A", CommandLine="Repeated wrong-password-coded network/remote logons; events=".failed_events, ParentImage="N/A", ParentCommandLine="N/A", detection="Possible password guessing; fixed 5-minute bucket"
+| table _time host User domain src_ip failed_events first_seen last_seen logon_types authentication_packages EventCode Image CommandLine ParentImage ParentCommandLine detection
+| sort _time host src_ip domain User
+| stats count AS detected_buckets values(User) AS matched_accounts min(failed_events) AS min_failures max(failed_events) AS max_failures
+| eval expected_buckets=3, result=if(detected_buckets=3 AND min_failures=5 AND max_failures=5 AND mvjoin(mvsort(matched_accounts),",")="case_five_type10,case_five_type3,case_normalized","PASS","FAIL")
+| table result detected_buckets expected_buckets matched_accounts min_failures max_failures

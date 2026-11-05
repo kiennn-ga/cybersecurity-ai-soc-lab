@@ -1,0 +1,4 @@
+index=windows_security (host="WIN10-CLIENT" OR host="DC-SERVER") (EventCode=4624 OR EventCode=4625 OR EventCode=4740) earliest=1793802600 latest=1793803770
+| eval account=coalesce(TargetUserName,"N/A"), logon_type=coalesce(LogonType,Logon_Type,"N/A"), src_ip=coalesce(IpAddress,Source_Network_Address,src,"N/A"), status_norm=coalesce(Status,"N/A"), sub_status_norm=coalesce(SubStatus,Sub_Status,"N/A")
+| stats count AS raw_events values(src_ip) AS source_ips values(status_norm) AS statuses values(sub_status_norm) AS sub_statuses BY host EventCode account logon_type
+| sort host EventCode account logon_type

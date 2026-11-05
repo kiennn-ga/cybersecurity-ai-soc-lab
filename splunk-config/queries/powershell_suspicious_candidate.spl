@@ -1,0 +1,11 @@
+(index=windows_sysmon EventCode=1) OR (index=windows_powershell EventCode=4104)
+| eval cmd=lower(coalesce(CommandLine, ScriptBlockText))
+| where (EventCode=1 AND match(lower(Image), "(powershell|pwsh)\.exe$")
+         AND match(cmd, "(\s-e(nc|ncodedcommand|c)?\s|frombase64string|downloadstring|downloadfile|invoke-webrequest|(^|[^a-z])iwr([^a-z]|$)|(^|[^a-z])iex([^a-z]|$)|invoke-expression|-w(indowstyle)?\s+hidden|bypass)"))
+     OR (EventCode=4104 AND match(cmd, "(frombase64string|downloadstring|invoke-expression|(^|[^a-z])iex([^a-z]|$)|net\.webclient)"))
+| eval CommandLine=if(EventCode=4104, substr(ScriptBlockText, 1, 2000), CommandLine)
+| eval Image=coalesce(Image, "powershell.exe (Event 4104)")
+| eval ParentImage=coalesce(ParentImage, "N/A")
+| eval ParentCommandLine=coalesce(ParentCommandLine, "N/A")
+| eval User=coalesce(User, "SID:" . UserID, "N/A")
+| table _time, host, User, Image, CommandLine, ParentImage, ParentCommandLine, EventCode

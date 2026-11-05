@@ -22,4 +22,7 @@ repos:
       - id: check-yaml
       - id: check-merge-conflict
       - id: end-of-file-fixer
+        # Frozen snapshot bytes (including original final-line ending) are
+        # verified by rules-v2.sha256; do not rewrite this one fixture.
+        exclude: ^splunk-config/queries/nmap_port_scan[.]spl$
       - id: trailing-whitespace

@@ -1,0 +1,5 @@
+index=windows_security EventCode=4740
+| eval User=coalesce(TargetUserName,"N/A"), caller_computer=coalesce(nullif(CallerComputerName,""),nullif(Caller_Computer_Name,""),nullif(TargetDomainName,""),"N/A")
+| eval src_ip=coalesce(IpAddress,Source_Network_Address,"N/A"), Image="N/A", CommandLine="Account locked; caller=".caller_computer, ParentImage="N/A", ParentCommandLine="N/A", detection="Account lockout observed"
+| table _time host User Image CommandLine ParentImage ParentCommandLine EventCode caller_computer src_ip TargetDomainName TargetSid detection
+| sort _time

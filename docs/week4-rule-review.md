@@ -2,7 +2,7 @@
 
 ## Cập nhật bàn giao 05/11/2026
 
-Phần thứ tự bên dưới là lịch sử trước hoàn thiện. Hiện đã có runner lateral tối thiểu (5 test offline, live Chưa kiểm thử), pilot OTRF ingest/QC/query 6026 events và manifest một dòng verified. 8 test adapter/guard đạt, snapshot 10 checksum không đổi. Đã khảo sát nguồn background LANL, ghi giới hạn format/nhãn, chưa tải/nạp. Legacy brute-force benign replay chuẩn bị sẵn, Chưa kiểm thử do container dừng. Còn review/commit bộ bàn giao; formal holdout và alert deployment không được coi đã hoàn tất. Xem checklist và evaluation/PILOT-OTRF.md.
+Phần thứ tự bên dưới là lịch sử trước hoàn thiện. Hiện đã có runner lateral tối thiểu (5 test offline, live Chưa kiểm thử), pilot OTRF ingest/QC/query 6026 events và manifest một dòng verified. 8 test adapter/guard đạt, snapshot 10 checksum không đổi. Đã khảo sát nguồn background LANL, ghi giới hạn format/nhãn, chưa tải/nạp. Legacy brute-force benign replay đã có ảnh raw 63 success/0 failure/0 lockout và v1=0 dòng, không cần chạy lại. Snapshot/manifest đã commit cục bộ 892f553; formal holdout và alert deployment không được coi đã hoàn tất. Xem checklist và evaluation/PILOT-OTRF.md.
 
 Trạng thái theo output/ảnh người vận hành; xem evaluation.md để đối chiếu số liệu và cửa sổ. Đã chốt cục bộ danh mục SPL v2 cho vòng lab-review, kèm rules-v2.sha256; chưa là release/alert đã triển khai, đánh giá độc lập hoặc commit. Giữ bản gốc để tái lập; các file regression/review có epoch cố định chỉ dùng kiểm chứng.
 

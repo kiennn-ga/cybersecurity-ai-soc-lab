@@ -14,4 +14,4 @@ sha256sum -c splunk-config/rules-v2.sha256
 
 Lateral: 5 test về command cố định, không retry login, timeout/hostname guard, session reuse và không lộ secret. Pilot: 8 test về adapter/nhãn/actor/time, ZIP/hash, parity pipeline, bảo toàn evidence cùng identity và ingest guard không duplicate. V2: 5 test mask/regex, parity/selection/catalog. Offline không biên dịch SPL hoặc thay kết quả thực tế Windows/Splunk.
 
-Legacy brute-force benign replay: **Chưa kiểm thử**, container splunk_siem đang dừng khi kiểm tiếp 05/11/2026. Khi mở lại Splunk, chạy bruteforce_benign_raw.spl rồi bruteforce_legacy_benign_replay.spl; chỉ đọc log cũ, không phát sinh authentication. Pilot đã có báo cáo QC/query sạch; không ingest lại để kiểm.
+Legacy brute-force benign replay đã có hai ảnh người vận hành: 63 raw events/5 nhóm đều 4624, không có 4625/4740; rule v1 trả 0 dòng. Không cần chạy lại; thiếu failure/lockout nên chưa kiểm nhánh dương tính hoặc FPR chung. Evidence sạch tại evaluation/pilot_reports/legacy-bruteforce-benign-replay.json. Pilot đã có báo cáo QC/query sạch; không ingest lại để kiểm.

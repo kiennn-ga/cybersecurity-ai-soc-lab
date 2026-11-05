@@ -4,7 +4,7 @@
 
 - external_pilot_raw.spl: source OTRF cố định trong external_validation, earliest=0/latest=now cho dữ liệu năm 2020. QC thực tế: 6026 events/3 host, Sysmon 10=272/1=1, thiếu EventCode/epoch/host=0.
 - external_pilot_credential.spl: source/channel adapter và host/_time/EventCode mapping; pipeline credential candidate giữ nguyên. Đã chạy, trả 1 dòng ưu tiên/2 review sau dedup; không là DR/FPR hoặc formal holdout. Không thêm spath khi _json đã trích field. User/SourceUser không có vẫn N/A, không suy actor từ collector. Runbook: evaluation/PILOT-OTRF.md.
-- bruteforce_legacy_benign_replay.spl: pipeline bruteforce.spl nguyên trạng, kể cả tài khoản/sourcetype/alias cũ, chỉ thêm host/cửa sổ benign 04/11 21:30–21:49:30 UTC+07. **Chưa kiểm thử** do container Splunk đang dừng khi kiểm tiếp 05/11. Khi chạy, kiểm bruteforce_benign_raw.spl trước, sau đó replay; 0 dòng không chứng minh FPR chung. Không thay bằng candidate để gọi đó là kết quả v1.
+- bruteforce_legacy_benign_replay.spl: pipeline bruteforce.spl nguyên trạng, kể cả tài khoản/sourcetype/alias cũ, chỉ thêm host/cửa sổ benign 04/11 21:30–21:49:30 UTC+07. Đã có ảnh thực tế từ người vận hành: raw 63 events/5 nhóm đều 4624, 4625/4740=0; replay v1 trả 0 dòng. Không có failure để kiểm nhánh dương tính/alias/sourcetype hoặc độ bao phủ tài khoản; 0 dòng không chứng minh FPR chung. Không thay bằng candidate để gọi đó là kết quả v1.
 
 Danh mục chốt cục bộ vòng lab-review v2: [rules-v2.csv](../rules-v2.csv), checksum [rules-v2.sha256](../rules-v2.sha256); bằng chứng/giới hạn: [V2-VALIDATION.md](../V2-VALIDATION.md). Rule gốc giữ nguyên; query review, candidate ưu tiên và query replay có role riêng, chưa là release/alert đã triển khai hoặc commit.
 
@@ -32,7 +32,7 @@ Danh mục chốt cục bộ vòng lab-review v2: [rules-v2.csv](../rules-v2.csv
 
 Tham khảo cú pháp: [Splunk bin span](https://help.splunk.com/en/splunk-enterprise/spl-search-reference/9.0/search-commands/bin), [makeresults/streamstats để sinh dữ liệu kiểm tra](https://help.splunk.com/en/splunk-cloud-platform/spl-search-reference/10.3.2512/search-commands/streamstats). Không coi kiểm tra parity/whitespace offline là biên dịch SPL.
 
-bruteforce_benign_raw.spl đã có ảnh Splunk: 63 raw events/5 nhóm trong cửa sổ benign cũ, tất cả 4624; không có 4625/4740. Điền N/A cho field thiếu, giữ giá trị mã lỗi/IP trong bảng để tra tiếp. Không gán mọi 4625 là sai mật khẩu, mọi 4624 là hoạt động người dùng, hoặc mọi type 3 là RDP. Rule bruteforce.spl đang hard-code test_bruteforce và Logon_Type=3, chưa có ngưỡng thống kê; không suy khả năng phân biệt tần suất sai hoặc FPR tốt từ cửa sổ không có failure. Replay trực tiếp rule gốc trong cửa sổ này chưa chạy.
+bruteforce_benign_raw.spl đã có ảnh Splunk: 63 raw events/5 nhóm trong cửa sổ benign cũ, tất cả 4624; không có 4625/4740. Điền N/A cho field thiếu, giữ giá trị mã lỗi/IP trong bảng để tra tiếp. Không gán mọi 4625 là sai mật khẩu, mọi 4624 là hoạt động người dùng, hoặc mọi type 3 là RDP. Rule bruteforce.spl đang hard-code test_bruteforce và Logon_Type=3, chưa có ngưỡng thống kê; không suy khả năng phân biệt tần suất sai hoặc FPR tốt từ cửa sổ không có failure. Replay trực tiếp rule gốc đã có ảnh xác nhận 0 dòng trong cùng cửa sổ; thiếu failure/lockout nên chỉ khép đối chứng benign này.
 
 ## Persistence: replay đủ bốn mẫu, còn FP task benign
 

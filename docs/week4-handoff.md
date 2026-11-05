@@ -2,6 +2,8 @@
 
 Đã đồng bộ trạng thái bộ rule v2, runner lateral và pilot OTRF; giữ riêng bằng chứng manual, runner offline, synthetic self-test và replay dữ liệu thật. Không sửa logic hoặc checksum của 9 role v2 theo pilot.
 
+**Rà soát bổ sung:** đây là snapshot bàn giao cục bộ, không phải xác nhận tuần 4 đã đóng vô điều kiện. LATERAL-01 (runner live/cleanup), B2-01 (đối chiếu ledger) và EVAL-01 (nhãn chuẩn/splits theo tài liệu cấu trúc) còn mở. Xem [TODO](week4-open-items.md), [trạng thái tuần 3/4](cau-truc-repo-muc-tieu.md), [devlog](devlog.md). Ưu tiên runner live trước đóng gói nhánh service execution tuần 5; bản manual không thay runner.
+
 ## Phạm vi snapshot bàn giao
 
 - Danh mục rules-v2.csv, rules-v2.sha256 và các query candidate/review/replay, tài liệu kiểm chứng/MITRE.

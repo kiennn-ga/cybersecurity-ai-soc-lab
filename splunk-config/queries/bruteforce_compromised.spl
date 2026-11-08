@@ -1,0 +1,9 @@
+index=windows_security sourcetype="XmlWinEventLog" EventCode=4624 Logon_Type=3 TargetUserName="test_bruteforce"
+
+| eval src_ip=coalesce(IpAddress, Source_Network_Address, src)
+| eval Image="Windows Security Logon Success (Event 4624)"
+| eval CommandLine="Successful logon, src_ip=".src_ip
+| eval ParentImage="N/A", ParentCommandLine="N/A"
+
+| table _time, host, TargetUserName, Image, CommandLine, ParentImage, ParentCommandLine, EventCode, src_ip
+| sort _time

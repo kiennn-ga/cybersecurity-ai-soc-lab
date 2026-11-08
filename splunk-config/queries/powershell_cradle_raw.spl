@@ -1,0 +1,4 @@
+(index=windows_sysmon EventCode=1) OR (index=windows_powershell EventCode=4104)
+| search host="WIN10-CLIENT"
+| table _time _indextime host EventCode Image CommandLine ParentImage ParentCommandLine User UserID ScriptBlockId MessageNumber MessageTotal ScriptBlockText _raw
+| sort _time

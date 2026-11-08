@@ -1,0 +1,17 @@
+{
+    "phase":  "raw-check",
+    "results":  [
+                    {
+                        "qc_status":  "COUNTS_AND_MAPPING_OK",
+                        "imported_events":  "6026",
+                        "source_hosts":  "3",
+                        "sysmon_10":  "272",
+                        "sysmon_1":  "1",
+                        "missing_event_time":  "0",
+                        "missing_event_code":  "0",
+                        "missing_host":  "0",
+                        "first_event_epoch":  "1596810738.896",
+                        "last_event_epoch":  "1596810926.113"
+                    }
+                ]
+}

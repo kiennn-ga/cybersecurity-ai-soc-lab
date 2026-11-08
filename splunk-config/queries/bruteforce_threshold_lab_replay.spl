@@ -1,0 +1,21 @@
+index=windows_security (host="WIN10-CLIENT" OR host="DC-SERVER") (EventCode=4624 OR EventCode=4625 OR EventCode=4740) earliest=1793802600 latest=1793818020
+| eval test_case=case(_time>=1793802600 AND _time<1793803770,"benign_logons",_time>=1793815910 AND _time<1793815951 AND lower(coalesce(TargetUserName,""))="test_rdp_b1","b1_single_failure",_time>=1793816880 AND _time<1793818020 AND lower(coalesce(TargetUserName,""))="test_lockout","b2_lockout_sequence")
+| where isnotnull(test_case)
+| eval row_kind="input"
+| appendpipe [
+| eval User=lower(trim(coalesce(TargetUserName,""))), domain=lower(trim(coalesce(nullif(TargetDomainName,""),"N/A"))), logon_type=tonumber(coalesce(LogonType,Logon_Type)), src_ip=replace(lower(trim(coalesce(IpAddress,Source_Network_Address,src,""))),"^::ffff:",""), status_norm=lower(coalesce(Status,"")), sub_status_norm=lower(coalesce(SubStatus,Sub_Status,"")), event_time=_time
+| where EventCode=4625 AND (logon_type=3 OR logon_type=10) AND User!="" AND User!="-" AND src_ip!="" AND src_ip!="-"
+| where (status_norm="0xc000006a" OR sub_status_norm="0xc000006a") AND NOT (status_norm IN ("0xc0000234","0xc0000072","0xc000015b") OR sub_status_norm IN ("0xc0000234","0xc0000072","0xc000015b"))
+| bin _time span=5m
+| stats count AS failed_events min(event_time) AS first_seen max(event_time) AS last_seen values(logon_type) AS logon_types values(AuthenticationPackageName) AS authentication_packages BY _time host src_ip domain User
+| where failed_events>=5
+| eval EventCode=4625, Image="N/A", CommandLine="Repeated wrong-password-coded network/remote logons; events=".failed_events, ParentImage="N/A", ParentCommandLine="N/A", detection="Possible password guessing; fixed 5-minute bucket"
+| table _time host User domain src_ip failed_events first_seen last_seen logon_types authentication_packages EventCode Image CommandLine ParentImage ParentCommandLine detection
+| sort _time host src_ip domain User
+| eval row_kind="detection", test_case=case(User="test_rdp_b1","b1_single_failure",User="test_lockout","b2_lockout_sequence",true(),"benign_logons")
+]
+| stats count(eval(row_kind="input")) AS input_events count(eval(row_kind="input" AND EventCode=4624)) AS successful_logons count(eval(row_kind="input" AND EventCode=4625)) AS failure_events count(eval(row_kind="input" AND EventCode=4740)) AS lockout_events count(eval(row_kind="detection")) AS detected_buckets sum(eval(if(row_kind="detection",failed_events,0))) AS events_in_detected_buckets max(eval(if(row_kind="detection",failed_events,null()))) AS largest_detected_bucket values(eval(if(row_kind="input" AND EventCode=4625,lower(coalesce(SubStatus,Sub_Status,Status,"N/A")),null()))) AS failure_codes BY test_case
+| fillnull value=0 largest_detected_bucket
+| eval evidence_status=if(input_events>0,"INPUT_PRESENT","MISSING_INPUT")
+| table test_case evidence_status input_events successful_logons failure_events lockout_events detected_buckets events_in_detected_buckets largest_detected_bucket failure_codes
+| sort test_case

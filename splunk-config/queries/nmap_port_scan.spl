@@ -1,0 +1,12 @@
+index=windows_security EventCode=5152 Protocol=6
+| eval src_ip=SourceAddress, dest_ip=DestAddress, dest_port=tonumber(DestPort)
+| where isnotnull(src_ip) AND isnotnull(dest_ip) AND isnotnull(dest_port)
+| bin _time span=1m
+| stats count AS blocked_events
+        dc(dest_port) AS unique_ports
+        values(dest_port) AS dest_ports
+  BY _time host src_ip dest_ip
+| where unique_ports>=10
+| eval detection="Possible TCP port scan"
+| table _time host src_ip dest_ip unique_ports blocked_events dest_ports detection
+| sort - _time

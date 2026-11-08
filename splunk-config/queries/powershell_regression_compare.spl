@@ -1,0 +1,11 @@
+((index=windows_sysmon EventCode=1) OR (index=windows_powershell EventCode=4104)) host="WIN10-CLIENT" earliest=1793810070 latest=1793811350
+| eval test_case=case(_time>=1793810070 AND _time<1793810115,"download_cradle", _time>=1793810610 AND _time<1793810655,"encoded_command", _time>=1793811030 AND _time<1793811075,"obfuscated", _time>=1793811310 AND _time<1793811350,"benign_admin_powershell")
+| where isnotnull(test_case)
+| eval cmd=lower(coalesce(CommandLine, ScriptBlockText))
+| eval ps_process=if(EventCode=1 AND match(lower(Image),"(powershell|pwsh)\.exe$"),1,0)
+| eval content_signal=if(match(cmd,"(\s-e(nc|ncodedcommand|c)?\s|frombase64string|downloadstring|downloadfile|invoke-webrequest|(^|[^a-z])iwr([^a-z]|$)|(^|[^a-z])iex([^a-z]|$)|invoke-expression|-w(indowstyle)?\s+hidden|bypass)"),1,0)
+| eval script_signal=if(EventCode=4104 AND match(cmd,"(frombase64string|downloadstring|invoke-expression|(^|[^a-z])iex([^a-z]|$)|net\.webclient)"),1,0)
+| eval original_match=if((ps_process=1 AND (content_signal=1 OR match(cmd,"\s-nop"))) OR script_signal=1,1,0)
+| eval candidate_match=if((ps_process=1 AND content_signal=1) OR script_signal=1,1,0)
+| stats count(eval(EventCode=1)) AS sysmon_events count(eval(EventCode=4104)) AS ps4104_events sum(original_match) AS original_matches sum(candidate_match) AS candidate_matches BY test_case host
+| sort test_case host

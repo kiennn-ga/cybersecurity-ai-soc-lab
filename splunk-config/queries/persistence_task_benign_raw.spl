@@ -1,0 +1,3 @@
+index=windows_security host="WIN10-CLIENT" (EventCode=4698 OR EventCode=4702) earliest=1793821500 latest=1793821560
+| table _time host EventCode SubjectUserName TaskName TaskContent TaskContentNew _raw
+| sort _time

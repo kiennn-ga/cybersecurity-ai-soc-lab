@@ -52,3 +52,14 @@ Unregister-ScheduledTask -TaskName "LabT1053Marker" -Confirm:$false -ErrorAction
 ## Lưu ý Defender
 
 Hai biến thể này không bị AMSI chặn (không có script nội dung đáng ngờ), nhưng Defender có thể gắn cờ registry Run key lạ nếu bật real-time protection. Ghi lại vào `lab/defender-config.md` nếu có.
+
+## Dấu vết quan sát được (Validation Results)
+
+- **Thời gian kiểm thử:** 2026-10-18T02:52:00Z
+- **Biến thể đã kiểm thử thành công:**
+  1. `scheduled_task.ps1` (T1053.005)
+  2. `registry_run_key.ps1` (T1547.001)
+- **Sự kiện ghi nhận trên Splunk:**
+  - `Security EventCode=4698`: Bắt được sự kiện tạo scheduled task `\LabT1053Marker`.
+  - `Sysmon EventCode=13`: Bắt được thao tác ghi giá trị vào Registry Run Key (`HKU\...\Software\Microsoft\Windows\CurrentVersion\Run\LabT1547Marker`).
+- **Minh chứng Splunk:** Xem ảnh `docs/images/week3/rule2_persistence.png`.

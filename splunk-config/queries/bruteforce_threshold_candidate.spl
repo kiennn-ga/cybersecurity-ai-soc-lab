@@ -1,0 +1,10 @@
+index=windows_security EventCode=4625
+| eval User=lower(trim(coalesce(TargetUserName,""))), domain=lower(trim(coalesce(nullif(TargetDomainName,""),"N/A"))), logon_type=tonumber(coalesce(LogonType,Logon_Type)), src_ip=replace(lower(trim(coalesce(IpAddress,Source_Network_Address,src,""))),"^::ffff:",""), status_norm=lower(coalesce(Status,"")), sub_status_norm=lower(coalesce(SubStatus,Sub_Status,"")), event_time=_time
+| where EventCode=4625 AND (logon_type=3 OR logon_type=10) AND User!="" AND User!="-" AND src_ip!="" AND src_ip!="-"
+| where (status_norm="0xc000006a" OR sub_status_norm="0xc000006a") AND NOT (status_norm IN ("0xc0000234","0xc0000072","0xc000015b") OR sub_status_norm IN ("0xc0000234","0xc0000072","0xc000015b"))
+| bin _time span=5m
+| stats count AS failed_events min(event_time) AS first_seen max(event_time) AS last_seen values(logon_type) AS logon_types values(AuthenticationPackageName) AS authentication_packages BY _time host src_ip domain User
+| where failed_events>=5
+| eval EventCode=4625, Image="N/A", CommandLine="Repeated wrong-password-coded network/remote logons; events=".failed_events, ParentImage="N/A", ParentCommandLine="N/A", detection="Possible password guessing; fixed 5-minute bucket"
+| table _time host User domain src_ip failed_events first_seen last_seen logon_types authentication_packages EventCode Image CommandLine ParentImage ParentCommandLine detection
+| sort _time host src_ip domain User

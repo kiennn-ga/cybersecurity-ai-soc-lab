@@ -1,0 +1,21 @@
+{
+  "evidence_source": "Two Splunk screenshots supplied by the operator in conversation; agent did not rerun the searches",
+  "raw_query": "splunk-config/queries/bruteforce_benign_raw.spl",
+  "replay_query": "splunk-config/queries/bruteforce_legacy_benign_replay.spl",
+  "earliest": 1793802600,
+  "latest": 1793803770,
+  "displayed_window": "2026-11-04 21:30:00 to 21:49:30 UTC+07:00",
+  "raw_events": 63,
+  "raw_group_rows": 5,
+  "event_4624": 63,
+  "event_4625": 0,
+  "event_4740": 0,
+  "legacy_replay_output_rows": 0,
+  "status": "OPERATOR_SCREENSHOTS_CONFIRM_REPLAY_COMPLETED",
+  "scope": "Selected benign window only; no failure or lockout input to exercise positive branches",
+  "limits": [
+    "Does not establish general false-positive rate or detection rate",
+    "Does not validate failure field aliases, sourcetype coverage or fixed-account coverage",
+    "Preserves legacy query restrictions; not a threshold detector"
+  ]
+}

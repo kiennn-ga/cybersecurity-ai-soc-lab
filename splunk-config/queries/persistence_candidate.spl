@@ -1,0 +1,23 @@
+(index=windows_sysmon (EventCode=1 OR EventCode=13)) OR (index=windows_security EventCode=4698)
+| eval cl=lower(coalesce(CommandLine, ""))
+| eval img=lower(coalesce(Image, ""))
+| eval tobj=lower(coalesce(TargetObject, ""))
+| eval expected_edge_autolaunch=if(EventCode=13 AND img="c:\\program files (x86)\\microsoft\\edge\\application\\msedge.exe" AND match(tobj,"^hku\\\\s-1-5-21-[0-9]+-[0-9]+-[0-9]+-[0-9]+\\\\software\\\\microsoft\\\\windows\\\\currentversion\\\\run\\\\microsoftedgeautolaunch_[0-9a-f]{32}$") AND lower(coalesce(Details,""))="\"c:\\program files (x86)\\microsoft\\edge\\application\\msedge.exe\" --no-startup-window --win-session-start",1,0)
+| where expected_edge_autolaunch=0
+| where (EventCode=1 AND ((match(img, "\\\\schtasks\.exe$") AND match(cl, "/create")) OR (match(img, "\\\\reg\.exe$") AND match(cl, "add.*\\\\currentversion\\\\(run|runonce)"))))
+     OR (EventCode=13 AND match(tobj, ".*\\\\currentversion\\\\(run|runonce).*"))
+     OR (EventCode=4698)
+| eval CommandLine=case(
+    EventCode=13, "RegistrySet: " . TargetObject . " -> " . coalesce(Details, "N/A"),
+    EventCode=4698, "TaskCreated: " . coalesce(TaskName, "LabT1053Marker"),
+    true(), CommandLine
+)
+| eval Image=case(
+    EventCode=13, coalesce(Image, "Registry Modification (Event 13)"),
+    EventCode=4698, "TaskScheduler (Event 4698)",
+    true(), Image
+)
+| eval ParentImage=coalesce(ParentImage, "N/A")
+| eval ParentCommandLine=coalesce(ParentCommandLine, "N/A")
+| eval User=coalesce(User, SubjectUserName, "N/A")
+| table _time, host, User, Image, CommandLine, ParentImage, ParentCommandLine, EventCode

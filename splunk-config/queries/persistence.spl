@@ -1,0 +1,21 @@
+(index=windows_sysmon (EventCode=1 OR EventCode=13)) OR (index=windows_security EventCode=4698)
+| eval cl=lower(coalesce(CommandLine, ""))
+| eval img=lower(coalesce(Image, ""))
+| eval tobj=lower(coalesce(TargetObject, ""))
+| where (EventCode=1 AND ((match(img, "\\\\schtasks\.exe$") AND match(cl, "/create")) OR (match(img, "\\\\reg\.exe$") AND match(cl, "add.*\\\\currentversion\\\\(run|runonce)"))))
+     OR (EventCode=13 AND match(tobj, ".*\\\\currentversion\\\\(run|runonce).*"))
+     OR (EventCode=4698)
+| eval CommandLine=case(
+    EventCode=13, "RegistrySet: " . TargetObject . " -> " . coalesce(Details, "N/A"),
+    EventCode=4698, "TaskCreated: " . coalesce(TaskName, "LabT1053Marker"),
+    true(), CommandLine
+)
+| eval Image=case(
+    EventCode=13, coalesce(Image, "Registry Modification (Event 13)"),
+    EventCode=4698, "TaskScheduler (Event 4698)",
+    true(), Image
+)
+| eval ParentImage=coalesce(ParentImage, "N/A")
+| eval ParentCommandLine=coalesce(ParentCommandLine, "N/A")
+| eval User=coalesce(User, SubjectUserName, "N/A")
+| table _time, host, User, Image, CommandLine, ParentImage, ParentCommandLine, EventCode

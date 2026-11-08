@@ -1,0 +1,4 @@
+index=windows_security (host="WIN10-CLIENT" OR host="DC-SERVER") (EventCode=4624 OR EventCode=4625 OR EventCode=4740 OR EventCode=4771 OR EventCode=4776)
+| eval account=coalesce(TargetUserName,Account_Name), logon_type=coalesce(LogonType,Logon_Type), sub_status=coalesce(SubStatus,Sub_Status), caller_computer=coalesce(CallerComputerName,Caller_Computer_Name)
+| table _time _indextime host EventCode account TargetDomainName logon_type Status sub_status FailureCode ErrorCode IpAddress WorkstationName caller_computer AuthenticationPackageName _raw
+| sort _time

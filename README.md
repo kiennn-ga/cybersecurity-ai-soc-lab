@@ -2,7 +2,7 @@
 
 > AI-assisted SOC lab: Windows/Sysmon detection with Splunk and LLM-based alert triage, benchmarked against a rule-based baseline.
 
-**Trạng thái:** 🚧 Đang thực hiện (Project I, kế hoạch 10 tuần). Hiện tại: _Tuần 0, khởi tạo repo_.
+**Trạng thái:** Tuần 4: đã chốt cục bộ bộ SPL v2 theo role ưu tiên/review, có self-test/replay lab và checksum phiên bản. Xem [checklist tuần 4](docs/week4-checklist.md), [evaluation](docs/evaluation.md) và [SPL v2](splunk-config/V2-VALIDATION.md). Pilot OTRF đã nạp 6026 events vào index riêng và chạy QC/pipeline credential, không sửa detection theo pilot. Runner lateral mới chỉ kiểm tra offline. Chưa triển khai đầy đủ alert hoặc đánh giá độc lập; xem checklist cho phần bàn giao/commit còn lại và [pilot](evaluation/PILOT-OTRF.md).
 
 > ⚠️ **Chỉ dùng trong lab cô lập của chính bạn.** Các kịch bản tấn công trong repo phục vụ học tập và kiểm thử phát hiện. Không chạy với hệ thống, mạng hoặc tài khoản không thuộc quyền sở hữu của bạn. Xem [SECURITY.md](SECURITY.md).
 
@@ -37,16 +37,16 @@ flowchart LR
 
 | Mức | Kịch bản | MITRE ATT&CK | Trạng thái |
 |---|---|---|---|
-| Cốt lõi | PowerShell đáng ngờ | T1059.001 | ⬜ |
-| Cốt lõi | Persistence | T1053 / T1547 | ⬜ |
-| Cốt lõi | Credential dumping | T1003 | ⬜ |
-| Cốt lõi | Brute force | T1110 | ⬜ |
-| Mở rộng | Quét dịch vụ | T1046 | ⬜ |
-| Mở rộng | Lateral movement | T1021 | ⬜ |
+| Cốt lõi | PowerShell đáng ngờ | T1059.001 | Download/encoded/obfuscated và đối chứng đã replay lab |
+| Cốt lõi | Persistence | T1053.005 / T1547.001 | Có telemetry/replay; task marker vẫn cần ngữ cảnh |
+| Cốt lõi | Credential dumping | T1003 | V2 self-test, benign và nguồn lịch sử đã replay; giới hạn ở evaluation |
+| Cốt lõi | Brute force | T1110.001 | B1/B2, lockout và ứng viên có ngưỡng đã replay lab |
+| Mở rộng | Quét dịch vụ | T1046 | Có attack/benign replay; chỉ bao phủ TCP bị chặn |
+| Mở rộng | Lateral movement | T1021.002 / T1569.002 | smbexec/service telemetry đã xác nhận trong lab |
 
 ## 4. Kết quả đánh giá
 
-_Chưa có. Số liệu sẽ được bổ sung sau tuần 8, gồm: detection rate, cảnh báo giả, độ chính xác phân loại và MITRE, điểm báo cáo chấm mù, độ trễ, chi phí, độ ổn định, kết quả trên payload prompt injection._
+Kết quả self-test/replay lab tuần 4 đã ghi trong [evaluation](docs/evaluation.md). Đây chưa là đánh giá độc lập/AI hoặc chỉ số tổng quát. Các số liệu dự kiến từ tuần 8 gồm detection rate, cảnh báo giả, độ chính xác phân loại và MITRE, điểm báo cáo chấm mù, độ trễ, chi phí, độ ổn định và kết quả trên payload prompt injection; phần chưa đo vẫn Chưa kiểm thử.
 
 Chi tiết phương pháp so sánh có AI / không AI: `docs/baseline-comparison.md` (sẽ bổ sung).
 

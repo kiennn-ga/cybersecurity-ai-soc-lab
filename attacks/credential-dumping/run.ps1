@@ -14,7 +14,7 @@ param(
 )
 
 . "$PSScriptRoot\..\_common.ps1"
-Show-LabBanner "T1003.001 – Credential Dumping (via Atomic Red Team)"
+Show-LabBanner "T1003.001 - Credential Dumping (via Atomic Red Team)"
 
 if (-not (Get-Module -ListAvailable -Name "Invoke-AtomicRedTeam")) {
     throw "REFUSING: chưa cài Atomic Red Team PowerShell module. Xem attacks/atomic/README.md để cài trước."

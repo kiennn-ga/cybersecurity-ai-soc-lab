@@ -1,0 +1,13 @@
+index=windows_system EventCode=7045
+| eval service_command=lower(ImagePath)
+| where match(service_command, "%comspec%|cmd[.]exe")
+    AND match(service_command, "%temp%")
+    AND match(service_command, "[.]bat")
+| eval User=coalesce(AccountName,"N/A"),
+       Image="N/A",
+       CommandLine=ImagePath,
+       ParentImage="N/A",
+       ParentCommandLine="N/A",
+       detection="Possible service-based command execution"
+| table _time host User Image CommandLine ParentImage ParentCommandLine EventCode ServiceName ServiceType StartType detection
+| sort - _time

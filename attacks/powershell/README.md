@@ -1,118 +1,36 @@
-# Suspicious PowerShell (T1059.001)
+# Suspicious PowerShell — T1059.001
 
-- **Mục tiêu:** Sinh telemetry cho detection dựa trên PowerShell ScriptBlock (EID 4104) và Sysmon process creation (EID 1).
-- **Máy chạy / đích:** Chạy trực tiếp trên VM `WIN10-CLIENT`.
-- **MITRE:** T1059.001 – Command and Scripting Interpreter: PowerShell
-- **Điều kiện trước:**
-  - Snapshot `clean-baseline` đã sẵn sàng.
-  - PowerShell ScriptBlock Logging = Enabled (xem `lab/win10-endpoint.md`).
-  - Guard: `run.ps1` dot-source `_common.ps1` (chỉ chạy trên `WIN10-CLIENT`/`DC-SERVER`).
-  - (Cho `download_cradle`) HTTP server lab đang chạy — xem mục bên dưới.
+Chạy trên WIN10-CLIENT; run.ps1 dot-source attacks/_common.ps1 rồi dispatch các hàm trong variants/. Không chạy trực tiếp file variant để kiểm thử.
 
-## Kiến trúc
+## Download cradle — đã xác nhận một ca dương tính
 
-`run.ps1` là **điểm vào duy nhất**. Nó:
-1. Dot-source `..\_common.ps1` (guard hostname).
-2. Dot-source 3 file trong `variants\` để nạp hàm.
-3. Dispatch theo `-Variant`.
+Quy trình chính thức: [VALIDATION.md](VALIDATION.md), ghi rõ từng lệnh Windows host / WIN10 / Splunk và cleanup.
 
-Các file trong `variants\` chỉ **định nghĩa hàm** `Invoke-*Variant`. Chạy trực tiếp file đó **không làm gì** (chỉ load hàm vào session hiện tại), nên không thể bypass guard.
+- Payload nội bộ: payloads/sample_payload.ps1, chỉ in SOC_LAB_DOWNLOAD_CRADLE_V1 và hostname.
+- URL duy nhất: http://192.168.53.1:8080/sample_payload.ps1. Không Internet, không redirect/proxy.
+- Windows host chạy serve-payload.ps1 foreground, chỉ phục vụ file này cho 192.168.53.20; không giả định WSL NAT tự forward cổng HTTP.
+- WIN10 dùng -Variant download_cradle -CradlePhase Preflight để tải/kiểm hash, không thực thi; -CradlePhase Execute chạy child -Command rõ nội dung, tải lại/kiểm hash rồi IEX.
+- Ghi START/END, URL, host, marker, hash và evidence path vào attacks/logs; child stdout/stderr và run.json lưu riêng mỗi lượt.
+- Bằng chứng người vận hành ngày 04/11/2026: Preflight tải/hash đạt; Execute 23:34:44–23:34:45 UTC+07 in marker/hostname. Trong cửa sổ 23:34:30–23:35:15, powershell_suspicious.spl hiện tại khớp 1 Sysmon 1 và 1 PowerShell 4104. Chi tiết ở docs/evaluation.md. Hồi quy encoded/obfuscated và benign đã có bằng chứng cùng replay bản ứng viên; xem evaluation.md; không suy FPR hoặc độ bao phủ chung từ một ca.
 
-## Cách chạy
+## Encoded / obfuscated
 
-```powershell
-cd C:\path\to\cybersecurity-ai-soc-lab\attacks\powershell
+Giữ nguyên hai variant đã có và SPL powershell_suspicious.spl. Lịch sử repo ghi nhận kiểm thử encoded/obfuscated; hồi quy với phiên bản mới vẫn phải chạy trong cửa sổ riêng theo VALIDATION.md. Obfuscated hiện vẫn dùng EncodedCommand, không đại diện mọi kỹ thuật làm rối.
 
-# Chạy cả 3 biến thể
-powershell -ExecutionPolicy Bypass -File run.ps1 -Variant all
-
-# Chạy một biến thể
-powershell -ExecutionPolicy Bypass -File run.ps1 -Variant encoded_command
-powershell -ExecutionPolicy Bypass -File run.ps1 -Variant download_cradle
-powershell -ExecutionPolicy Bypass -File run.ps1 -Variant obfuscated
-
-# Ghi đè URL cradle (mặc định trỏ HTTP server lab qua WSL2 NAT)
-powershell -ExecutionPolicy Bypass -File run.ps1 -Variant download_cradle `
-    -CradleUrl http://192.168.100.1:8080/sample_payload.ps1
-```
-
-## Nguồn giả lập cho download_cradle
-
-**KHÔNG ra Internet.** Biến thể download cradle cần một HTTP server trong lab:
-
-Trên WSL2 (attacker), tạo thư mục chứa payload:
-
-```bash
-mkdir -p ~/lab-http
-cp /mnt/d/project1/cybersecurity-ai-soc-lab/attacks/powershell/payloads/sample_payload.ps1 ~/lab-http/
-cd ~/lab-http
-python3 -m http.server 8080
-```
-
-WSL2 NAT → IP Windows host nhìn từ WSL2 (mặc định `192.168.100.1`, xem `lab/network.md` để xác nhận giá trị thật trên máy bạn). Từ `WIN10-CLIENT`, URL truy cập là:
-`http://192.168.100.1:8080/sample_payload.ps1`
-
-Mở firewall Windows host cho cổng 8080 (chỉ trong lúc test):
+WIN10, từ thư mục attacks/powershell:
 
 ```powershell
-New-NetFirewallRule -DisplayName "Lab HTTP 8080" -Direction Inbound -Protocol TCP -LocalPort 8080 -Action Allow
+.\run.ps1 -Variant encoded_command
 ```
-
-Sau khi test xong, đóng server (Ctrl+C) và xóa firewall rule:
 
 ```powershell
-Remove-NetFirewallRule -DisplayName "Lab HTTP 8080"
+.\run.ps1 -Variant obfuscated
 ```
 
-Lý do: theo `SECURITY.md`, lab cô lập — không gọi Internet trong lúc mô phỏng tấn công.
+all hiện chạy cradle ở chế độ Preflight mặc định; muốn Execute phải khai báo rõ. Nếu có lỗi, orchestrator ném lỗi, không ghi thành công âm thầm. Không thay execution policy/Defender toàn máy chỉ để chạy; ghi lại nếu AMSI/AV chặn.
 
-## Dấu vết kỳ vọng (tách theo biến thể)
+## Telemetry / mapping
 
-### encoded_command
-| Nguồn | EID | Trường | Giá trị mong đợi |
-|---|---|---|---|
-| Sysmon | 1 | CommandLine | `powershell.exe -EncodedCommand <base64>` |
-| PowerShell | 4104 | ScriptBlockText | Nội dung đã giải mã (`Write-Host "T1059.001 encoded marker"`) |
+Sysmon 1 và PowerShell Operational 4104 ở windows_sysmon/windows_powershell; môi trường đã ghi nhận sourcetype XmlWinEventLog. Sysmon 3 chỉ bổ sung nếu cấu hình thu, không bắt buộc. SPL raw: powershell_cradle_raw.spl; detection: powershell_suspicious.spl. Mapping PowerShell T1059.001, tải script nội bộ T1105; không persistence/credential access.
 
-### obfuscated
-| Nguồn | EID | Trường | Giá trị mong đợi |
-|---|---|---|---|
-| PowerShell | 4104 | ScriptBlockText | Marker `T1059.001 obfuscated marker` (không dựa vào CommandLine vì đã làm rối) |
-| Sysmon | 1 | CommandLine | Vẫn dùng `-EncodedCommand` nên có thể thấy base64, nhưng nội dung giải mã mới là bằng chứng chính |
-
-### download_cradle
-| Nguồn | EID | Trường | Giá trị mong đợi |
-|---|---|---|---|
-| PowerShell | 4104 | ScriptBlockText | `IEX`, `DownloadString`, URL `http://192.168.100.1:8080/...` |
-| Sysmon | 3 | DestinationIp, DestinationPort | `192.168.100.1:8080` (hoặc IP thật của máy host trên mạng lab) |
-| Sysmon | 22 | QueryName | Chỉ xuất hiện nếu URL dùng hostname thay vì IP — hiện dùng IP nên EID 22 thường vắng |
-
-## Dấu vết quan sát được
-
-(Điền sau khi chạy thật + đối chiếu Splunk, kèm `_time`)
-
-- [ ] encoded_command: EID 4104 + EID 1 — thời điểm _____
-- [ ] obfuscated: EID 4104 — thời điểm _____
-- [ ] download_cradle: EID 4104 + Sysmon 3 tới `_____` — thời điểm _____
-
-Index/Sourcetype/Host: `windows_powershell` / `WinEventLog:Microsoft-Windows-PowerShell/Operational` / `WIN10-CLIENT`.
-
-## Dọn dẹp
-
-Biến thể chỉ dùng `Start-Process ... -Wait` nên tiến trình con tự thoát; không có persistence, không có file ghi ra đĩa từ phía VM. Tuy nhiên:
-
-Lịch sử PowerShell có thể giữ CommandLine đã chạy:
-
-```powershell
-Remove-Item (Get-PSReadlineOption).HistorySavePath -ErrorAction SilentlyContinue
-```
-
-Đầy đủ: khôi phục snapshot `clean-baseline`.
-
-## Lưu ý Defender
-
-`encoded_command` và `download_cradle` có thể bị AMSI/Defender chặn ở bước thực thi, tùy cấu hình Defender hiện tại của VM (xem `lab/defender-config.md` — đừng giả định trạng thái bật/tắt, kiểm tra thực tế trước khi chạy).
-
-Nếu bị chặn: ghi lại vào `lab/defender-config.md`, vì nó ảnh hưởng trực tiếp đến detection rate khi đánh giá. Không tắt Defender toàn cục chỉ để qua kịch bản này, trừ khi đó là quyết định đã ghi rõ trong `docs/devlog.md`.
-
-Script này chỉ tạo telemetry, không thực thi payload thật.
+Preflight có thể sinh dấu hiệu IEX trong 4104 vì chính mã kiểm thử được log; phải tách cửa sổ và đối chiếu marker/stdout để chứng minh payload được thực thi. Không xóa event logs hoặc lịch sử shell khi cleanup.

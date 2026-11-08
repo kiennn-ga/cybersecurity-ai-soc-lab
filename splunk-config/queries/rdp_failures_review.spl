@@ -1,0 +1,6 @@
+index=windows_security EventCode=4625
+| eval User=coalesce(TargetUserName,"N/A"), logon_type=coalesce(LogonType,Logon_Type), status_norm=lower(Status), sub_status_norm=lower(coalesce(SubStatus,Sub_Status))
+| eval failure_class=case(status_norm="0xc0000234" OR sub_status_norm="0xc0000234","account_locked", status_norm="0xc0000072" OR sub_status_norm="0xc0000072","account_disabled", status_norm="0xc000015b" OR sub_status_norm="0xc000015b","logon_right_denied", status_norm="0xc000006a" OR sub_status_norm="0xc000006a","wrong_password_code", status_norm="0xc0000064" OR sub_status_norm="0xc0000064","unknown_user", true(),"other_or_generic_failure")
+| eval src_ip=coalesce(IpAddress,Source_Network_Address,src,"N/A"), Image="N/A", CommandLine="Logon failure: ".failure_class, ParentImage="N/A", ParentCommandLine="N/A"
+| table _time host User Image CommandLine ParentImage ParentCommandLine EventCode logon_type failure_class src_ip Status sub_status_norm AuthenticationPackageName
+| sort _time

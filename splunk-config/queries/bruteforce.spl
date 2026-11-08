@@ -1,0 +1,13 @@
+# --- Nhanh A: Dem fail va lockout (ap dung moi giao thuc) ---
+index=windows_security sourcetype="XmlWinEventLog" (EventCode=4625 OR EventCode=4740) TargetUserName="test_bruteforce"
+
+| where EventCode=4740 OR Logon_Type=3
+
+| eval src_ip=coalesce(IpAddress, Source_Network_Address, src)
+| eval event_type=case(EventCode=4625, "wrong_password", EventCode=4740, "account_locked")
+| eval Image="Windows Security Logon (Event 4625/4740)"
+| eval CommandLine=event_type.", src_ip=".src_ip
+| eval ParentImage="N/A", ParentCommandLine="N/A"
+
+| table _time, host, TargetUserName, Image, CommandLine, ParentImage, ParentCommandLine, EventCode, event_type, src_ip
+| sort _time

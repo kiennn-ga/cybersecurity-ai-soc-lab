@@ -1,88 +1,35 @@
-# Brute Force RDP/SMB (T1110)
+# Brute Force RDP/SMB — T1110
 
-- **Mục tiêu:** Sinh telemetry Security 4625 (đăng nhập sai) hàng loạt, và 4740 nếu đạt ngưỡng khóa tài khoản.
-- **Máy chạy:** Máy tấn công (WSL2), nhắm vào VM lab.
-- **MITRE:** T1110 – Brute Force
-- **Điều kiện trước:**
-  - Snapshot `clean-baseline`.
-  - Tài khoản thử nghiệm đã tạo trên VM đích, **không dùng tài khoản thật**.
-  - Mật khẩu thật của tài khoản thử nghiệm KHÔNG nằm trong `wordlist.txt` (để brute force thất bại hết, đúng mục đích sinh 4625 — nếu muốn test cả trường hợp đoán đúng, thêm 1 dòng cuối file và ghi rõ trong devlog).
-  - Đã xem `lab/win-server.md` để biết `LockoutThreshold` hiện tại (ảnh hưởng việc có sinh Event 4740 hay không).
-  - `hydra` đã cài trong WSL2.
+## Quy trình hiện hành
 
-## Cách chạy
+[RDP-VALIDATION.md](RDP-VALIDATION.md) là hướng dẫn chính, gồm các lệnh theo máy, điều kiện trước, log gốc/detection và hoàn nguyên.
 
-```bash
-cd attacks/bruteforce-rdp-smb
-export TARGET_IP="<IP VM đích>"
-export TARGET_USER="<tài khoản thử nghiệm>"
-export LAB_ALLOWED_TARGETS="$TARGET_IP"
-./run.sh all     # hoặc: rdp | smb
-```
+- **B1: Đã xác nhận 4625 và SPL phân loại target trên WIN10** — ngày 05/11/2026 01:12:09.229 UTC+07, type 3/NTLM, Status 0xc000006d/SubStatus 0xc000006a, nguồn 192.168.53.1; failure_class=wrong_password_code. badPwdCount 0 → 1, không khóa. Có thêm unknown_user cho account user, phù hợp probe user/FAKE trong mã NetExec đã kiểm tra; không tính thành invocation target thứ hai. DC 4776 chưa tìm thấy ở cửa sổ cục bộ đã tra, không khẳng định lỗi forwarder. Không chạy lại B1. Chi tiết ở docs/evaluation.md.
+- **B2: Đã xác nhận một ca khóa và SPL 4740** — DC ghi 4740 cho test_lockout lúc 05/11/2026 01:46:05.978 UTC+07, account_lockout.spl trả 1 dòng, caller/IP=N/A. LockedOut=True/counter 20 trước Unlock; sau Unlock=False/counter 0. Ledger có 23 invocation entries, không đồng nhất với counter/event. Đã đối chiếu WIN10/DC cuối lượt, cleanup RDP/account/audit đã xác nhận; không chạy lại thử khóa. Chi tiết ở docs/evaluation.md.
+- account-state.ps1 trên DC-SERVER đọc PSO hiệu lực hoặc default domain policy, Enabled/LockedOut/badPwdCount, không tự thay cấu hình. Từ chối tài khoản không chuyên dụng/privileged và lab nhiều DC.
+- run.sh tái sử dụng _common.sh, target allowlist; dispatch rdp-b1 hoặc rdp-lockout qua variants/rdp.sh tới rdp_step.py. Snapshot chỉ dùng một lần, tuổi tối đa 120 giây. Không cần password thật: candidate sai ngẫu nhiên chỉ ở bộ nhớ/argv, output raw NetExec không được ghi log.
+- Không dùng Administrator/kienthanh/tài khoản dịch vụ để khóa. Không giả định test_bruteforce hiện enabled, có quyền RDP hay threshold vẫn là 20.
+- run.sh all và rdp cũ bị từ chối; không còn chạy wordlist RDP hàng loạt. Nhánh smb cũ giữ nguyên để bảo toàn kịch bản trước, không dùng cho bài B1/B2 mới. Không thêm mật khẩu thật vào wordlist.txt hoặc wordlist_lockout.txt.
 
-## Dấu vết kỳ vọng (tách theo biến thể)
+## Telemetry
 
-### rdp
-| Nguồn | EID | Trường | Giá trị mong đợi |
-|---|---|---|---|
-| Security | 4625 | LogonType | 10 (RemoteInteractive) |
-| Security | 4740 | TargetUserName | nếu đạt `LockoutThreshold` |
+4625 trên máy đích, 4740 và các sự kiện xác thực liên quan trên DC tùy luồng/audit. Không mặc định RDP là LogonType=10; NLA có thể ghi type 3. CallerComputerName của 4740 có thể trống/N/A và không phải trường IP. badPwdCount không replicate giữa các DC.
 
-### smb
-| Nguồn | EID | Trường | Giá trị mong đợi |
-|---|---|---|---|
-| Security | 4625 | LogonType | 3 (Network) |
+- Log gốc: splunk-config/queries/rdp_auth_raw.spl.
+- Phân loại từng thất bại, không chứng minh RDP/brute force: rdp_failures_review.spl.
+- Lockout: account_lockout.spl, không tự xác định ý đồ tấn công.
+- Giữ nguyên bruteforce.spl, bruteforce_credential_leak.spl và bruteforce_compromised.spl đã có. Chúng hiện hard-code test_bruteforce và có hạn chế về logon type; không dùng để kết luận tài khoản mới không có telemetry.
 
-## Dấu vết quan sát được
+## Ghi chép lịch sử tuần 3 — không thay thế bằng chứng lần này
 
-(Điền sau khi chạy thật)
+Repo từng ghi test Hydra RDP khiến account locked, nhưng không có 4740 do User Account Management lúc đó No Auditing. Không coi đây là kiểm thử 4740 đạt. Module Hydra RDP có kết quả client mơ hồ, cần log Windows xác minh.
 
-- [ ] rdp: 4625 × ___ lần — thời điểm _____
-- [ ] smb: 4625 × ___ lần — thời điểm _____
+Repo từng dùng PrincipalContext.ValidateCredentials; đây không phải phiên RDP, không chứng minh quyền đăng nhập RDP hoặc credential đã bị lộ. NLA có thể che mã lỗi nên phải xét log gốc và effective rights.
 
-Index/Host: `windows_security` / `WIN10-CLIENT` hoặc `DC-SERVER`.
+SMB trước đây dùng NetExec thành công; không thay đổi hoặc chạy lại trong công việc này.
 
-## Dọn dẹp
+## Mapping / dọn dẹp
 
-Không để lại trạng thái trên VM ngoài log và (có thể) tài khoản bị khóa. Mở khóa nếu cần test tiếp:
+B1/B2 mô phỏng password guessing T1110.001 qua RDP. Không gán T1021.001 như một lateral movement thành công khi chỉ có đăng nhập thất bại. 4740 là trạng thái khóa, không tự chứng minh kỹ thuật tấn công.
 
-```powershell
-Unlock-ADAccount -Identity <tài khoản thử nghiệm>   # nếu trên domain
-```
-
-Đầy đủ: khôi phục snapshot `clean-baseline`.
-
-## Lưu ý Defender / Firewall
-
-Windows Firewall hoặc Defender có thể throttle/chặn kết nối RDP lặp lại nhanh. Nếu không thấy đủ số lần 4625 mong đợi, kiểm tra và ghi vào `lab/defender-config.md`.
-
-## Kịch bản test đã thực hiện (Tuần 3)
-
-### Setup
-- Target: `DC-SERVER` (domain account `test_bruteforce`, group `Lab-Brute-Force-Targets`)
-- PSO: `PSO-Lab-Brute-Force` (LockoutThreshold=20, LockoutDuration=15m, LockoutObservationWindow=15m)
-- Audit policy bổ sung cần bật thêm (ngoài 6 mục tuần 1): `User Account Management` (Success and Failure) — cần cho EventCode 4740
-
-### Test 1 — Brute force RDP, dẫn tới lockout
-- Công cụ: `hydra` (module `rdp`, đánh dấu experimental)
-- Kết quả: 20 lần `4625` (Status=0xC000006D/0xC000006A), sau đó tài khoản bị khóa (`LockedOut=True`, `BadLogonCount=20`)
-- **Hạn chế phát hiện được:** module RDP của Hydra v9.5 báo "might be valid but account not active" ở 1 lần thử, nhưng Status code thật trong log vẫn là sai mật khẩu — không nên tin output của Hydra RDP để xác nhận mật khẩu đúng.
-- **Hạn chế khác:** EventCode 4740 (account locked) không được ghi nhận trong lần test vì audit subcategory "User Account Management" ban đầu ở trạng thái `No Auditing`, dù báo cáo tuần 1 ghi "audit policy 6/6 mục" — đã bổ sung bật subcategory này.
-
-### Test 2 — Mật khẩu đúng nhưng bị chặn do thiếu quyền logon type (RDP)
-- Xác nhận qua test trực tiếp bằng `System.DirectoryServices.AccountManagement.PrincipalContext.ValidateCredentials` (PowerShell, network logon)
-- Status = `0xC000015B` (STATUS_LOGON_TYPE_NOT_GRANTED), SubStatus = `0x0`
-- Nguyên nhân: `test_bruteforce` không thuộc nhóm có quyền "Allow log on through Remote Desktop Services" trên DC-SERVER (mặc định không cấp cho domain user thường)
-- Ý nghĩa: mật khẩu đã bị lộ dù chưa đăng nhập thành công — mức độ nghiêm trọng cao hơn brute-force thường, cần rule riêng (xem `bruteforce_credential_leak.spl`)
-
-### Test 3 — Brute force SMB, dẫn tới compromise thật sự
-- Công cụ: `netexec` (crackmapexec deprecated — không hỗ trợ SMBv2/v3; Hydra module `smb` cũng lỗi "invalid reply" vì chỉ hỗ trợ SMBv1, trong khi DC-SERVER tắt SMBv1 mặc định)
-- Kết quả: 3 lần `4625` (sai mật khẩu) → 1 lần `4624` thành công (LogonType=3, Network)
-- Khác RDP: SMB dùng LogonType=3, là quyền mặc định mọi domain user có sẵn, không bị chặn như RDP (LogonType=10)
-- **Khuyến nghị bảo mật rút ra:** chỉ hạn chế RDP là không đủ — cùng 1 bộ credential vẫn có thể bị khai thác qua SMB nếu không có kiểm soát tương đương (vd. MFA, hạn chế Network logon cho tài khoản nhạy cảm)
-
-### Công cụ tấn công — ghi chú tương thích
-| Công cụ | RDP | SMB |
-|---|---|---|
-| hydra v9.5 | Chạy được nhưng kết quả không đáng tin (module experimental) | Lỗi "invalid reply" — chỉ hỗ trợ SMBv1 |
-| netexec (nxc) | Chưa test | Hoạt động đúng, kết quả đáng tin |
+RDP-VALIDATION.md có Unlock-ADAccount, xác nhận LockedOut=False, disable tài khoản mới tạo riêng nếu không cần, gỡ rule TCP3389 tạm và hoàn nguyên audit đã đổi. Giữ log làm bằng chứng, không xóa event logs.

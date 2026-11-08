@@ -21,4 +21,6 @@
 
 ## Cách dùng kết quả
 
+Đối chứng PowerShell download_cradle: dùng `run.ps1 -Variant admin_powershell` trên WIN10 trong cửa sổ riêng; xem `../attacks/powershell/VALIDATION.md`. Chưa kiểm thử hồi quy phiên bản mới. `normal_logons.ps1` hiện chỉ ghi marker trong phiên đã đăng nhập, không tự tạo phiên RDP hoặc bảo đảm thêm 4624. Không dùng script này làm đối chứng quyền RDP/4740.
+
 Chạy SPL của từng kịch bản tấn công (tuần 3) lên log sinh ra ở đây. Nếu SPL "bắt nhầm" hoạt động bình thường này → cần tinh chỉnh ngưỡng hoặc thêm điều kiện loại trừ. Ghi số liệu vào `evaluation/` khi đến tuần 8.

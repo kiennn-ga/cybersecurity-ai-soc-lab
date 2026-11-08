@@ -4,7 +4,7 @@
 Show-LabBanner "Benign - normal logons"
 
 Write-LabLog "Mô phỏng đăng nhập hợp lệ cho user hiện tại: $env:USERNAME"
-# Một logon interactive hợp lệ đã tự sinh Event 4624 khi script này chạy trong phiên đã đăng nhập.
+# Running inside an existing session does not itself create a new logon/4624.
 # Nếu cần thêm mẫu, lặp lại runas với tài khoản thử nghiệm (không ghi mật khẩu vào đây):
 #   runas /user:<tài khoản thử nghiệm> "cmd /c exit"
 Write-LabLog "Hoàn tất."

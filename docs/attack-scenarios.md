@@ -1,5 +1,10 @@
 # Kịch bản tấn công (Attack Scenarios)
 
+## Bổ sung hiện hành: trạng thái các bài kiểm thử
+
+- Download_cradle: tải payload marker/hostname nội bộ, HTTP preflight riêng và Execute riêng; hướng dẫn chính ở `attacks/powershell/VALIDATION.md`, mapping T1059.001 và T1105. Đã xác nhận một ca dương tính 04/11/2026 qua output/ảnh người vận hành; detection khớp 1 Sysmon 1 và 1 PowerShell 4104. Hồi quy/benign phiên bản mới chưa kiểm thử.
+- RDP B1/B2: tài khoản chuyên dụng, một invocation mỗi bước, snapshot policy/counter trước bước; hướng dẫn chính ở `attacks/bruteforce-rdp-smb/RDP-VALIDATION.md`, mapping T1110.001. LogonType thực tế phải được kiểm tra, không mặc định type 10. Không thay policy toàn domain. Trạng thái B1, B2/4740: Chưa kiểm thử.
+
 ## 1. Kịch bản cốt lõi
 
 ### 1.1 PowerShell đáng ngờ — T1059.001

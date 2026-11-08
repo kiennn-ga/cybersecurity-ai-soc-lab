@@ -1,5 +1,27 @@
 # Tài liệu Đặc tả Bộ luật Phát hiện (Detection Rules Specification - v1.1)
 
+## Bản dự thảo v2 theo vai trò
+
+Danh mục cục bộ nằm ở splunk-config/rules-v2.csv, kiểm chứng theo splunk-config/V2-VALIDATION.md. Credential candidate mới phân nhóm LSASS bằng bit quyền read/dup-handle, giữ unknown để review và sửa mất Event 1 khi dedup field null; không whitelist process. Persistence activity review giữ cả task echo và metadata với needs_context, không tự kết luận task độc hại hoặc tuyên bố FP giảm qua đổi role. Hai pipeline mới có 5 unit test offline đạt; self-test tổng hợp PASS và credential benign thật đã replay (11 dòng = 3 ưu tiên + 8 review); nguồn lịch sử đã replay 22 dòng với các tín hiệu cũ nhìn thấy được giữ; persistence enrichment thật đã replay đủ bốn case. Các kết quả rule gốc/candidate cũ ở dưới vẫn là bằng chứng của phiên bản đã chạy, không tự áp sang bản mới. Chưa phát hành/triển khai alert hoặc đánh giá độc lập.
+
+## Ứng viên persistence sau mẫu Edge benign
+
+persistence_candidate.spl giữ nguyên rule gốc và chỉ thêm ngoại lệ hẹp cho EventCode 13: Image Edge x86 đúng Program Files, HKU SID/Run/MicrosoftEdgeAutoLaunch_<32 hex>, Details đúng binary với hai startup flags đã quan sát. Chữ ký file hiện tại Valid/Microsoft, không có kiểm chữ ký theo từng event. Replay Splunk theo ảnh người vận hành 05/11/2026: registry attack 1 → 1, task attack 1 → 1, Edge benign 2 → 0. Không suy FPR/độ bao phủ chung hoặc tính độc lập từ fixture dùng để tinh chỉnh. Giữ persistence.spl, chưa thay bản triển khai hoặc chốt v2 toàn bộ. Replay mở rộng bốn mẫu đã xác nhận task benign có 1 input, original=1 và candidate=1. Nhánh bắt mọi 4698 còn FP, không whitelist tên task hoặc echo để ép đạt; cleanup task/audit đã xác nhận trên WIN10-CLIENT theo output ngày 05/11/2026. Chi tiết và giới hạn ở evaluation.md.
+
+## Ứng viên tinh chỉnh PowerShell sau ca benign
+
+04/11/2026 23:55:29.681 UTC+07: rule gốc trả 1 FP với powershell.exe -NoProfile -Command Get-Date. Giữ nguyên powershell_suspicious.spl để tái lập. powershell_suspicious_candidate.spl chỉ bỏ nhánh \\s-nop khỏi Sysmon 1, không whitelist mẫu lab, không đổi 4104. Đã replay trong Splunk theo ảnh người vận hành gửi 05/11/2026: ba attack giữ match 2/1/2, benign giảm 1 → 0. Không suy hiệu quả tổng quát từ dữ liệu dùng để tinh chỉnh. Kiểm tra cục bộ xác nhận diff chỉ bỏ đúng nhánh này và regex không bắt NoProfile/Get-Date nhưng vẫn khớp mẫu encoded/IEX; đây không phải bằng chứng hồi quy Splunk. Chi tiết FP và giới hạn ở evaluation.md.
+
+## Bổ sung chờ kiểm chứng: download_cradle, RDP và 4740
+
+Giữ nguyên powershell_suspicious.spl: đã có IEX/invoke-expression trong logic Sysmon 1 và 4104. Download_cradle đã có một ca dương tính theo output/ảnh người vận hành 04/11/2026: Execute 23:34:44–23:34:45 UTC+07; detection khớp 1 Sysmon 1 và 1 PowerShell 4104 trong cửa sổ 23:34:30–23:35:15. Không sửa SPL. Hồi quy encoded/obfuscated và benign đã có bằng chứng cùng replay bản ứng viên; xem evaluation.md; theo attacks/powershell/VALIDATION.md. Không suy FPR hoặc hiệu quả chung từ ca này.
+
+rdp_auth_raw.spl thu log gốc cả WIN10/DC, không ép logon type. rdp_failures_review.spl phân loại từng 4625 theo Status/SubStatus, không tự xác định RDP hoặc brute force. account_lockout.spl phát hiện 4740 cho mọi account, giữ CallerComputerName riêng, không gán caller name thành src_ip. Đã xác nhận rdp_failures_review.spl phân loại mẫu B1 wrong_password_code và account_lockout.spl trả 1 dòng cho mẫu B2; chưa kiểm thử mọi nhánh mã lỗi. Không sửa các rule brute force cũ đã kiểm thử; chúng đang giới hạn account/type và có thể không bao phủ tài khoản mới. Chỉ chỉnh sau log thực tế và hồi quy SMB.
+
+## Bổ sung: lateral_service_execution.spl
+
+System 7045, ImagePath sau lower chứa shell (%comspec% hoặc cmd.exe), %temp% và .bat. Giữ nguyên truy vấn đã được người vận hành kiểm thử: 1 dòng lúc 04/11/2026 21:17:17.405 UTC+07:00. Mẫu benign 04/11/2026, cửa sổ Splunk 21:30:00–21:49:28 UTC+07:00, trả 0 dòng theo ảnh. Chưa kiểm thử quản trị hợp lệ tạo service tương tự; không suy FPR chung bằng 0. Mapping trực tiếp T1569.002; kịch bản SMB/admin shares liên quan T1021.002 nhưng rule không tự chứng minh nguồn từ xa. User là AccountName chạy service, không phải người khởi tạo. Không phụ thuộc hostname/tên service/tên batch ngẫu nhiên. Không bao phủ mọi service execution hoặc đường dẫn temp khác; quản trị hợp lệ cùng mẫu có thể cảnh báo.
+
 Tài liệu này mô tả chi tiết logic kỹ thuật, nguồn dữ liệu, quy ước trường đầu ra, kết quả kiểm thử biến thể và các hạn chế đã biết cho bộ luật phát hiện SPL (phiên bản 1) của đồ án **Cybersecurity Detection Lab with AI-Powered Triaging & Reporting**.
 
 > **Thay đổi so với v1.0**: hiệu đính lại Bảng kiểm thử (mục 3) theo đúng bằng chứng đã thu được trong phiên test RULE-004/005/006; hạ mức tin cậy các mục chưa có ảnh chụp xác nhận; sửa mâu thuẫn nội bộ ở RULE-006; thêm ghi chú phạm vi xác nhận cho sourcetype và Logon_Type.
@@ -24,13 +46,17 @@ Mọi câu truy vấn phát hiện (SPL) phải tuân thủ chuẩn giao diện 
 - Tuyệt đối không nhồi các trường ngữ cảnh riêng (như `TargetImage`, `GrantedAccess`, `src_ip`, `CallTrace`) vào 7 cột chuẩn.
 
 ### 1.3. Cấu hình môi trường Lab thực tế
-- **Index**: Mặc định sử dụng `index=windows_security` (hoặc cấu hình tùy chỉnh tương ứng trong `indexes.conf`).
-- **Sourcetype — phạm vi đã xác nhận**: `XmlWinEventLog` (không dùng hậu tố `:Security`) đã được **xác nhận bằng dữ liệu thật** cho các sự kiện thuộc kênh Security (4625, 4740, 4624 — dùng cho RULE-004/005/006). Sysmon (EventCode 1, 10, 13 — dùng cho RULE-001/002/003) và PowerShell Operational (EventCode 4104 — RULE-001) thường được thu qua input add-on khác và **có thể có sourcetype khác** (ví dụ dạng `XmlWinEventLog:Microsoft-Windows-Sysmon/Operational`). Trước khi tin tưởng tuyệt đối RULE-001/002/003 chạy đúng, xác nhận bằng:
-  ```spl
+
+- **Index**: Mỗi luật scope riêng theo đúng nguồn log của nó — `windows_security` (Security log, dùng cho RULE-004/005/006), `windows_sysmon` (Sysmon, dùng cho RULE-001/002/003), `windows_powershell` (PowerShell Operational, dùng cho RULE-001). Xem `indexes.conf` để biết tên index đầy đủ.
+
+- **Sourcetype — đã xác nhận toàn bộ bằng dữ liệu thật (phiên 21/10/2026):** cả 4 nguồn log (Security, System, Sysmon, PowerShell Operational) dùng **chung một sourcetype duy nhất: `XmlWinEventLog`**, không có hậu tố riêng theo kênh (không phải `XmlWinEventLog:Security` hay `XmlWinEventLog:Microsoft-Windows-Sysmon/Operational` như giả định ban đầu). Xác nhận bằng:
+```spl
   index=windows_* (EventCode=1 OR EventCode=10 OR EventCode=13 OR EventCode=4104)
   | stats count by sourcetype, EventCode
-  ```
-- **Xử lý Regex**: Ký tự `\` trong chuỗi đường dẫn/registry bắt buộc phải escape bằng 4 dấu gạch chéo ngược (`\\\\`) khi dùng trong hàm `match()`.
+```
+  Kết quả: cả 4 EventCode đều trả về `sourcetype=XmlWinEventLog`. Vì kết quả đã rõ ràng, **không cần đặt điều kiện `sourcetype=` trong SPL** — phân biệt nguồn hoàn toàn bằng `index=` + `EventCode=`. Rà soát 6 file `.spl` hiện có xác nhận không file nào lọc theo `sourcetype`, nên không có luật nào bị ảnh hưởng bởi giả định sai trước đó.
+
+- **Xử lý Regex**: Ký tự `\` trong chuỗi đường dẫn/registry bắt buộc phải escape bằng 4 dấu gạch chéo ngược (`\\\\`) khi dùng trong hàm `match()`. Lớp ký tự regex (`\s`, `\.`) chỉ cần 1 dấu `\` như bình thường.
 
 ---
 
@@ -104,14 +130,16 @@ Mọi câu truy vấn phát hiện (SPL) phải tuân thủ chuẩn giao diện 
 - **Hạn chế đã biết**:
   - Cơ chế `bucket span=5m` có thể bỏ sót trường hợp tấn công chậm (low-and-slow) hoặc bị chia cắt chuỗi thất bại ở biên cửa sổ thời gian — **đã quan sát thực tế**: một đợt 20 lần thất bại liên tiếp (03:20–03:21) bị chia thành hai bucket (14 + 6), vẫn vượt ngưỡng 5 ở cả hai bucket nên không bỏ sót lần này, nhưng với đợt tấn công ít lần hơn việc chia bucket có thể khiến không bucket nào đạt ngưỡng. Tuần 4 sẽ cân nhắc chuyển sang `streamstats time_window=5m`.
   - `Caller_Computer_Name` trên Event 4740 trong lab luôn trả về `"N/A"`.
+  - src_ip trong các sự kiện 4625 khi tấn công từ máy tấn công chạy qua WSL2 phản ánh IP của Windows host (do NAT), không phải IP thật của tiến trình tấn công. Trong môi trường thật, giá trị này nên là IP nguồn chính xác — cần ghi rõ hạn chế này khi trình bày kết quả đánh giá ở tuần 8, tránh portrayal sai khả năng của luật trong môi trường production
 
 ---
 
 ### RULE-005: Brute Force with Correct Password but Logon Denied
 - **File**: `splunk-config/queries/bruteforce_credential_leak.spl`
 - **Mục tiêu**: Phát hiện dấu hiệu lộ lọt thông tin xác thực (mật khẩu nhập vào là chính xác nhưng bị hệ điều hành từ chối đăng nhập do vi phạm chính sách đăng nhập, giờ giới hạn, tài khoản vô hiệu hóa hoặc quyền hạn không đủ) (T1110.001).
+- Khi RDP bật NLA, trường hợp đúng mật khẩu nhưng thiếu quyền đăng nhập RDP bị Windows cố ý gộp chung mã lỗi với trường hợp sai mật khẩu (0xC000006A), khiến RULE-005 không thể phát hiện ca này qua giao thức RDP+NLA.
 - **Nguồn log & EventCode**:
-  - `XmlWinEventLog EventCode=4625`
+  - `index=windows_security EventCode=4625` (sourcetype `XmlWinEventLog`, không cần lọc riêng — xem Mục 1.3)
 - **Logic SPL**:
   - Bắt các sự kiện Event 4625 có mã `Status` đặc thù (lưu ý: dùng field `Status`, khác với `Sub_Status` của RULE-004):
     - `0xC000015B`: Người dùng không được cấp quyền đăng nhập (Logon type not granted).
@@ -122,6 +150,8 @@ Mọi câu truy vấn phát hiện (SPL) phải tuân thủ chuẩn giao diện 
   - Không lọc theo `Logon_Type`: dữ liệu thật trong lab cho thấy các sự kiện này xuất hiện với `Logon_Type=2` (interactive), không phải `3`; lọc cứng `Logon_Type=3` sẽ loại bỏ toàn bộ kết quả.
 - **Cột đầu ra**:
   `_time, host, User, Image, CommandLine, ParentImage, ParentCommandLine, EventCode, src_ip, Status`
+
+  *Lưu ý: `Image`, `CommandLine`, `ParentImage`, `ParentCommandLine` luôn là `N/A` cho luật này — Event 4625 (Security) không mang thông tin tiến trình. Giữ 4 cột này để đồng bộ schema với RULE-001/002/003 (có dữ liệu Sysmon thật), phục vụ dịch vụ AI đọc một định dạng chung ở Tuần 6.*
 - **Trạng thái kiểm thử**: đã quan sát được 2 sự kiện thật với `Status=0xC000015B` khi chưa lọc `Logon_Type`; cần chạy lại và lưu ảnh chụp để xác nhận chính thức trước khi đánh dấu "Đã kiểm thử — đạt" trong mục 3.
 - **Hạn chế đã biết**:
   - Cần đối chiếu với danh sách mã phụ thuộc vào Domain Controller và cấu hình OS. Cần kết hợp phân tích tương quan để đánh giá mức độ rủi ro.
@@ -143,6 +173,14 @@ Mọi câu truy vấn phát hiện (SPL) phải tuân thủ chuẩn giao diện 
   - Bản v1 chưa tự động tương quan liên kết thời gian giữa chuỗi Event 4625 và Event 4624. Cần triển khai lệnh `transaction` hoặc logic cửa sổ trượt (sliding window) ở giai đoạn tiếp theo để giảm cảnh báo giả từ các phiên làm việc bình thường.
 
   - Trường User cho sự kiện 4104 là SID (ví dụ S-1-5-21-..., S-1-5-18 cho SYSTEM), không phải username — đã xác nhận bằng fieldsummary. Hiển thị dạng SID:<giá trị> để phân biệt với username thật từ Sysmon. Dịch SID sang tên (nếu cần) để lại cho giai đoạn sau.
+  - - **Trạng thái kiểm thử**: ✅ Hoàn tất [21/10/2026]. Xác nhận ca dương tính thật bằng tương quan thủ công:
+  - `02:06:18.280–02:06:18.301`: 3 sự kiện 4625 liên tiếp (`Sub_Status=0xc000006a`, `src_ip=192.168.53.1`, `test_bruteforce`)
+  - `02:06:18.312`: sự kiện 4624 thành công, cùng `src_ip`, cách lần thất bại cuối chỉ 11ms
+  - Đối chứng: 2 đợt brute force khác (01:27:xx, 03:20:xx) đều thất bại hoàn toàn, không có 4624 theo sau — xác nhận luật không bị nhiễu bởi mọi đợt brute force, chỉ bắt đúng trường hợp có thành công sau cùng
+  - Ảnh: `docs/images/week3/rule6_bruteforce_compromised.png`
+- **Hạn chế đã biết**:
+  - Luật **chưa tự động hóa** tương quan này (chỉ liệt kê đăng nhập thành công, không kiểm tra chuỗi thất bại trước đó trong chính SPL) — ca dương tính trên được xác nhận bằng tay, không phải bằng logic của `bruteforce_compromised.spl`. Tự động hóa (dùng `transaction` hoặc `streamstats`) để lại cho giai đoạn sau.
+  - `src_ip` khi tấn công qua WSL2 phản ánh IP host do NAT (`192.168.53.1`), không phải IP tấn công thật.
 ---
 
 ## 3. Bảng Tổng Hợp Kiểm Thử Biến Thể Tấn Công
@@ -178,6 +216,16 @@ Bảng dưới đây ghi nhận kết quả kiểm thử. Cột "Mức tin cậy
 4. **Hoàn thiện kiểm thử còn thiếu (mới, bổ sung từ v1.1)**:
    - Chạy và chụp ảnh xác nhận câu truy vấn tổng hợp ngưỡng của RULE-004 (mục 3, dòng 9).
    - Thiết kế và chạy kịch bản password spraying đa tài khoản cho RULE-004 (mục 3, dòng 10).
+    - ✅ Hoàn tất 21/10/2026. Chạy brute force RDP với 3 tài khoản (test_bruteforce, test_spray1, test_spray2) từ cùng nguồn trong cửa sổ 60 phút. Truy vấn xác nhận dc(TargetUserName)=3 tại src_ip=192.168.53.1, host=DC-SERVER. Ảnh: docs/images/week3/rule4_password_spraying.png.
    - Chạy lại và chụp ảnh xác nhận RULE-005 sau khi bỏ lọc `Logon_Type` (mục 3, dòng 11).
+    - → Đổi kênh test: dùng Logon_Type=2 (cục bộ), vì RDP+NLA che mã lỗi thật thành 0xC000006A. Đã quan sát 2 sự kiện Status=0xC000015B — chưa chính thức, cần chạy lại có chủ đích + lưu ảnh trước khi đánh dấu “Đã kiểm thử — đạt”.
    - Tạo ca test dương tính thật cho RULE-006: brute force thất bại → mở khóa → đăng nhập đúng mật khẩu (mục 3, dòng 12).
+    - → Đã xác nhận trực tiếp [21/10/2026] — 1 ca dương tính thật qua tương quan thủ công, đối chứng với 2 đợt brute force thất bại hoàn toàn trong cùng phiên.
    - Xác nhận sourcetype thật cho nguồn Sysmon/PowerShell (RULE-001/002/003), hiện mới xác nhận cho kênh Security.
+
+## Luật mở rộng: quét cổng TCP bị chặn
+
+- File: splunk-config/queries/nmap_port_scan.spl; mapping T1046.
+- Security 5152, Protocol=6; gom phút theo host/src_ip/dest_ip, ngưỡng dc(dest_port)>=10.
+- Giữ nguyên SPL đã kiểm thử, không sửa các luật cốt lõi. Output hiện là bảng đánh giá mạng, chưa theo schema bảy cột của pipeline AI; cần adapter riêng trước khi tích hợp triage.
+- Kết quả do người vận hành cung cấp ngày 04/11/2026: attack 1 dòng, benign 0 dòng; xem evaluation.md. Chưa truy cập Splunk để xác minh lại trong phiên này.

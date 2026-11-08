@@ -1,36 +1,27 @@
-# Network Service Scan (T1046) — kịch bản mở rộng
+# Network Service Scan — T1046
 
-- **Mục tiêu:** Sinh telemetry cho hành vi quét cổng.
-- **Máy chạy:** Máy tấn công (WSL2), nhắm vào VM lab.
-- **MITRE:** T1046 – Network Service Scan
-- **Trạng thái:** Mở rộng — chỉ làm nếu còn thời gian sau 4 kịch bản cốt lõi (xem quyết định ở `docs/devlog.md`).
+## Trạng thái đã xác nhận
 
-## Giới hạn đã biết
+Theo kết quả người vận hành cung cấp ngày 04/11/2026: Security 5152 đã vào index windows_security. Không cần thêm index hoặc monitor pfirewall.log cho luật hiện tại. Chưa chạy lại trong phiên cập nhật repo này.
 
-Sysmon **không ghi lại gói quét** của nmap, chỉ ghi `NetworkConnect` (EID 3) khi một tiến trình khớp luật trong `sysmonconfig.xml` thực hiện kết nối. Dấu vết quét cổng đáng tin cậy hơn nằm ở **Windows Firewall log**, hiện chưa được thu thập trong `forwarder/inputs.conf`. Trước khi viết SPL cho kịch bản này, cân nhắc:
-- Bật kênh `Microsoft-Windows-Windows Firewall With Advanced Security/Firewall` trong forwarder, hoặc
-- Chấp nhận detection rate thấp cho kịch bản này và ghi vào `docs/limitations.md`.
-
-## Cách chạy
+## Mẫu đã kiểm thử — chạy trên WSL
 
 ```bash
-cd attacks/nmap
-export TARGET_IP="<IP VM đích>"
-export LAB_ALLOWED_TARGETS="$TARGET_IP"
-./scan.sh
+nmap -sT -Pn -n -T3 -p 22,80,135,139,443,445,3389,5985,8080,8443 192.168.53.20
 ```
 
-## Dấu vết kỳ vọng
+scan.sh hiện dùng -sS -sV -T4, không cùng cấu hình trên; không suy kết quả đánh giá sang script đó.
 
-| Nguồn | EID | Ghi chú |
-|---|---|---|
-| Sysmon | 3 | Chỉ nếu nmap dùng `-sV` khiến tiến trình đích phản hồi theo cách khớp luật |
-| Windows Firewall (nếu bật) | — | Nguồn đáng tin cậy hơn, cần cấu hình thêm |
+## Telemetry và phát hiện
 
-## Dấu vết quan sát được
+WIN10 đã bật firewall cả ba profile và audit failure Filtering Platform Packet Drop. Security 5152 có Protocol=6, SourceAddress, DestAddress, DestPort; nguồn WSL thấy là 192.168.53.1.
 
-(Điền sau khi chạy thật — có thể trống nếu đúng như giới hạn đã nêu)
+Pktmon ngày 03/11 xác nhận đủ 10 cổng nhận SYN; pfirewall.log chỉ ghi DROP 135,139,445. FilterRTID/layer chỉ là quan sát của lần thử, không coi ID là cố định hoặc suy ra nguyên nhân nội bộ.
+
+SPL đã kiểm thử: [nmap_port_scan.spl](../../splunk-config/queries/nmap_port_scan.spl). Gom theo phút, host, IP nguồn/đích; cảnh báo khi có ít nhất 10 cổng TCP đích khác nhau bị chặn. Kết quả: [evaluation.md](../../docs/evaluation.md).
+
+Luật là heuristic quét cổng, không nhận diện riêng Nmap. Chỉ bao phủ TCP bị WFP chặn; có thể bỏ sót quét chậm, qua ranh giới phút hoặc lưu lượng được cho phép. Audit 5152 có thể tạo nhiều log và hiện vẫn bật theo người vận hành.
 
 ## Dọn dẹp
 
-Không để lại trạng thái trên VM. Không cần snapshot riêng.
+Quét không tạo service/file trên VM. Ghi lại mọi thay đổi audit/firewall nếu hoàn nguyên sau bài thử.

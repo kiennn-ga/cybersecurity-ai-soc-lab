@@ -1,5 +1,11 @@
 # Credential Dumping (T1003.001)
 
+## Replay tuần 4 của ứng viên v2
+
+Self-test tổng hợp đã PASS; benign 04/11/2026 giữ 11 dòng sau dedup, tách 3 ưu tiên/8 review. Replay nguồn lịch sử 17–19/10 UTC trả 22 dòng; ảnh hiện thấy các mask 0x1410/0x10147a/0x1010/0x1fffff/0x1f3fff được giữ cùng Event 1 thiếu GrantedAccess. Không suy mọi dòng là attack, mọi biến thể đều đã kiểm hoặc so 22 với 11 của phiên bản cũ như cùng một phép đo. Không cần chạy lại dump. Xem docs/evaluation.md và splunk-config/V2-VALIDATION.md.
+
+Mốc 04:14 trên ảnh lịch sử là _time hiển thị; ký hiệu Z ở phần Validation Results cũ chưa được xác minh bằng raw UTC/epoch. Query replay dùng khoảng epoch rộng để tránh dựa vào giả định timezone này.
+
 - **Mục tiêu:** Sinh telemetry cho truy cập bộ nhớ LSASS (Sysmon EID 10, luật đã bật trong `sysmon/sysmonconfig.xml`).
 - **Máy chạy:** Trực tiếp trên VM (`WIN10-CLIENT` hoặc `DC-SERVER`).
 - **MITRE:** T1003.001 – OS Credential Dumping: LSASS Memory

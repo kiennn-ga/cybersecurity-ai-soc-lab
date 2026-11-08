@@ -16,5 +16,5 @@ function Invoke-ScheduledTaskVariant {
     Write-LabLog "Tạo scheduled task: $taskName"
     Register-ScheduledTask -TaskName $taskName -Action $action -Trigger $trigger -Force | Out-Null
 
-    Write-Host "[scheduled_task] Xong. Mong đợi: Sysmon EID 1 (schtasks.exe), Security 4698 (nếu bật audit)." -ForegroundColor Green
+    Write-Host "[scheduled_task] Tao task xong. Kiem Security 4698 neu audit bat; Register-ScheduledTask khong goi schtasks.exe." -ForegroundColor Green
 }

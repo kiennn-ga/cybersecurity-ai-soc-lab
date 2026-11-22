@@ -1,0 +1,9 @@
+# Restrict the draft to the existing admin role; do not create new roles.
+[]
+access = read : [ admin ], write : [ admin ]
+export = none
+
+[savedsearches]
+access = read : [ admin ], write : [ admin ]
+export = none
+owner = nobody

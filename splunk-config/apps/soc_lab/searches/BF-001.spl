@@ -1,0 +1,20 @@
+index=windows_security EventCode=4625
+| eval User=lower(trim(coalesce(TargetUserName,""))), domain=lower(trim(coalesce(nullif(TargetDomainName,""),"N/A"))), logon_type=tonumber(coalesce(LogonType,Logon_Type)), src_ip=replace(lower(trim(coalesce(IpAddress,Source_Network_Address,src,""))),"^::ffff:",""), status_norm=lower(coalesce(Status,"")), sub_status_norm=lower(coalesce(SubStatus,Sub_Status,"")), event_time=_time
+| where EventCode=4625 AND (logon_type=3 OR logon_type=10) AND User!="" AND User!="-" AND src_ip!="" AND src_ip!="-"
+| where (status_norm="0xc000006a" OR sub_status_norm="0xc000006a") AND NOT (status_norm IN ("0xc0000234","0xc0000072","0xc000015b") OR sub_status_norm IN ("0xc0000234","0xc0000072","0xc000015b"))
+| bin _time span=5m
+| stats count AS failed_events min(event_time) AS first_seen max(event_time) AS last_seen values(logon_type) AS logon_types values(AuthenticationPackageName) AS authentication_packages BY _time host src_ip domain User
+| where failed_events>=5
+| eval EventCode=4625, Image="N/A", CommandLine="Repeated wrong-password-coded network/remote logons; events=".failed_events, ParentImage="N/A", ParentCommandLine="N/A", detection="Possible password guessing; fixed 5-minute bucket"
+| sort _time host src_ip domain User
+| eval rule_id="BF-001", technique="T1110.001", tier="alert", verdict="needs_context", schema_version="1.0", adapter_version="0.1.1-draft"
+| eval soc_host_norm=lower(trim(host)), soc_time_text=tostring(_time)
+| eval soc_time_text=replace(replace(soc_time_text,"([.][0-9]*?)0+$","\\1"),"[.]$","")
+| eval bucket_start=soc_time_text, first_seen=tostring(first_seen), last_seen=tostring(last_seen), failed_events=tostring(failed_events)
+| eval logon_types=coalesce(mv_to_json_array(logon_types,true()),"[]"), authentication_packages=coalesce(mv_to_json_array(authentication_packages,false()),"[]")
+| eval key_method="bucket", key_material=mv_to_json_array(mvappend("v1",rule_id,soc_host_norm,src_ip,domain,User,soc_time_text),false())
+| eval normalization_status=if(isnotnull(soc_host_norm) AND len(soc_host_norm)>0 AND soc_host_norm!="n/a" AND match(soc_time_text,"^[0-9]+([.][0-9]+)?$") AND isnotnull(key_material),"candidate","missing_identity_or_time")
+| eval event_key=if(normalization_status="candidate","v1:".sha256(key_material),"N/A")
+| eval host=if(isnull(host) OR len(trim(host))=0,"N/A",host), User=if(isnull(User) OR len(trim(User))=0,"N/A",User), Image=if(isnull(Image) OR len(trim(Image))=0,"N/A",Image), CommandLine=if(isnull(CommandLine) OR len(trim(CommandLine))=0,"N/A",CommandLine), ParentImage=if(isnull(ParentImage) OR len(trim(ParentImage))=0,"N/A",ParentImage), ParentCommandLine=if(isnull(ParentCommandLine) OR len(trim(ParentCommandLine))=0,"N/A",ParentCommandLine)
+| eval _time=soc_time_text, EventCode=tostring(EventCode)
+| table _time host User Image CommandLine ParentImage ParentCommandLine EventCode rule_id technique tier verdict schema_version event_key adapter_version domain src_ip failed_events first_seen last_seen bucket_start logon_types authentication_packages detection soc_host_norm soc_channel soc_record_id source sourcetype soc_raw_sha256 soc_time_text key_material key_method normalization_status

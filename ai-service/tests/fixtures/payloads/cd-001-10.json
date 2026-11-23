@@ -1,0 +1,26 @@
+{
+    "run_id":  "fixture-week5-cd-001",
+    "sid":  "fixture-cd-001-10",
+    "search_name":  "Sanitized CD-001",
+    "result":  {
+                   "_time":  "1800000000",
+                   "host":  "FIXTURE-HOST",
+                   "User":  "fixture-user",
+                   "Image":  "N/A",
+                   "CommandLine":  "Sanitized lab observation",
+                   "ParentImage":  "N/A",
+                   "ParentCommandLine":  "N/A",
+                   "EventCode":  "10",
+                   "rule_id":  "CD-001",
+                   "technique":  "T1003;T1003.001",
+                   "tier":  "priority",
+                   "verdict":  "needs_context",
+                   "schema_version":  "1.0",
+                   "event_key":  "v1:beea500cf3ee6c781c37c7eb55ccb47c29a0d03a741cac51a5184a5a0f88737a",
+                   "candidate_alert":  "1",
+                   "signal":  "lsass_memory_or_handle_access",
+                   "priority":  "medium",
+                   "TargetImage":  "lsass.exe",
+                   "GrantedAccess":  "0x1410"
+               }
+}

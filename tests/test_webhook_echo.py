@@ -72,6 +72,28 @@ class ReceiverTests(unittest.TestCase):
         self.path = Path(self.temp.name) / "evidence.sqlite3"
         self.ledger = ECHO.Ledger(self.path, "synthetic-tests", "synthetic")
 
+    def test_redacted_week5_payload_fixtures_are_accepted(self):
+        fixtures = ROOT / "ai-service/tests/fixtures/payloads"
+        expected = {
+            "ps-001-1.json": ("PS-001", 1, "alert"),
+            "ps-001-4104.json": ("PS-001", 4104, "alert"),
+            "persist-review-4698.json": ("PERSIST-REVIEW", 4698, "review"),
+            "cd-001-10.json": ("CD-001", 10, "priority"),
+            "bf-001-4625.json": ("BF-001", 4625, "alert"),
+        }
+        self.assertEqual({path.name for path in fixtures.glob("*.json")}, set(expected))
+        with running(self.ledger) as server:
+            for name, (rule, code, tier) in expected.items():
+                with self.subTest(fixture=name):
+                    payload = json.loads((fixtures / name).read_text(encoding="utf-8"))
+                    row, _ = ECHO.validate(payload)
+                    self.assertEqual((row["rule_id"], row["EventCode"], row["tier"]), (rule, code, tier))
+                    self.assertEqual(payload["run_id"], f"fixture-week5-{rule.lower()}")
+                    self.assertEqual(row["verdict"], "needs_context")
+                    status, reply = post(server, payload)
+                    self.assertEqual(status, 200)
+                    self.assertEqual(reply["status"], "accepted")
+
     def test_four_rules_normalized_and_persistence_stays_review(self):
         with running(self.ledger) as server:
             for rule in ECHO.RULES:

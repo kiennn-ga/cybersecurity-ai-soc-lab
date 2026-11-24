@@ -100,6 +100,12 @@ atomics/
 invoke-atomicredteam/
 
 tmp/
+
+# Week 5 internal lab documents
+/docs/ke-hoach-tuan-5.md
+/docs/bao-cao-tien-do-tuan-5.md
+/docs/week5-upgrade-0.1.2.md
+/docs/week5-validation.md
 logs/
 __pycache__/
 .pytest_cache/

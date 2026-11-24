@@ -18,7 +18,7 @@ PR tiếp tục Draft. Không merge/tag, xóa index fixture, Docker volume hoặ
 
 ## Trước khi đổi repo sang public
 
-**Đã quét lịch sử cục bộ ngày 24/11/2026:** người vận hành dùng Gitleaks 8.30.1, console ghi 32 commit và `no leaks found`. Summary ghi `GITLEAKS_SCAN_COMPLETED_NO_FINDINGS_UNDER_ACTIVE_CONFIGURATION`, exit code 0, không sửa lịch sử Git. Evidence riêng: `logs/week5-git-history-f7f5655214a5461092e2cc4394c2d089/summary.json`.
+**Đã quét lịch sử cục bộ ngày 24/11/2026.** Gitleaks 8.30.1 kiểm tra 32 commit, không báo finding theo cấu hình đang dùng và trả exit code 0. Báo cáo chi tiết được giữ cục bộ.
 
 Kiểm tra tối thiểu trước đó không thấy lịch sử đường dẫn `.env` trong refs cục bộ. Kết quả Gitleaks chỉ áp dụng cho refs/cấu hình đã quét; thay đổi chưa commit và refs chưa có trên máy không được bao phủ. Chưa kết luận mọi nội dung định công khai đã được review. Xóa secret khỏi file hiện tại hoặc thêm `.gitignore` không loại nó khỏi commit cũ.
 

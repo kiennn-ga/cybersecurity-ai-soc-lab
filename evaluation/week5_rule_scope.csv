@@ -1,0 +1,10 @@
+rule_id,app_name,saved_search_name,role,in_initial_scope,initial_enabled,source_query,detection_version,payload_schema_version,tier,verdict,status,notes
+PS-001,soc_lab,SOC Lab - PS-001,candidate_alert,true,false,splunk-config/queries/powershell_suspicious_candidate.spl,week4-v2,1.0,alert,needs_context,Chưa kiểm thử,Disabled draft adapter packaged; runtime parity and scheduled action untested
+BF-001,soc_lab,SOC Lab - BF-001,candidate_alert,true,false,splunk-config/queries/bruteforce_threshold_candidate.spl,week4-v2,1.0,alert,needs_context,Chưa kiểm thử,Disabled draft packaged; five failures per fixed bucket; schedule and payload untested
+CD-001,soc_lab,SOC Lab - CD-001,priority_candidate,true,false,splunk-config/queries/credential_dumping_alert_candidate.spl,week4-v2,1.0,priority,needs_context,Chưa kiểm thử,Disabled draft packaged; priority needs context; runtime dedup parity untested
+PERSIST-REVIEW,soc_lab,SOC Lab - PERSIST-REVIEW,activity_review,true,false,splunk-config/queries/persistence_activity_review.spl,week4-v2,1.0,review,needs_context,Chưa kiểm thử,Disabled draft packaged; keep both tasks for review; runtime parity untested
+CD-REVIEW,soc_lab,,activity_review,false,false,splunk-config/queries/credential_dumping_candidate.spl,week4-v2,,review,needs_context,Chưa kiểm thử,Manual review; no duplicate scheduled stream alongside CD-001
+LOCKOUT-001,soc_lab,,outcome_review,false,false,splunk-config/queries/account_lockout.spl,week4-v2,,review,needs_context,Chưa kiểm thử,Manual review; do not trigger another lockout
+RDP-REVIEW,soc_lab,,failure_review,false,false,splunk-config/queries/rdp_failures_review.spl,week4-v2,,review,needs_context,Chưa kiểm thử,Manual review; logon type alone does not establish RDP
+NMAP-001,soc_lab,,candidate_alert,false,false,splunk-config/queries/nmap_port_scan.spl,week4-v2,,,Chưa kiểm thử,Excluded from initial scope; separate schedule and bucket acceptance required
+SERVICE-001,soc_lab,,candidate_alert,false,false,splunk-config/queries/lateral_service_execution.spl,week4-v2,,,Chưa kiểm thử,Excluded from initial scope until LATERAL-01 live telemetry and cleanup pass

@@ -1,0 +1,35 @@
+(index=windows_sysmon (EventCode=1 OR EventCode=13)) OR (index=windows_security EventCode=4698)
+| eval cl=lower(coalesce(CommandLine, ""))
+| eval img=lower(coalesce(Image, ""))
+| eval tobj=lower(coalesce(TargetObject, ""))
+| eval expected_edge_autolaunch=if(EventCode=13 AND img="c:\\program files (x86)\\microsoft\\edge\\application\\msedge.exe" AND match(tobj,"^hku\\\\s-1-5-21-[0-9]+-[0-9]+-[0-9]+-[0-9]+\\\\software\\\\microsoft\\\\windows\\\\currentversion\\\\run\\\\microsoftedgeautolaunch_[0-9a-f]{32}$") AND lower(coalesce(Details,""))="\"c:\\program files (x86)\\microsoft\\edge\\application\\msedge.exe\" --no-startup-window --win-session-start",1,0)
+| where expected_edge_autolaunch=0
+| where (EventCode=1 AND ((match(img, "\\\\schtasks\.exe$") AND match(cl, "/create")) OR (match(img, "\\\\reg\.exe$") AND match(cl, "add.*\\\\currentversion\\\\(run|runonce)"))))
+     OR (EventCode=13 AND match(tobj, ".*\\\\currentversion\\\\(run|runonce).*"))
+     OR (EventCode=4698)
+| eval CommandLine=case(
+    EventCode=13, "RegistrySet: " . TargetObject . " -> " . coalesce(Details, "N/A"),
+    EventCode=4698, "TaskCreated: " . coalesce(TaskName, "N/A"),
+    true(), CommandLine
+)
+| eval Image=case(
+    EventCode=13, coalesce(Image, "Registry Modification (Event 13)"),
+    EventCode=4698, "TaskScheduler (Event 4698)",
+    true(), Image
+)
+| eval ParentImage=coalesce(ParentImage, "N/A")
+| eval ParentCommandLine=coalesce(ParentCommandLine, "N/A")
+| eval User=coalesce(User, SubjectUserName, "N/A")
+| eval activity_type=case(EventCode=4698,"scheduled_task_created",EventCode=13,"registry_run_value_set",EventCode=1 AND match(img,"\\\\schtasks[.]exe$"),"scheduled_task_command",true(),"registry_run_command"), priority="review", verdict="needs_context", detection="Persistence-related activity; context required"
+| eval rule_id="PERSIST-REVIEW", technique="T1053.005;T1547.001", tier="review", verdict="needs_context", schema_version="1.0", adapter_version="0.1.1-draft"
+| eval soc_host_norm=lower(trim(host)), soc_time_text=tostring(_time)
+| eval soc_time_text=replace(replace(soc_time_text,"([.][0-9]*?)0+$","\\1"),"[.]$","")
+| eval soc_channel=lower(trim(coalesce(nullif(Channel,""),nullif(ChannelName,"")))), soc_record_id=tostring(coalesce(EventRecordID,RecordNumber)), soc_raw_sha256=sha256(_raw)
+| eval soc_record_id=replace(soc_record_id,"^0+(?=[0-9])","")
+| eval key_method=case(isnotnull(soc_channel) AND len(soc_channel)>0 AND match(soc_record_id,"^[0-9]+$"),"record_id",isnotnull(source) AND len(trim(source))>0 AND isnotnull(sourcetype) AND len(trim(sourcetype))>0 AND isnotnull(soc_raw_sha256),"raw_sha256",true(),"missing")
+| eval key_material=case(key_method="record_id",mv_to_json_array(mvappend("v1",rule_id,soc_host_norm,soc_channel,tostring(EventCode),soc_time_text,"record_id",soc_record_id),false()),key_method="raw_sha256",mv_to_json_array(mvappend("v1",rule_id,soc_host_norm,source,sourcetype,tostring(EventCode),soc_time_text,"raw_sha256",soc_raw_sha256),false()))
+| eval normalization_status=if(isnotnull(soc_host_norm) AND len(soc_host_norm)>0 AND soc_host_norm!="n/a" AND match(soc_time_text,"^[0-9]+([.][0-9]+)?$") AND isnotnull(key_material),"candidate","missing_identity_or_time")
+| eval event_key=if(normalization_status="candidate","v1:".sha256(key_material),"N/A")
+| eval host=if(isnull(host) OR len(trim(host))=0,"N/A",host), User=if(isnull(User) OR len(trim(User))=0,"N/A",User), Image=if(isnull(Image) OR len(trim(Image))=0,"N/A",Image), CommandLine=if(isnull(CommandLine) OR len(trim(CommandLine))=0,"N/A",CommandLine), ParentImage=if(isnull(ParentImage) OR len(trim(ParentImage))=0,"N/A",ParentImage), ParentCommandLine=if(isnull(ParentCommandLine) OR len(trim(ParentCommandLine))=0,"N/A",ParentCommandLine), TaskName=if(isnull(TaskName) OR len(trim(TaskName))=0,"N/A",TaskName), TaskContent=if(isnull(TaskContent) OR len(trim(TaskContent))=0,"N/A",TaskContent), TargetObject=if(isnull(TargetObject) OR len(trim(TargetObject))=0,"N/A",TargetObject), Details=if(isnull(Details) OR len(trim(Details))=0,"N/A",Details)
+| eval _time=soc_time_text, EventCode=tostring(EventCode)
+| table _time host User Image CommandLine ParentImage ParentCommandLine EventCode rule_id technique tier verdict schema_version event_key adapter_version TaskName TaskContent TargetObject Details activity_type priority detection soc_host_norm soc_channel soc_record_id source sourcetype soc_raw_sha256 soc_time_text key_material key_method normalization_status

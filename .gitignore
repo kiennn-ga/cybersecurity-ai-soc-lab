@@ -98,3 +98,8 @@ atomic-red-team/
 AtomicRedTeam/
 atomics/
 invoke-atomicredteam/
+
+tmp/
+logs/
+__pycache__/
+.pytest_cache/

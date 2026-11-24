@@ -1,0 +1,21 @@
+{
+    "run_id":  "fixture-week5-ps-001",
+    "sid":  "fixture-ps-001-1",
+    "search_name":  "Sanitized PS-001",
+    "result":  {
+                   "_time":  "1800000000",
+                   "host":  "FIXTURE-HOST",
+                   "User":  "fixture-user",
+                   "Image":  "N/A",
+                   "CommandLine":  "Sanitized lab observation",
+                   "ParentImage":  "N/A",
+                   "ParentCommandLine":  "N/A",
+                   "EventCode":  "1",
+                   "rule_id":  "PS-001",
+                   "technique":  "T1059.001;T1105",
+                   "tier":  "alert",
+                   "verdict":  "needs_context",
+                   "schema_version":  "1.0",
+                   "event_key":  "v1:04d250bd9da11580ed0d7aaeab0292eeee7c03ac18242186bc3d5e9d04ad3c32"
+               }
+}

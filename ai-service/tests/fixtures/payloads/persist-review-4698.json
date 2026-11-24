@@ -1,0 +1,27 @@
+{
+    "run_id":  "fixture-week5-persist-review",
+    "sid":  "fixture-persist-review-4698",
+    "search_name":  "Sanitized PERSIST-REVIEW",
+    "result":  {
+                   "_time":  "1800000000",
+                   "host":  "FIXTURE-HOST",
+                   "User":  "fixture-user",
+                   "Image":  "N/A",
+                   "CommandLine":  "Sanitized lab observation",
+                   "ParentImage":  "N/A",
+                   "ParentCommandLine":  "N/A",
+                   "EventCode":  "4698",
+                   "rule_id":  "PERSIST-REVIEW",
+                   "technique":  "T1053.005;T1547.001",
+                   "tier":  "review",
+                   "verdict":  "needs_context",
+                   "schema_version":  "1.0",
+                   "event_key":  "v1:2dc948067e7bf623509d19efd24ad066e32de64f171fb5b57ea14238e9c314e1",
+                   "activity_type":  "scheduled_task_created",
+                   "priority":  "review",
+                   "TaskName":  "\\FixtureTask",
+                   "TaskContent":  "N/A",
+                   "TargetObject":  "N/A",
+                   "Details":  "N/A"
+               }
+}

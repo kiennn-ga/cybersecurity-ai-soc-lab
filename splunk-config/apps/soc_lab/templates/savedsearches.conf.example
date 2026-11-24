@@ -1,0 +1,26 @@
+# Template only: replace the .invalid endpoint after checking receiver reachability.
+# Copy selected stanzas into local/savedsearches.conf on the deployment, not Git.
+# Keep all three guards until the controlled acceptance step enables one search.
+[SOC Lab - PS-001]
+disabled = 1
+enableSched = 0
+action.webhook = 0
+action.webhook.param.url = http://soc-lab-receiver.invalid:8765/webhook
+
+[SOC Lab - BF-001]
+disabled = 1
+enableSched = 0
+action.webhook = 0
+action.webhook.param.url = http://soc-lab-receiver.invalid:8765/webhook
+
+[SOC Lab - CD-001]
+disabled = 1
+enableSched = 0
+action.webhook = 0
+action.webhook.param.url = http://soc-lab-receiver.invalid:8765/webhook
+
+[SOC Lab - PERSIST-REVIEW]
+disabled = 1
+enableSched = 0
+action.webhook = 0
+action.webhook.param.url = http://soc-lab-receiver.invalid:8765/webhook

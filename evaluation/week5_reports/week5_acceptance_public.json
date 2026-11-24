@@ -1,0 +1,263 @@
+{
+    "format_version":  1,
+    "review_date":  "2026-11-23",
+    "scope":  "Summary of reviewed local evidence. SHA-256 values identify internal review artifacts.",
+    "limits":  [
+                   "Live delivery exercised private saved searches only.",
+                   "Benign scope is one PowerShell run.",
+                   "ERR-01 scope is HTTP 404.",
+                   "Default core runtime identity, scheduler recovery/grace and release freeze remain open."
+               ],
+    "cases":  [
+                  {
+                      "test_case":  "ECHO-OFFLINE",
+                      "status":  "Đạt",
+                      "rule_id":  "",
+                      "tier":  "",
+                      "measurements":  {
+
+                                       },
+                      "summary":  "Fourteen standalone receiver tests passed using temporary ledgers.",
+                      "internal_review_sha256":  "2facffe71b7250ab3044e2aad0beb2428e8b764f28d0ee34f4e9f871d2e595cc"
+                  },
+                  {
+                      "test_case":  "APP-01",
+                      "status":  "Chưa kiểm thử",
+                      "rule_id":  "",
+                      "tier":  "",
+                      "measurements":  {
+
+                                       },
+                      "summary":  "Disk and REST configuration guards observed. Runtime scheduler identity remains open.",
+                      "internal_review_sha256":  "96202e3ef0337aace9b0dad8e2d1aa42c597679e06b6e204191ce8141b6bac68"
+                  },
+                  {
+                      "test_case":  "PAY-01",
+                      "status":  "Đạt",
+                      "rule_id":  "PS-001",
+                      "tier":  "alert",
+                      "measurements":  {
+                                           "source_events":  "0",
+                                           "result_rows":  "2",
+                                           "alert_actions":  "2",
+                                           "received_posts":  "2",
+                                           "unique_events":  "1",
+                                           "duplicate_posts":  "1",
+                                           "suppressed_count":  "0",
+                                           "receiver_http_status":  "200;200",
+                                           "schema_ok":  "true"
+                                       },
+                      "summary":  "Two private scheduled synthetic rows produced two POSTs with one unique and one duplicate.",
+                      "internal_review_sha256":  "1e078b1399b3940946a6c9ec18c3332a403cf95959c9b979a94eff12d5416dcb"
+                  },
+                  {
+                      "test_case":  "PAY-02",
+                      "status":  "Đạt",
+                      "rule_id":  "PS-001;BF-001;CD-001;PERSIST-REVIEW",
+                      "tier":  "alert;priority;review",
+                      "measurements":  {
+                                           "source_events":  "0",
+                                           "result_rows":  "9",
+                                           "alert_actions":  "9",
+                                           "received_posts":  "21",
+                                           "unique_events":  "9",
+                                           "duplicate_posts":  "0",
+                                           "suppressed_count":  "0",
+                                           "receiver_http_status":  "200x9;422x12",
+                                           "schema_ok":  "true"
+                                       },
+                      "summary":  "Nine scheduled positives accepted. Twelve direct negative cases rejected with HTTP 422.",
+                      "internal_review_sha256":  "4f05ba06e49651fc8837997799b3a662bc5a3d1ee1f432923b2d5f3f5fdefbf3"
+                  },
+                  {
+                      "test_case":  "DUP-01",
+                      "status":  "Đạt",
+                      "rule_id":  "PS-001",
+                      "tier":  "alert",
+                      "measurements":  {
+                                           "source_events":  "0",
+                                           "alert_actions":  "0",
+                                           "received_posts":  "1",
+                                           "unique_events":  "0",
+                                           "duplicate_posts":  "1",
+                                           "receiver_http_status":  "200",
+                                           "schema_ok":  "true"
+                                       },
+                      "summary":  "After a controlled receiver restart, one replay was recorded as duplicate with no new unique event.",
+                      "internal_review_sha256":  "599b4cb6b4f82c9e0d7c1f1f4e583d36f8b35065d0590e866741355767881f3a"
+                  },
+                  {
+                      "test_case":  "THR-01",
+                      "status":  "Đạt",
+                      "rule_id":  "BF-001",
+                      "tier":  "alert",
+                      "measurements":  {
+                                           "source_events":  "0",
+                                           "result_rows":  "8",
+                                           "alert_actions":  "6",
+                                           "received_posts":  "6",
+                                           "unique_events":  "3",
+                                           "duplicate_posts":  "3",
+                                           "suppressed_count":  "2",
+                                           "receiver_http_status":  "200x6",
+                                           "schema_ok":  "true"
+                                       },
+                      "summary":  "Three synthetic phases produced 2/3/3 candidates, 2/1/3 actions and 0/2/0 suppressed. Retained rows were 2/1/3.",
+                      "internal_review_sha256":  "2f0e0b7db9a5125a1b44117cc5110fa6484a461ac49cf4fdace2b97ec22a484d"
+                  },
+                  {
+                      "test_case":  "ERR-01",
+                      "status":  "Đạt",
+                      "rule_id":  "PS-001",
+                      "tier":  "alert",
+                      "measurements":  {
+                                           "source_events":  "0",
+                                           "result_rows":  "1",
+                                           "alert_actions":  "1",
+                                           "received_posts":  "1",
+                                           "unique_events":  "0",
+                                           "duplicate_posts":  "0",
+                                           "suppressed_count":  "0",
+                                           "receiver_http_status":  "404"
+                                       },
+                      "summary":  "A synthetic schedule emitted one action. Splunk logged sendalert exit 2 and the receiver rejected the request before reading its body.",
+                      "internal_review_sha256":  "9a73239c8c5b5d4bfcbf3f2d421dd76c46c021fb5b5568977518ee946e6584a7"
+                  },
+                  {
+                      "test_case":  "ERR-02",
+                      "status":  "Đạt",
+                      "rule_id":  "",
+                      "tier":  "",
+                      "measurements":  {
+                                           "source_events":  "0",
+                                           "alert_actions":  "0",
+                                           "received_posts":  "2",
+                                           "unique_events":  "0",
+                                           "duplicate_posts":  "0",
+                                           "receiver_http_status":  "400;422",
+                                           "schema_ok":  "false"
+                                       },
+                      "summary":  "Malformed JSON returned 400 and missing key returned 422; no unique event was inserted.",
+                      "internal_review_sha256":  "0c1bb3b9a4a70b1a99d31e74d17e84eb5814549a901a5e5620dc8c949d29b966"
+                  },
+                  {
+                      "test_case":  "E2E-PS",
+                      "status":  "Đạt",
+                      "rule_id":  "PS-001",
+                      "tier":  "alert",
+                      "measurements":  {
+                                           "source_events":  "3",
+                                           "result_rows":  "2",
+                                           "alert_actions":  "2",
+                                           "received_posts":  "2",
+                                           "unique_events":  "2",
+                                           "duplicate_posts":  "0",
+                                           "suppressed_count":  "0",
+                                           "receiver_http_status":  "200;200",
+                                           "schema_ok":  "true"
+                                       },
+                      "summary":  "Two matching VM records delivered. Cleanup verified separately after the original job-identity check failed.",
+                      "internal_review_sha256":  "9a73239c8c5b5d4bfcbf3f2d421dd76c46c021fb5b5568977518ee946e6584a7"
+                  },
+                  {
+                      "test_case":  "E2E-BF",
+                      "status":  "Đạt",
+                      "rule_id":  "BF-001",
+                      "tier":  "alert",
+                      "measurements":  {
+                                           "source_events":  "12",
+                                           "result_rows":  "1",
+                                           "alert_actions":  "1",
+                                           "received_posts":  "1",
+                                           "unique_events":  "1",
+                                           "duplicate_posts":  "0",
+                                           "suppressed_count":  "0",
+                                           "receiver_http_status":  "200",
+                                           "schema_ok":  "true"
+                                       },
+                      "summary":  "Twelve distinct qualified historical events produced one five-minute bucket and one accepted payload.",
+                      "internal_review_sha256":  "9a73239c8c5b5d4bfcbf3f2d421dd76c46c021fb5b5568977518ee946e6584a7"
+                  },
+                  {
+                      "test_case":  "E2E-CD",
+                      "status":  "Đạt",
+                      "rule_id":  "CD-001",
+                      "tier":  "priority",
+                      "measurements":  {
+                                           "source_events":  "1",
+                                           "result_rows":  "1",
+                                           "alert_actions":  "1",
+                                           "received_posts":  "1",
+                                           "unique_events":  "1",
+                                           "duplicate_posts":  "0",
+                                           "suppressed_count":  "0",
+                                           "receiver_http_status":  "200",
+                                           "schema_ok":  "true"
+                                       },
+                      "summary":  "One historical Sysmon process-access observation delivered with needs_context.",
+                      "internal_review_sha256":  "9a73239c8c5b5d4bfcbf3f2d421dd76c46c021fb5b5568977518ee946e6584a7"
+                  },
+                  {
+                      "test_case":  "E2E-PER",
+                      "status":  "Đạt",
+                      "rule_id":  "PERSIST-REVIEW",
+                      "tier":  "review",
+                      "measurements":  {
+                                           "source_events":  "1",
+                                           "result_rows":  "1",
+                                           "alert_actions":  "1",
+                                           "received_posts":  "1",
+                                           "unique_events":  "1",
+                                           "duplicate_posts":  "0",
+                                           "suppressed_count":  "0",
+                                           "receiver_http_status":  "200",
+                                           "schema_ok":  "true"
+                                       },
+                      "summary":  "One task-creation review delivered with needs_context. Supplemental log scan was incomplete; cleanup independently verified.",
+                      "internal_review_sha256":  "9a73239c8c5b5d4bfcbf3f2d421dd76c46c021fb5b5568977518ee946e6584a7"
+                  },
+                  {
+                      "test_case":  "BEN-01",
+                      "status":  "Đạt",
+                      "rule_id":  "PS-001",
+                      "tier":  "alert",
+                      "measurements":  {
+                                           "source_events":  "15",
+                                           "result_rows":  "0",
+                                           "alert_actions":  "0",
+                                           "received_posts":  "0",
+                                           "unique_events":  "0",
+                                           "duplicate_posts":  "0",
+                                           "suppressed_count":  "0"
+                                       },
+                      "summary":  "One benign PowerShell run: 10 Sysmon plus 5 PowerShell input events; zero results, actions or POSTs.",
+                      "internal_review_sha256":  "9a73239c8c5b5d4bfcbf3f2d421dd76c46c021fb5b5568977518ee946e6584a7"
+                  },
+                  {
+                      "test_case":  "APP-OFFLINE",
+                      "status":  "Đạt",
+                      "rule_id":  "",
+                      "tier":  "",
+                      "measurements":  {
+
+                                       },
+                      "summary":  "Eight package checks passed after the saved search actions fix.",
+                      "internal_review_sha256":  "2d4924e8cdc0853afbaffa091f1380e728154f26c63afc78d675b38706a37aac"
+                  },
+                  {
+                      "test_case":  "DIRECT-HTTP",
+                      "status":  "Đạt",
+                      "rule_id":  "",
+                      "tier":  "",
+                      "measurements":  {
+                                           "received_posts":  "5",
+                                           "unique_events":  "2",
+                                           "duplicate_posts":  "1",
+                                           "receiver_http_status":  "200;200;200;400;422",
+                                           "schema_ok":  "true"
+                                       },
+                      "summary":  "Direct synthetic transport probe observed two unique, one duplicate and two rejections.",
+                      "internal_review_sha256":  "c197c9b5f2e8d86874e0cc2c9bfb8ebf0ffd204ecd4525b9e2bd86590fe4a15b"
+                  }
+              ]
+}

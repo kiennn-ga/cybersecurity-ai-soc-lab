@@ -1,0 +1,29 @@
+{
+    "run_id":  "fixture-week5-bf-001",
+    "sid":  "fixture-bf-001-4625",
+    "search_name":  "Sanitized BF-001",
+    "result":  {
+                   "_time":  "1800000000",
+                   "host":  "FIXTURE-HOST",
+                   "User":  "fixture-user",
+                   "Image":  "N/A",
+                   "CommandLine":  "Sanitized lab observation",
+                   "ParentImage":  "N/A",
+                   "ParentCommandLine":  "N/A",
+                   "EventCode":  "4625",
+                   "rule_id":  "BF-001",
+                   "technique":  "T1110.001",
+                   "tier":  "alert",
+                   "verdict":  "needs_context",
+                   "schema_version":  "1.0",
+                   "event_key":  "v1:7f98781f92d209ccdca9b56388aaad3ca5f8d06d3b4fdb80d3728476cee2bc49",
+                   "src_ip":  "192.0.2.10",
+                   "domain":  "fixture.invalid",
+                   "failed_events":  "12",
+                   "bucket_start":  "1800000000",
+                   "first_seen":  "1800000272.099",
+                   "last_seen":  "1800000282.871",
+                   "logon_types":  "[3]",
+                   "authentication_packages":  "[\"NTLM\"]"
+               }
+}

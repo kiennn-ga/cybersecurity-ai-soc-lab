@@ -1,5 +1,11 @@
 # Giới hạn và hướng phát triển
 
+## Phạm vi bản demo đầu — cập nhật 24/11/2026
+
+Bốn core và đường E2E trên saved search thử đã có bằng chứng theo ca; APP-01 đã đóng. SCH late visibility/recovery chưa nghiệm thu đầy đủ; grace 2 phút chưa phải bảo đảm ingest. `SERVICE-001`/lateral nằm ngoài bản đầu do chưa xác minh đủ runner/cleanup. B2 giữ chênh lệch 23 invocation / 20 failure events / counter 20, chưa kết luận nguyên nhân. Nhóm lab/OTRF đã xem không là holdout độc lập; xem [protocol đánh giá](baseline-comparison.md).
+
+Không suy DR/FPR tổng quát, hiệu quả AI hoặc hoàn tất tuần 4/5 từ kết quả offline và một vài ca lab. Các ghi chú có ngày phía dưới là lịch sử; trạng thái hiện tại xem [summary tuần 5](week5-acceptance-summary.md). Replay benign legacy đã được người vận hành xác nhận sau ghi chú bàn giao bên dưới, không còn cần chạy lại.
+
 ## Trạng thái bàn giao 05/11/2026
 
 Pilot OTRF đã QC/query trên 6026 events, không đổi detection; nhãn cấp kịch bản và actor Event 10 thiếu nên chưa có DR/FPR. Source wrapper khác source routing lab, không phải formal validation. Container dừng khi kiểm tiếp nên legacy brute-force benign replay mới chưa chạy. Nguồn LANL dự trù thiếu field/status/IP cần cho FPR v2; chưa tải/nạp. Runner lateral mới chỉ offline; không gán bằng chứng manual cho runner. Xem evaluation/PILOT-OTRF.md và docs/week4-checklist.md. Các giới hạn cũ phía dưới giữ để đối chiếu lịch sử; PowerShell candidate đã được chọn riêng với hồi quy như evaluation.md, rule gốc không thay.
@@ -33,8 +39,8 @@ Pilot OTRF đã QC/query trên 6026 events, không đổi detection; nhãn cấp
 
 ## Giới hạn đánh giá (evaluation)
 
-- `ground_truth.csv` do một người gắn nhãn (chính tác giả), có thể thiên vị.
-- Luật baseline (`baseline_rules.yaml`) được khóa trước khi xem kết quả AI (tag `baseline-frozen`), nhưng người viết luật biết trước toàn bộ kịch bản tấn công — baseline có lợi thế "biết đề thi" so với một hệ thống triển khai thực tế.
+- Chưa có bộ nhãn/splits formal đã khóa. Khi tác giả tự gán nhãn, phải ghi rõ rủi ro thiên vị và thiếu đánh giá độc lập.
+- Chưa xác nhận một lần freeze baseline/prompt cho đánh giá AI chính thức. Cần ghi phiên bản trước lần đánh giá theo protocol; không coi tag `baseline-frozen` là đã tồn tại hoặc dữ liệu đã xem là holdout. Tác giả biết các kịch bản lab, nên kết quả trên chúng có lợi thế biết trước bài kiểm.
 - Cỡ mẫu nhỏ (giới hạn bởi thời gian 10 tuần).
 - *(Điền thêm ở tuần 8-9 sau khi có số liệu thật)*
 
@@ -46,4 +52,5 @@ Pilot OTRF đã QC/query trên 6026 events, không đổi detection; nhãn cấp
 
 ## Hướng phát triển (nếu làm tiếp)
 
+- Backlog công cụ SCH: audit index rỗng bị Splunk từ chối cặp `earliest_time=0`/`latest_time=4102444800` (HTTP 400). Chưa tới ingest/scheduler trong lượt continuation cuối; chưa nghiệm thu late visibility/recovery. Không chạy thêm để hoàn tất bản demo đầu; nếu quay lại sau, cần sửa/kiểm riêng cách truyền thời gian trên bản Splunk thực tế và review phạm vi chạy mới. Giữ nguyên evidence, index và reservation cục bộ.
 - *(Điền ở tuần 9-10)*

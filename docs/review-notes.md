@@ -2,6 +2,8 @@
 
 Đây là nhật ký bảo trì và hướng dẫn trước khi công khai repo, tách khỏi [tài liệu trình bày demo](week5-demo-guide.md). Không lưu giá trị credential, raw payload hoặc log lab trong file này.
 
+Giữ log thô và các tệp reservation chứa metadata lab ở máy cục bộ. Khi kiểm thử offline gặp lỗi, lưu output để điều tra.
+
 ## Rà gọn ngày 24/11/2026
 
 Người vận hành đã chạy `review_week5_demo.ps1 -RunOfflineChecks`: **24 tests, OK**. Hai log HTTP 503 là ca test chủ động gây lỗi SQLite, không là lỗi receiver lab.

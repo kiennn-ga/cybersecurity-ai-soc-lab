@@ -1,10 +1,9 @@
 # Tuần 5 — phạm vi và hợp đồng payload 1.0
 
-Ngày quyết định: 09/11/2026 (UTC+07:00). Đây là thiết kế bước 1–2 theo [kế hoạch](ke-hoach-tuan-5.md), chưa phải nghiệm thu app. Cập nhật 11/11: lỗi actions ở bản cài đầu đã sửa; ba file trong container khớp config 0.1.1-draft, btool check exit=0 và đủ bốn search giữ các guard tắt. APP-01 chưa hoàn tất, còn REST/owner/ACL/index và đối chiếu runtime. Xem [hồ sơ kiểm thử](week5-validation.md). Adapter chưa được nghiệm thu.
+Ngày quyết định: 09/11/2026 (UTC+07:00). Tài liệu ghi thiết kế ban đầu của phạm vi và payload. Xem trạng thái hiện tại trong [hồ sơ nghiệm thu tuần 5](week5-acceptance-summary.md).
 
 ## 1. Mốc Git và ranh giới
 
-Kiểm tra local: nhánh `main`, HEAD `dfa5343`; ref `origin/main` cùng commit, ahead/behind 0/0. Chưa fetch nên chưa xác nhận tip hiện tại trên GitHub. Trước thay đổi này chỉ có `docs/ke-hoach-tuan-5.md` untracked, không có diff tracked. Không tìm thấy AGENTS.md tại repo và hai thư mục cha đã kiểm tra.
 
 Đối chiếu bytes của 10 mục trong `splunk-config/rules-v2.sha256` với SHA256; ghi kết quả thực tế ở hồ sơ bàn giao của phiên. Không sửa query, danh mục hoặc checksum tuần 4. Không chạy lại replay, self-test Splunk, ingest OTRF hay kịch bản tấn công.
 

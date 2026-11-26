@@ -1,5 +1,7 @@
 # Protocol đánh giá gọn: nhãn, tuning và holdout
 
+Baseline tuần 6 gán `severity` cố định theo rule để ưu tiên rà soát và trả `needs_context` cho mọi cảnh báo. Khi so sánh với LLM, báo cáo riêng tỷ lệ `needs_context`, chất lượng bằng chứng và bước tiếp theo. Với chỉ số phân loại, công bố cách tính cho các ca chưa kết luận và số ca từng nhánh thực sự phân loại.
+
 Đây là quy tắc cho lần đánh giá chính thức tiếp theo, không phải báo cáo đã đánh giá. Chưa chọn holdout, chưa khóa baseline/prompt và chưa có số liệu so sánh AI với baseline.
 
 ## 1. Phân chia dữ liệu

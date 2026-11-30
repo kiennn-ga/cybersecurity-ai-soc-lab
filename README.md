@@ -1,5 +1,7 @@
 # cybersecurity-ai-soc-lab
 
+[![tests](https://github.com/kiennn-ga/cybersecurity-ai-soc-lab/actions/workflows/tests.yml/badge.svg)](https://github.com/kiennn-ga/cybersecurity-ai-soc-lab/actions/workflows/tests.yml)
+
 > Windows/Sysmon SOC lab với phát hiện bằng Splunk và tiếp nhận webhook. Triage bằng LLM và so sánh với rule-based baseline là giai đoạn tiếp theo.
 
 **Trạng thái:** Demo cốt lõi gồm PS-001, PERSIST-REVIEW, CD-001 và BF-001. Bốn ca E2E dùng saved search thử đã tạo tổng cộng 5 dòng kết quả và 5 POST được chấp nhận; APP-01 đã xác nhận danh tính scheduler của cả bốn core. Các core mặc định giữ tắt lịch/action. Xem [nghiệm thu tuần 5](docs/week5-acceptance-summary.md), [checklist tuần 4](docs/week4-checklist.md) và [SPL v2](splunk-config/V2-VALIDATION.md). Chưa có đánh giá độc lập AI/baseline. Lateral movement không thuộc phạm vi demo bản đầu.

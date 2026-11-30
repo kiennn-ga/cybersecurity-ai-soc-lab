@@ -213,7 +213,10 @@ def clean_value(value: Any, limit: int) -> str | None:
         value = value[0] if value else None
     if value is None:
         return None
-    text = CONTROL_RE.sub(" ", unicodedata.normalize("NFC", str(value))).strip()
+    text = CONTROL_RE.sub(" ", unicodedata.normalize("NFC", str(value)))
+    # Unicode format characters (bidi overrides, zero-width joiners/spaces) can hide or
+    # reorder text for a human reader while the model still sees it. Drop them.
+    text = "".join(c for c in text if unicodedata.category(c) != "Cf").strip()
     return text[:limit] if text else None
 
 

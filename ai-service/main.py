@@ -18,16 +18,22 @@ from splunk_context import EnrichmentConfig, EnrichmentResult, fetch_context
 TriageMode = Literal["baseline", "llm"]
 app = FastAPI(title="SOC Lab Triage")
 
-# Time kept back at the end of a request for evidence checks and building the report.
-RESERVE_SECONDS = 3.0
+def _positive_env(name: str, default: float) -> float:
+    try:
+        value = float(os.getenv(name, str(default)))
+    except ValueError:
+        return default
+    return value if value > 0 and value == value and value != float("inf") else default
 
 
 def deadline_seconds() -> float:
-    try:
-        value = float(os.getenv("TRIAGE_DEADLINE_SECONDS", "40"))
-    except ValueError:
-        return 40.0
-    return value if value > 0 else 40.0
+    """Hard limit for one POST /triage, counted from when the request is handled."""
+    return _positive_env("TRIAGE_DEADLINE_SECONDS", 40.0)
+
+
+def reserve_seconds() -> float:
+    """Time kept back at the end of a request for evidence checks and building the report."""
+    return min(_positive_env("TRIAGE_RESERVE_SECONDS", 3.0), deadline_seconds() / 2)
 
 
 def lookup_context(alert: TriageInput, row: dict, remaining: float) -> EnrichmentResult:
@@ -73,10 +79,13 @@ def triage(payload: WebhookPayload, mode: TriageMode = "baseline") -> TriageOutp
     if mode == "llm":
         # One deadline for the whole request; each step gets only the time left.
         deadline = time.monotonic() + deadline_seconds()
-        enrichment = lookup_context(alert, payload.result, deadline - time.monotonic() - RESERVE_SECONDS)
+        reserve = reserve_seconds()
+        # Splunk may use at most half of the time left, so a slow Splunk can never
+        # starve the model: a REST failure must still end in a report.
+        enrichment = lookup_context(alert, payload.result, (deadline - time.monotonic() - reserve) / 2)
         llm_started = time.monotonic()
         try:
-            report = llm_triage(alert, enrichment, budget_seconds=deadline - llm_started - RESERVE_SECONDS)
+            report = llm_triage(alert, enrichment, budget_seconds=deadline - llm_started - reserve)
         except LLMError as error:
             # Splunk failures never surface here: they are an enrichment status, not an LLM error.
             return error_response(error.status_code, error.code, str(error), mode)

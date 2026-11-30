@@ -1,0 +1,99 @@
+{
+  "generated_at": "2026-11-30T19:33:19+00:00",
+  "tls_verified": false,
+  "window_minutes": 5,
+  "server": {
+    "version": "10.6.0.5",
+    "product_type": "enterprise",
+    "isFree": false,
+    "isTrial": true
+  },
+  "current_user": {
+    "username": "admin",
+    "roles": [
+      "admin"
+    ]
+  },
+  "readonly_role_exists": false,
+  "readonly_user_exists": false,
+  "event_counts": {
+    "powershell_4104": {
+      "count": 5336,
+      "hosts": 2,
+      "first": "1791735842.467",
+      "last": "1795377168.020"
+    },
+    "sysmon_1": {
+      "count": 32504,
+      "hosts": 2,
+      "first": "1791659233.563",
+      "last": "1795380011.134"
+    },
+    "external_validation": {
+      "count": 6026,
+      "hosts": 1,
+      "first": "1793828780",
+      "last": "1793828780"
+    }
+  },
+  "ps001_alerts": [
+    {
+      "host_tag": "host-aa0293a5ea",
+      "time": "1795377155.247",
+      "event_code": "4104",
+      "event_key": "v1:adc76f185b4116c91b0ff7b9c06beb53b0208f91c43b947ab11887fa437d80d6",
+      "sysmon_context_by_event_code": {
+        "1": 81,
+        "10": 10,
+        "5": 82
+      }
+    },
+    {
+      "host_tag": "host-aa0293a5ea",
+      "time": "1795377154.889",
+      "event_code": "1",
+      "event_key": "v1:dcdd055df0fde5cd8ffe82c9c3357f8dc5abac28c68aad52d1e06fc818de4f25",
+      "sysmon_context_by_event_code": {
+        "1": 81,
+        "10": 10,
+        "5": 82
+      }
+    },
+    {
+      "host_tag": "host-aa0293a5ea",
+      "time": "1795366055.497",
+      "event_code": "4104",
+      "event_key": "v1:813077aa0c2402325871f7e1ed99e76b206fe10fe1023c1224206b2d2b274f67",
+      "sysmon_context_by_event_code": {
+        "1": 303,
+        "10": 108,
+        "13": 1,
+        "5": 302
+      }
+    },
+    {
+      "host_tag": "host-aa0293a5ea",
+      "time": "1795366054.938",
+      "event_code": "4104",
+      "event_key": "v1:0533ba28e5b96641ea86cf572adb6cdc44378743b86e46383908e140b3ab8d78",
+      "sysmon_context_by_event_code": {
+        "1": 303,
+        "10": 108,
+        "13": 1,
+        "5": 302
+      }
+    },
+    {
+      "host_tag": "host-aa0293a5ea",
+      "time": "1794767942.04",
+      "event_code": "4104",
+      "event_key": "v1:f65c5e131db971ba89789c2e14d9795c56394efb39f371ff25be85f15582ab50",
+      "sysmon_context_by_event_code": {
+        "1": 268,
+        "10": 122,
+        "13": 1,
+        "5": 256
+      }
+    }
+  ]
+}

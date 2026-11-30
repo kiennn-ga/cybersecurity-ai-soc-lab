@@ -1,0 +1,32 @@
+{
+  "results": [
+    {
+      "_time": "2027-01-15T08:00:00.000+00:00",
+      "soc_epoch": "1799999999.800",
+      "_cd": "16:1001",
+      "index": "windows_sysmon",
+      "EventCode": "1",
+      "soc_rel": "process",
+      "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+      "CommandLine": "powershell.exe -NoProfile -Command \"<sanitized fixture script>\"",
+      "ParentImage": "C:\\Windows\\explorer.exe",
+      "ParentCommandLine": "C:\\Windows\\explorer.exe",
+      "User": "FIXTURE\\fixture-user",
+      "IntegrityLevel": "High"
+    },
+    {
+      "_time": "2027-01-15T08:00:00.400+00:00",
+      "soc_epoch": "1800000000.400",
+      "_cd": "16:1009",
+      "index": "windows_sysmon",
+      "EventCode": "1",
+      "soc_rel": "child_process",
+      "Image": "C:\\Windows\\System32\\whoami.exe",
+      "CommandLine": "whoami.exe /all",
+      "ParentImage": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+      "ParentCommandLine": "powershell.exe -NoProfile -Command \"<sanitized fixture script>\"",
+      "User": "FIXTURE\\fixture-user",
+      "IntegrityLevel": "High"
+    }
+  ]
+}

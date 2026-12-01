@@ -7,6 +7,7 @@ import os
 import httpx2
 from pydantic import ValidationError
 
+from redaction import Redaction, load_known_names, redact, redaction_required, write_mapping
 from schemas import Evidence, TriageInput, TriageOutput, is_missing
 from splunk_context import EnrichmentResult
 
@@ -158,9 +159,33 @@ def llm_triage(
 ) -> TriageOutput:
     """budget_seconds is the time left in the request; the provider call never exceeds it."""
     provider = os.getenv("LLM_PROVIDER", "mock").strip().lower()
-    if provider in ("mock", "", "changeme"):
+    mock = provider in ("mock", "", "changeme")
+    if mock and not redaction_required(provider):
         return mock_llm_triage(alert, enrichment)
 
+    # Week 8: lab identifiers are masked before anything is built for the provider. A
+    # redaction that cannot be set up means the request is not sent at all.
+    try:
+        redaction = redact(alert, enrichment, load_known_names())
+        write_mapping(redaction, alert.event_key)
+    except (ValueError, OSError):
+        raise LLMError("LLM_UNAVAILABLE") from None
+    if mock:
+        report = mock_llm_triage(redaction.alert, redaction.enrichment)
+        return redaction.restore(report, alert, enrichment)
+    return provider_triage(provider, redaction, alert, enrichment, budget_seconds)
+
+
+def provider_triage(
+    provider: str,
+    redaction: Redaction,
+    alert: TriageInput,
+    enrichment: EnrichmentResult | None,
+    budget_seconds: float | None,
+) -> TriageOutput:
+    """Only redaction.alert/redaction.enrichment reach the provider and the evidence
+    check; the original alert and rows are used solely to restore the report."""
+    sent_alert, sent_enrichment = redaction.alert, redaction.enrichment
     model = os.getenv("LLM_MODEL", "").strip()
     key = provider_key(provider)
     if provider not in PROVIDER_URLS or not model or not key or "changeme" in (model, key):
@@ -180,7 +205,7 @@ def llm_triage(
         timeout = min(timeout, budget_seconds)
 
     try:
-        messages = build_messages(alert, enrichment)
+        messages = build_messages(sent_alert, sent_enrichment)
     except ValueError:
         # Non-finite values are outside the provider JSON contract.
         raise LLMError("LLM_SCHEMA_MISMATCH") from None
@@ -226,15 +251,16 @@ def llm_triage(
             {**data, "event_key": alert.event_key, "source": "llm", "enrichment": None}, strict=True
         )
         if report.verdict != "needs_context" and (
-            not alert.supports_rule() or alert.missing_context() or not report.evidence
+            not sent_alert.supports_rule() or sent_alert.missing_context() or not report.evidence
         ):
             raise ValueError("A conclusive verdict needs supporting context")
         for item in report.evidence:
-            if not evidence_matches(item, alert, enrichment):
+            # Checked against what the model saw: the redacted payload and rows.
+            if not evidence_matches(item, sent_alert, sent_enrichment):
                 raise ValueError("Evidence does not match the alert or enrichment rows")
     except (ValidationError, ValueError, RecursionError):
         raise LLMError("LLM_SCHEMA_MISMATCH") from None
-    return report
+    return redaction.restore(report, alert, enrichment)
 
 
 MOCK_ENRICHMENT_FIELDS = ("Image", "SourceImage", "CommandLine")

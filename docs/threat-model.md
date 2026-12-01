@@ -1,4 +1,4 @@
-# Mô hình mối đe dọa (bản đầu, tuần 7)
+# Mô hình mối đe dọa (bản đầu tuần 7, cập nhật tuần 8)
 
 Phạm vi là dịch vụ triage (`ai-service/`) sau khi thêm bước lấy ngữ cảnh Splunk ở tuần 7. Tài liệu không bàn phần phát hiện của Splunk hay hạ tầng VM.
 
@@ -38,14 +38,23 @@ Phạm vi là dịch vụ triage (`ai-service/`) sau khi thêm bước lấy ng�
 | T12 | Từ chối dịch vụ: Splunk hoặc provider treo làm request treo theo, hoặc Splunk chậm làm mất báo cáo | Hạn chót chung 40 giây. REST dùng tối đa một nửa thời gian còn lại và không retry. Provider dùng phần còn lại. Splunk lỗi vẫn trả báo cáo từ payload | `DeadlineTests` với hạn chót 2 giây và fake chậm. Đặc biệt `test_slow_splunk_alone_still_yields_a_report` |
 | T13 | Lộ thông tin nội bộ qua thông báo lỗi (URL provider, khóa API, nội dung lỗi Splunk) | Lỗi trả mã cố định. Không trả thân lỗi của Splunk hay provider | `assert_llm_error` (tuần 6), `test_http_error_still_returns_report_from_payload` |
 | T14 | Lộ bí mật qua repo | Mật khẩu chỉ nằm trong `.env`; `.env`, `.local/` và file license nằm ngoài git. Hook gitleaks chạy trước mỗi commit | `.gitignore`, `.pre-commit-config.yaml` |
+| T15 | **Lộ danh tính lab cho provider LLM**: tên máy, tài khoản, thư mục profile, SID miền, IP trong payload và dòng ngữ cảnh bị gửi ra ngoài. DeepSeek xử lý dữ liệu ở Trung Quốc | `redaction.py` thay các giá trị này bằng `HOST-n`, `USER-n`, `DOMAIN-n`, `SID-n`, `IP-n` ngay trước khi dựng request. Bước che luôn bật với provider thật. Payload và ngữ cảnh dùng chung một bảng ánh xạ. Bằng chứng được kiểm tra trên bản che, sau đó mới trả giá trị gốc cho người phân tích. Nếu không dựng được bộ che (file tên sai, file ánh xạ ngoài `.local/`) thì request không được gửi | `tests/test_week8_redaction.py`: `test_no_original_value_reaches_the_provider`, `test_evidence_valid_on_the_redacted_copy_is_accepted_and_restored`, `test_redaction_is_forced_for_a_real_provider_even_when_switched_off`. Kiểm tra đột biến: tắt bộ che thì 17/26 test thất bại ([week8-day1](week8-day1.md)) |
 
 ## 3. Dữ liệu gửi cho provider LLM
 
 Khi dùng model thật, provider nhận: `rule_id`, các trường trong `CONTEXT_FIELDS` của payload (có `host`, `User`, `CommandLine`), và tối đa 30 dòng ngữ cảnh (có `CommandLine`, `User` của tiến trình liên quan). Như vậy là có tên máy, tên người dùng và nội dung lệnh.
 
-- Lab dùng mock. Các lượt thử model thật ở ngày 6 (Gemini, DeepSeek) chỉ gửi fixture tổng hợp. Chưa có log thật nào được gửi ra ngoài.
-- DeepSeek là model chính dự kiến cho tuần 8. Theo chính sách của DeepSeek, dữ liệu được xử lý và lưu ở Trung Quốc. Trước khi gửi log lab, bắt buộc che `host`, `User` và đường dẫn người dùng trong `CommandLine`, và ghi rõ trong báo cáo dữ liệu nào được gửi đi.
-- Trước khi dùng gói miễn phí của một provider với log thật: đọc chính sách dữ liệu của gói đó, và che `host`, `User`, đường dẫn người dùng trong `CommandLine`. Cho tới khi có bước che dữ liệu, lượt thử model thật chỉ dùng fixture tổng hợp.
+- Lab dùng mock. Các lượt thử model thật ở ngày 6 tuần 7 (Gemini, DeepSeek) chỉ gửi fixture tổng hợp. Tính đến ngày 1 tuần 8, chưa có log thật nào được gửi ra ngoài.
+- **Từ tuần 8, mọi request tới provider thật đều qua bước che (T15):**
+  - `host` → `HOST-n`;
+  - `User`, `DOMAIN\user`, `user@domain` → `USER-n`;
+  - `C:\Users\<tên>\` → `C:\Users\USER-n\`;
+  - SID `S-1-5-21-…` → `SID-n`;
+  - IP → `IP-n`.
+
+  Tên đã học từ field có cấu trúc cũng bị thay khi xuất hiện trong `CommandLine`, đường dẫn và UNC. Những giá trị được giữ nguyên: tài khoản dựng sẵn (`NT AUTHORITY\SYSTEM`, …), `C:\Users\Public`, loopback, đường dẫn hệ thống và nội dung lệnh.
+- DeepSeek là model chính của tuần 8. Theo chính sách của DeepSeek, dữ liệu được xử lý và lưu ở Trung Quốc. Báo cáo đánh giá phải ghi rõ dữ liệu nào được gửi đi.
+- Trước khi dùng gói miễn phí của một provider với log thật, phải đọc chính sách dữ liệu của gói đó. Bước che là điều kiện cần, chưa phải điều kiện đủ.
 - Request gửi `store: false` (OpenAI). Điều này không thay cho việc đọc chính sách của provider.
 
 ## 4. Rủi ro còn lại
@@ -56,7 +65,7 @@ Khi dùng model thật, provider nhận: `rule_id`, các trường trong `CONTEX
 | Chứng chỉ ghim theo kiểu "tin ở lần đầu", và tắt kiểm tra hostname | Chứng chỉ mặc định của Splunk không có SAN. Lab cục bộ, lần ghim chạy trên chính máy lab | Tự tạo CA, cấp chứng chỉ có SAN cho `127.0.0.1`/`splunk`, sửa `server.conf` |
 | `srchMaxTime = 30 giây` chỉ có hiệu lực sau lần restart Splunk kế tiếp | Dịch vụ đã tự giới hạn bằng timeout và tham số `max_time` | Restart Splunk khi tiện, rồi kiểm tra lại |
 | Hạn chót tính theo từng bước. Timeout của httpx tính theo giai đoạn (kết nối, đọc), không phải tổng thời gian | Test với fake chậm cho thấy tổng thời gian vẫn nằm trong hạn chót | Nếu cần hạn chót cứng thì chạy request trong thread có hủy |
-| Dữ liệu trong prompt chưa được che danh tính | Chỉ dùng mock và fixture tổng hợp | Bắt buộc có trước khi gửi log thật cho provider bên ngoài |
+| Bộ che chỉ nhận ra tên nằm trong field có cấu trúc, trong thư mục profile, hoặc ở dạng `DOMAIN\user` với miền đã biết. Tên máy khác hay user chỉ xuất hiện trong `CommandLine` (ví dụ `\\FS-02\share`, `/user:bob`) sẽ lọt. IPv6 chỉ bị che khi nằm trong field IP. Nội dung lệnh và script vẫn được gửi đi | Nội dung lệnh là thứ model cần để phân loại. Các tên còn lại có thể khai báo trong `.local/redact-names.json` | Trước holdout: đưa tên máy và tài khoản lab vào file tên, rồi chạy kiểm tra "không còn giá trị gốc" trên chính các request của tập tuning |
 | Mock không thể hiện hành vi của model thật | Mục tiêu tuần 7 là kiểm chứng tích hợp, chưa đo chất lượng | Tuần 8: ablation B/B- trên model thật |
 | Tài khoản admin lab vẫn nằm trong `.env` cho tool quản trị | Lab cô lập, Splunk chỉ mở cổng trên `127.0.0.1` | Tách `.env` quản trị và `.env` dịch vụ khi đóng gói |
 

@@ -1,5 +1,11 @@
 # Đánh giá hệ thống
 
+## Phạm vi hiện tại cho bản demo đầu
+
+Các mục theo ngày bên dưới giữ kết quả và giới hạn lịch sử. Theo [summary tuần 5](week5-acceptance-summary.md), APP-01 đã đóng; SCH late visibility/recovery chưa nghiệm thu đầy đủ, lateral không thuộc bản đầu. Chưa có số liệu AI/baseline hay formal holdout. Dùng [protocol nhãn và tuning/holdout](baseline-comparison.md) cho lần đánh giá tiếp theo; không hồi tố các replay/pilot đã xem thành đánh giá độc lập.
+
+Bản tài liệu công khai dùng `<WIN10_IP>`, `<DC_IP>`, `<WSL_IP>` thay cho địa chỉ nội bộ trong phần trích dẫn bên dưới. Số liệu, timestamp và kết luận giữ nguyên; ảnh/log nguồn cục bộ không bị sửa.
+
 ## Bàn giao tuần 4 ngày 05/11/2026
 
 Mục này cập nhật trạng thái pilot/runner, thay các ghi chú chưa thực hiện ở vòng review cũ bên dưới. Pilot OTRF SDWIN-190518202151/T1003.001 đã nạp 6026 events vào external_validation, 3 host; QC đủ field thời gian/EventCode/host, Sysmon 10=272 và Sysmon 1=1. Pipeline credential v2 nguyên trạng sau source adapter trả 3 dòng sau dedup: 1 ưu tiên (0x1010), 2 review (0x1000/0x2000). Không sửa detection theo pilot; bỏ spath trùng extraction JSON chỉ ở wrapper, snapshot 10 file vẫn khớp. Nhãn cấp kịch bản không đủ tính DR/FPR hoặc gán mọi dòng là attack.
@@ -100,10 +106,10 @@ failure_codes của B1/B2 là 0xc000006a; benign không có failure code. Candid
 
 | host | account | logon_type | raw_events | source_ips |
 |---|---|---:|---:|---|
-| DC-SERVER | Administrator | 3 | 1 | 192.168.53.20 |
-| DC-SERVER | DC-SERVER$ | 3 | 52 | dấu -, 192.168.53.10, ::1 và địa chỉ IPv6 link-local trong ảnh |
+| DC-SERVER | Administrator | 3 | 1 | `<WIN10_IP>` |
+| DC-SERVER | DC-SERVER$ | 3 | 52 | dấu -, `<DC_IP>`, ::1 và địa chỉ IPv6 link-local trong ảnh |
 | DC-SERVER | SYSTEM | 5 | 2 | dấu - |
-| DC-SERVER | WIN10-CLIENT$ | 3 | 1 | 192.168.53.20 |
+| DC-SERVER | WIN10-CLIENT$ | 3 | 1 | `<WIN10_IP>` |
 | WIN10-CLIENT | SYSTEM | 5 | 7 | dấu - |
 
 Trong phạm vi truy vấn có 0 sự kiện 4625 và 0 sự kiện 4740; không có test_bruteforce trong năm nhóm. Status/substatus hiển thị N/A không được diễn giải là mã lỗi. Đây là dữ liệu logon thành công thực tế, gồm account máy và SYSTEM, không chứng minh benign/normal_logons.ps1 tự tạo 4624 hoặc có phiên RDP thành công. Không khẳng định nguyên nhân nghiệp vụ của mọi logon chỉ từ bảng tổng hợp.
@@ -165,7 +171,7 @@ Theo output sau reboot WIN10 người vận hành gửi ngày 05/11/2026: fDenyT
 
 Cleanup DC theo output người vận hành: Disable-ADAccount cho test_rdp_b1/test_lockout, Remove-ADGroupMember khỏi Lab-Brute-Force-Targets đều không báo lỗi; Get-ADUser sau đó xác nhận cả hai Enabled=False, LockedOut=False. Audit DC: User Account Management Success and Failure, Credential Validation/Kerberos Authentication Service No Auditing, khớp baseline trước bài. Không đổi/xóa PSO hoặc nhóm lab. Phần kiểm tra RDP gửi cùng lượt vẫn có fDenyTSConnections=0/listener3389, nhưng thiếu hostname của đoạn đó nên chưa gán chắc cho WIN10 hoặc DC. Chưa xác nhận hoàn nguyên WIN10; chỉ được đặt fDeny=1/gỡ rule/reboot trên WIN10-CLIENT, không suy cấu hình RDP của DC từ output trộn máy.
 
-RDP preflight theo output người vận hành ngày 05/11/2026: WIN10-CLIENT là Windows 10 Pro; ban đầu fDenyTSConnections=1, TermService Stopped/Manual, UmRdpService Stopped/Manual, PortNumber=3389, UserAuthentication=1, SecurityLayer=2. Đã đổi local fDenyTSConnections=0, tạo rule LAB-RDP-WSL-In (TCP3389, local 192.168.53.20, remote 192.168.53.1), khởi động TermService nhưng chưa có listener. Restart-Service dừng thất bại dù elevated; chưa xác định nguyên nhân. Sau reboot WIN10, TermService và UmRdpService đều Running/Manual; TCP3389 Listen ở 0.0.0.0 và ::. Không suy ra nguyên nhân nội bộ từ việc reboot khắc phục triệu chứng. Chưa xác nhận WSL truy cập RDP, tài khoản chuyên dụng, chính sách khóa hiệu lực hoặc B1/B2. Khi dọn bài phải gỡ rule tạm, trả fDenyTSConnections về 1 và đối chiếu lại trạng thái dịch vụ ban đầu; chưa hoàn nguyên tại thời điểm ghi nhận này.
+RDP preflight theo output người vận hành ngày 05/11/2026: WIN10-CLIENT là Windows 10 Pro; ban đầu fDenyTSConnections=1, TermService Stopped/Manual, UmRdpService Stopped/Manual, PortNumber=3389, UserAuthentication=1, SecurityLayer=2. Đã đổi local fDenyTSConnections=0, tạo rule LAB-RDP-WSL-In (TCP3389, local `<WIN10_IP>`, remote `<WSL_IP>`), khởi động TermService nhưng chưa có listener. Restart-Service dừng thất bại dù elevated; chưa xác định nguyên nhân. Sau reboot WIN10, TermService và UmRdpService đều Running/Manual; TCP3389 Listen ở 0.0.0.0 và ::. Không suy ra nguyên nhân nội bộ từ việc reboot khắc phục triệu chứng. Chưa xác nhận WSL truy cập RDP, tài khoản chuyên dụng, chính sách khóa hiệu lực hoặc B1/B2. Khi dọn bài phải gỡ rule tạm, trả fDenyTSConnections về 1 và đối chiếu lại trạng thái dịch vụ ban đầu; chưa hoàn nguyên tại thời điểm ghi nhận này.
 
 | Bài kiểm thử | Trạng thái | Bằng chứng cần thu |
 |---|---|---|
@@ -221,9 +227,9 @@ Mẫu này phù hợp hoạt động tự khởi động nền của Edge, nhưn
 
 | _time UTC+07 | host | EventCode | LogonType | Status / SubStatus | IpAddress |
 |---|---|---:|---|---|---|
-| 01:45:33.892 | WIN10-CLIENT | 4625 | 3 | 0xc000006d / 0xc000006a | 192.168.53.1 |
+| 01:45:33.892 | WIN10-CLIENT | 4625 | 3 | 0xc000006d / 0xc000006a | `<WSL_IP>` |
 | 01:46:05.978 | DC-SERVER | 4740 | Không có trong event | Không có trong event | Không có trong event |
-| 01:46:05.997 | WIN10-CLIENT | 4625 | 3 | 0xc000006d / 0xc000006a | 192.168.53.1 |
+| 01:46:05.997 | WIN10-CLIENT | 4625 | 3 | 0xc000006d / 0xc000006a | `<WSL_IP>` |
 
 Đã xác nhận telemetry trên cả hai máy cho cùng account quanh thời điểm khóa; 4740 được ghi trước 4625 cuối 19 ms, không ép thứ tự ghi log thành thứ tự nhân quả. EventCode 4740 không mang các trường logon/status/IP như 4625. Đây là mẫu khóa do test có kiểm soát, không suy mỗi event tương ứng một invocation. Phần thử B1/B2 đã có bằng chứng trong phạm vi đã ghi, cleanup tài khoản/group membership, firewall/RDP và audit tạm đã được xác nhận ở mục đầu tài liệu. Không chạy lại xác thực.
 
@@ -241,14 +247,14 @@ Tài khoản mới test_lockout được tạo disabled, thêm Lab-Brute-Force-T
 
 ### B1 RDP — thực thi, 4625 và phân loại đã xác nhận; giới hạn telemetry DC
 
-- WSL ngày 05/11/2026 00:27 UTC+07: TCP3389 tới 192.168.53.20 open/syn-ack theo output người vận hành.
+- WSL ngày 05/11/2026 00:27 UTC+07: TCP3389 tới `<WIN10_IP>` open/syn-ack theo output người vận hành.
 - DC: default domain LockoutThreshold=0; PSO-Lab-Brute-Force áp cho nhóm Lab-Brute-Force-Targets, threshold 20, observation/duration 900 giây. Tài khoản test_rdp_b1 được tạo riêng với nhãn SOC-LAB-DISPOSABLE; bước đặt password ban đầu thất bại để lại account disabled, sau đó đã reset/enable và thêm nhóm test. Get-ADUserResultantPasswordPolicy xác nhận PSO hiệu lực; không sửa default policy. Không ghi mật khẩu vào repo.
 - WIN10: ảnh Allow RDP liệt kê Administrators và Remote Desktop Users, Deny trống; Remote Desktop Users được liệt kê trống trước đó. Chưa cấp thêm quyền RDP/admin cho B1. Export secedit chỉ có header, dùng ảnh secpol làm bằng chứng quyền thay vì suy từ file trống.
 - DC: xác nhận audit User Account Management Success and Failure; Credential Validation và Kerberos Authentication Service Failure trong cùng cửa sổ sau khi bật. Backup theo output ở Desktop/soc-lab-audit-before-rdp.csv. Trước đó hai mục này No Auditing; chưa hoàn nguyên.
 - Đã đọc file cục bộ `attacks/logs/b1-state.json` và ledger `attacks/logs/rdp-steps/rdp-b1-B1-validation.jsonl` (không commit log thô). Snapshot CheckedAt=2026-11-04T18:10:20.3634472Z, Enabled=true, LockedOut=false, PasswordExpired=false, MaxBadPwdCount=0, Threshold=20. StateId khớp ledger, attempt=1.
 - Runner START 2026-11-04T18:12:06.725249Z, END 18:12:09.195702Z, tức 05/11/2026 01:12:06.725249–01:12:09.195702 UTC+07. Output ATTEMPT_FINISHED_VERIFY_DC_AND_EVENTS, tool_exit_code=0, STATUS_LOGON_FAILURE. Không diễn giải exit=0 thành xác thực thành công.
 - Output Get-ADUser sau thử: Enabled=True, LockedOut=False, badPwdCount=1. Chưa chạy lần thứ hai. B2 chưa thực hiện.
-- Ảnh Splunk tìm cả WIN10/DC, 4625/4740/4771/4776 và chuỗi test_rdp_b1 trong cửa sổ 05/11/2026 01:11:50–01:12:31 UTC+07 trả 1 dòng: WIN10-CLIENT EventCode 4625 lúc 01:12:09.229. XML: TargetDomainName=lab.local, LogonType=3, LogonProcessName=NtLmSsp, AuthenticationPackageName=NTLM, Status=0xc000006d, SubStatus=0xc000006a, IpAddress=192.168.53.1, WorkstationName='-'. Đây là một mẫu RDP thất bại có NLA đã ghi type 3, không ép type 10 hoặc sửa rule cũ.
+- Ảnh Splunk tìm cả WIN10/DC, 4625/4740/4771/4776 và chuỗi test_rdp_b1 trong cửa sổ 05/11/2026 01:11:50–01:12:31 UTC+07 trả 1 dòng: WIN10-CLIENT EventCode 4625 lúc 01:12:09.229. XML: TargetDomainName=lab.local, LogonType=3, LogonProcessName=NtLmSsp, AuthenticationPackageName=NTLM, Status=0xc000006d, SubStatus=0xc000006a, IpAddress=`<WSL_IP>`, WorkstationName='-'. Đây là một mẫu RDP thất bại có NLA đã ghi type 3, không ép type 10 hoặc sửa rule cũ.
 - Output Get-WinEvent cục bộ trên DC cho Id=4776, cửa sổ UTC 2026-11-04 18:11:50–18:12:31 (chuyển sang giờ local bằng DateTimeOffset.LocalDateTime), báo NoMatchingEventsFound. Vì chưa thấy local event trong cửa sổ này, không quy nguyên nhân cho forwarder; chưa xác định audit/event generation/time range hoặc nguyên nhân khác. forwarder/inputs.conf repo không có Security EventCode whitelist, chưa đọc effective config trên DC. Không khẳng định toàn bộ DC không có 4776; có thể mở rộng cửa sổ và kiểm audit hiệu lực.
 - Ảnh rdp_failures_review.spl trong cùng cửa sổ trả 2 dòng WIN10: user lúc 01:12:09.137, type 3/NTLM, Status=0xc000006d, sub_status_norm=0xc0000064, failure_class=unknown_user; test_rdp_b1 lúc 01:12:09.229, type 3/NTLM, Status=0xc000006d, sub_status_norm=0xc000006a, failure_class=wrong_password_code. Xác nhận phân loại đúng mẫu target; không coi 2 dòng là 2 invocation hoặc cả hai đều nhắm test_rdp_b1. Truy vấn này phân loại sự kiện, không tự chứng minh brute force hoặc giao thức RDP.
 - Đã đọc mã NetExec đang cài tại /home/kien/.local/share/pipx/venvs/netexec/lib/python3.12/site-packages/nxc/protocols/rdp.py trong WSL: create_conn_obj dùng probe username user/domain FAKE trước thông tin xác thực được chỉ định. Dòng unknown_user phù hợp cơ chế probe này; cần TargetDomainName/_raw của dòng user để gán chắc chắn. Không ghi dummy password vào tài liệu. Một invocation NetExec có thể sinh thêm probe ngoài target; counter target quan sát vẫn chỉ tăng 1. Không thay đổi nxc hoặc chạy lại B1.

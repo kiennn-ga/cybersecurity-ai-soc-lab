@@ -1,0 +1,48 @@
+{
+  "alert_event_key": "v1:81509deea58b8bb2594326dd2ed85fb3fcd80481cd5e997e33ab1d320030847d",
+  "runs": {
+    "without_context": {
+      "enrichment_enabled": false,
+      "rest_called": false,
+      "rest_calls": 0,
+      "rest_source": null,
+      "status": "disabled",
+      "reason": null,
+      "rows_used": 0,
+      "rest_latency_ms": null,
+      "llm_provider": "mock",
+      "prompt_version": "week7-v3",
+      "ctx_mapping": [],
+      "evidence_refs": []
+    },
+    "with_context": {
+      "enrichment_enabled": true,
+      "rest_called": true,
+      "rest_calls": 1,
+      "rest_source": "simulated",
+      "status": "ok",
+      "reason": null,
+      "rows_used": 2,
+      "rest_latency_ms": 0,
+      "llm_provider": "mock",
+      "prompt_version": "week7-v3",
+      "ctx_mapping": [
+        {
+          "id": "ctx-1",
+          "index": "windows_sysmon",
+          "_time": "1799999999.800",
+          "_cd": "16:1001"
+        },
+        {
+          "id": "ctx-2",
+          "index": "windows_sysmon",
+          "_time": "1800000000.400",
+          "_cd": "16:1009"
+        }
+      ],
+      "evidence_refs": [
+        "ctx-1"
+      ]
+    }
+  }
+}

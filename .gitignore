@@ -109,3 +109,6 @@ tmp/
 logs/
 __pycache__/
 .pytest_cache/
+
+# Lab-local files (pinned Splunk certificate, etc.)
+.local/

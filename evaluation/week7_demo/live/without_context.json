@@ -1,0 +1,16 @@
+{
+  "event_key": "v1:adc76f185b4116c91b0ff7b9c06beb53b0208f91c43b947ab11887fa437d80d6",
+  "severity": "low",
+  "verdict": "needs_context",
+  "summary": "The supplied alert context is available for review.",
+  "evidence": [
+    {
+      "field": "EventCode",
+      "value": "4104"
+    }
+  ],
+  "next_steps": [
+    "Review the original alert and confirm whether the activity was expected."
+  ],
+  "source": "llm-mock"
+}

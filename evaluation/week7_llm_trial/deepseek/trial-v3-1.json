@@ -1,0 +1,145 @@
+{
+  "recorded_at": "2026-12-01T19:46:39+00:00",
+  "kind": "preliminary integration trial; not counted in final metrics",
+  "input": "synthetic fixture ai-service/tests/fixtures/week7 (no lab logs)",
+  "splunk": "simulated oneshot reply",
+  "provider": "deepseek",
+  "endpoint": "https://api.deepseek.com/chat/completions",
+  "model": "deepseek-flash",
+  "served_models": [
+    "deepseek-flash"
+  ],
+  "settings": {
+    "LLM_MAX_TOKENS": "2000",
+    "LLM_TIMEOUT_SECONDS": "30",
+    "LLM_TEMPERATURE": "0",
+    "LLM_REASONING_EFFORT": "none"
+  },
+  "prompt_version": "week7-v3",
+  "runs": {
+    "without_context": {
+      "enrichment_enabled": false,
+      "http_status": 200,
+      "total_latency_ms": 1667,
+      "provider_calls": [
+        {
+          "http_status": 200,
+          "latency_ms": 1657,
+          "finish_reason": "stop",
+          "served_model": "deepseek-flash",
+          "system_fingerprint": "bc19ba97cbe016479903222bb1578db6",
+          "usage": {
+            "prompt_tokens": 540,
+            "completion_tokens": 202,
+            "total_tokens": 742,
+            "prompt_cache_hit_tokens": 0,
+            "prompt_cache_miss_tokens": 540
+          }
+        }
+      ],
+      "schema_valid": true,
+      "verdict": "needs_context",
+      "severity": "low",
+      "evidence": [
+        {
+          "field": "host",
+          "source": "payload",
+          "ref": null
+        },
+        {
+          "field": "User",
+          "source": "payload",
+          "ref": null
+        },
+        {
+          "field": "CommandLine",
+          "source": "payload",
+          "ref": null
+        },
+        {
+          "field": "EventCode",
+          "source": "payload",
+          "ref": null
+        }
+      ],
+      "cites_context_row": false
+    },
+    "with_context": {
+      "enrichment_enabled": true,
+      "http_status": 200,
+      "total_latency_ms": 2213,
+      "provider_calls": [
+        {
+          "http_status": 200,
+          "latency_ms": 2173,
+          "finish_reason": "stop",
+          "served_model": "deepseek-flash",
+          "system_fingerprint": "bc19ba97cbe016479903222bb1578db6",
+          "usage": {
+            "prompt_tokens": 809,
+            "completion_tokens": 454,
+            "total_tokens": 1263,
+            "prompt_cache_hit_tokens": 512,
+            "prompt_cache_miss_tokens": 297
+          }
+        }
+      ],
+      "schema_valid": true,
+      "verdict": "needs_context",
+      "severity": "low",
+      "evidence": [
+        {
+          "field": "host",
+          "source": "payload",
+          "ref": null
+        },
+        {
+          "field": "User",
+          "source": "payload",
+          "ref": null
+        },
+        {
+          "field": "EventCode",
+          "source": "payload",
+          "ref": null
+        },
+        {
+          "field": "CommandLine",
+          "source": "payload",
+          "ref": null
+        },
+        {
+          "field": "Image",
+          "source": "enrichment",
+          "ref": "ctx-1"
+        },
+        {
+          "field": "ParentImage",
+          "source": "enrichment",
+          "ref": "ctx-1"
+        },
+        {
+          "field": "IntegrityLevel",
+          "source": "enrichment",
+          "ref": "ctx-1"
+        },
+        {
+          "field": "Image",
+          "source": "enrichment",
+          "ref": "ctx-2"
+        },
+        {
+          "field": "CommandLine",
+          "source": "enrichment",
+          "ref": "ctx-2"
+        },
+        {
+          "field": "ParentImage",
+          "source": "enrichment",
+          "ref": "ctx-2"
+        }
+      ],
+      "cites_context_row": true
+    }
+  }
+}

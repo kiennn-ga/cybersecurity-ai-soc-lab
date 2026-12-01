@@ -1,0 +1,28 @@
+{
+  "event_key": "v1:adc76f185b4116c91b0ff7b9c06beb53b0208f91c43b947ab11887fa437d80d6",
+  "severity": "low",
+  "verdict": "needs_context",
+  "summary": "The supplied alert context is available for review. Splunk returned 2 related event(s) for review.",
+  "evidence": [
+    {
+      "field": "EventCode",
+      "value": "4104"
+    },
+    {
+      "field": "Image",
+      "value": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+      "source": "enrichment",
+      "ref": "ctx-1"
+    }
+  ],
+  "next_steps": [
+    "Review the original alert and confirm whether the activity was expected."
+  ],
+  "source": "llm-mock",
+  "enrichment": {
+    "status": "ok",
+    "rows_used": 2,
+    "rest_latency_ms": 578,
+    "llm_latency_ms": 0
+  }
+}

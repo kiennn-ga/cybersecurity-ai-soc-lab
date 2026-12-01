@@ -1,0 +1,106 @@
+{
+  "recorded_at": "2026-12-01T19:46:56+00:00",
+  "kind": "preliminary integration trial; not counted in final metrics",
+  "input": "synthetic fixture ai-service/tests/fixtures/week7 (no lab logs)",
+  "splunk": "simulated oneshot reply",
+  "provider": "gemini",
+  "endpoint": "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+  "model": "gemini-3.1-flash-lite",
+  "served_models": [
+    "gemini-3.1-flash-lite"
+  ],
+  "settings": {
+    "LLM_MAX_TOKENS": "2000",
+    "LLM_TIMEOUT_SECONDS": "30",
+    "LLM_TEMPERATURE": "0",
+    "LLM_REASONING_EFFORT": "low"
+  },
+  "prompt_version": "week7-v3",
+  "runs": {
+    "without_context": {
+      "enrichment_enabled": false,
+      "http_status": 200,
+      "total_latency_ms": 6157,
+      "provider_calls": [
+        {
+          "http_status": 200,
+          "latency_ms": 6147,
+          "finish_reason": "stop",
+          "served_model": "gemini-3.1-flash-lite",
+          "system_fingerprint": null,
+          "usage": {
+            "completion_tokens": 193,
+            "prompt_tokens": 532,
+            "total_tokens": 858
+          }
+        }
+      ],
+      "schema_valid": true,
+      "verdict": "false_positive",
+      "severity": "low",
+      "evidence": [
+        {
+          "field": "CommandLine",
+          "source": "payload",
+          "ref": null
+        },
+        {
+          "field": "EventCode",
+          "source": "payload",
+          "ref": null
+        },
+        {
+          "field": "User",
+          "source": "payload",
+          "ref": null
+        }
+      ],
+      "cites_context_row": false
+    },
+    "with_context": {
+      "enrichment_enabled": true,
+      "http_status": 200,
+      "total_latency_ms": 2883,
+      "provider_calls": [
+        {
+          "http_status": 200,
+          "latency_ms": 2846,
+          "finish_reason": "stop",
+          "served_model": "gemini-3.1-flash-lite",
+          "system_fingerprint": null,
+          "usage": {
+            "completion_tokens": 317,
+            "prompt_tokens": 818,
+            "total_tokens": 1266
+          }
+        }
+      ],
+      "schema_valid": true,
+      "verdict": "true_positive",
+      "severity": "medium",
+      "evidence": [
+        {
+          "field": "EventCode",
+          "source": "payload",
+          "ref": null
+        },
+        {
+          "field": "CommandLine",
+          "source": "enrichment",
+          "ref": "ctx-1"
+        },
+        {
+          "field": "CommandLine",
+          "source": "enrichment",
+          "ref": "ctx-2"
+        },
+        {
+          "field": "ParentImage",
+          "source": "enrichment",
+          "ref": "ctx-2"
+        }
+      ],
+      "cites_context_row": true
+    }
+  }
+}

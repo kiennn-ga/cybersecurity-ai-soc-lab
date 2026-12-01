@@ -2,7 +2,9 @@
 
 from typing import Any, Literal
 
-from pydantic import BaseModel, JsonValue, StrictStr, field_validator
+from pydantic import (
+    BaseModel, JsonValue, SerializerFunctionWrapHandler, StrictStr, field_validator, model_serializer,
+)
 
 Severity = Literal["low", "medium", "high", "critical"]
 Verdict = Literal["true_positive", "false_positive", "needs_context"]
@@ -75,9 +77,42 @@ class TriageInput(BaseModel):
         )
 
 
+def _drop_none(data: dict[str, Any], keys: tuple[str, ...]) -> dict[str, Any]:
+    """Week 7 fields are optional and left out when unset, so week 6 JSON is unchanged."""
+    for key in keys:
+        if data.get(key) is None:
+            data.pop(key, None)
+    return data
+
+
 class Evidence(BaseModel):
     field: StrictStr
     value: JsonValue
+    # Week 7: evidence taken from a Splunk context row carries its origin and row id.
+    # Payload evidence leaves both unset, exactly as in week 6.
+    source: Literal["enrichment"] | None = None
+    ref: StrictStr | None = None
+
+    @model_serializer(mode="wrap")
+    def _omit_unset_origin(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+        return _drop_none(handler(self), ("source", "ref"))
+
+
+EnrichmentStatus = Literal["disabled", "invalid_input", "ok", "empty", "timeout", "rest_error"]
+
+
+class EnrichmentInfo(BaseModel):
+    """How the Splunk context step went. Set by the service, never by the model."""
+
+    status: EnrichmentStatus
+    reason: StrictStr | None = None
+    rows_used: int
+    rest_latency_ms: int | None = None
+    llm_latency_ms: int | None = None
+
+    @model_serializer(mode="wrap")
+    def _omit_unset(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+        return _drop_none(handler(self), ("reason", "rest_latency_ms", "llm_latency_ms"))
 
 
 class TriageOutput(BaseModel):
@@ -88,3 +123,8 @@ class TriageOutput(BaseModel):
     evidence: list[Evidence]
     next_steps: list[StrictStr]
     source: Source
+    enrichment: EnrichmentInfo | None = None
+
+    @model_serializer(mode="wrap")
+    def _omit_unset_enrichment(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+        return _drop_none(handler(self), ("enrichment",))

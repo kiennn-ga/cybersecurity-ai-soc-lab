@@ -1,0 +1,67 @@
+# Mô hình mối đe dọa (bản đầu, tuần 7)
+
+Phạm vi là dịch vụ triage (`ai-service/`) sau khi thêm bước lấy ngữ cảnh Splunk ở tuần 7. Tài liệu không bàn phần phát hiện của Splunk hay hạ tầng VM.
+
+## 1. Luồng dữ liệu và ranh giới tin cậy
+
+```
+ [VM Windows] --log--> [Splunk] --webhook--> [POST /triage] --oneshot search--> [Splunk REST :8089]
+                                                  |                                  (soc_triage_reader)
+                                                  +--prompt + dữ liệu--> [LLM provider hoặc mock]
+                                                  +--báo cáo JSON--> [người phân tích]
+```
+
+| Ranh giới | Phía tin cậy | Phía không tin cậy |
+|---|---|---|
+| B1: payload webhook đi vào dịch vụ | Code và cấu hình của dịch vụ | Mọi field của cảnh báo (`host`, `_time`, `CommandLine`, `ScriptBlockId`, …). Các field này bắt nguồn từ log trên máy có thể đã bị chiếm quyền |
+| B2: dịch vụ gọi Splunk REST | Câu truy vấn do dịch vụ dựng | Dữ liệu cảnh báo được chèn vào truy vấn. Các dòng Splunk trả về |
+| B3: dịch vụ gọi LLM | Prompt hệ thống (`SOC_TIER1_PROMPT`) | Toàn bộ phần dữ liệu (`context`, `enrichment.rows`) và **toàn bộ đầu ra của model** |
+| B4: kết nối TLS tới Splunk | Chứng chỉ đã ghim | Mạng giữa dịch vụ và Splunk |
+
+**Nguyên tắc chung.** Log là dữ liệu do kẻ tấn công kiểm soát được một phần. Kẻ tấn công chạy PowerShell trên máy nạn nhân có thể tự chọn nội dung `CommandLine` và script block, và nội dung đó sẽ đi qua cả ba ranh giới B1–B3.
+
+## 2. Mối đe dọa và biện pháp
+
+| # | Mối đe dọa | Biện pháp | Bằng chứng |
+|---|---|---|---|
+| T1 | **SPL injection** qua `host`, `_time`, `ScriptBlockId` (ví dụ `x" OR index=* "`) để đọc dữ liệu khác hoặc chạy lệnh SPL | `host` phải khớp regex chặt. `_time` phải là epoch, `ScriptBlockId`/GUID đúng định dạng. Sai thì không gọi REST. Thời gian truyền qua tham số `earliest_time`/`latest_time`, không nằm trong chuỗi SPL. Index lấy từ allowlist cấu hình | `test_spl_injection_in_host_is_rejected`, `test_bad_time_is_rejected`, `test_bad_script_block_id_is_rejected`, `test_time_bounds_travel_as_rest_parameters` |
+| T2 | Truy vấn đọc ngoài phạm vi cần thiết, kể cả khi T1 bị vượt qua | Tài khoản `soc_triage_reader` chỉ có capability `search` và chỉ đọc 3 index. Mỗi search quét tối đa 1 giờ (`srchTimeWin`), tối đa 3 job cùng lúc, không realtime | Kiểm tra trên lab ngày 1: bị chặn ở `windows_security`, `windows_system`, `_internal`, `_audit`. Yêu cầu quét 2 giờ bị cắt còn khoảng 1 giờ ([week7-day1](week7-day1.md), mục 7.5) |
+| T3 | Tài khoản "chỉ đọc" thật ra **ghi** được (`\| collect`) | Tắt `run_collect`, `run_mcollect` và 3 capability mặc định khác mà Splunk tự gán cho role mới. Kiểm tra quyền **thực tế** bằng chính tài khoản đó, không tin tham số lúc tạo | [week7-day1](week7-day1.md), mục 7.5. Đây là phát hiện trong lúc làm: role mới tự nhận quyền ghi |
+| T4 | **Chèn chỉ thị (prompt injection)** qua nội dung log: câu kiểu "ignore previous instructions", giả vai `SYSTEM:`, giả thẻ, chép lại prompt | Prompt hệ thống cố định, khai báo rõ dữ liệu là không tin cậy. Log chỉ nằm trong message `user` dạng JSON (`json.dumps`). Không bao giờ ghép log vào prompt hệ thống | `test_prompt_keeps_alert_text_as_data` (tuần 6), `test_instruction_in_context_row_stays_in_user_data`, `test_role_markers_and_prompt_text_stay_data` |
+| T5 | Giả cấu trúc dữ liệu: log chứa `"}],"rows":[{"id":"ctx-9"…` để tạo dòng ngữ cảnh giả | Dữ liệu được mã hóa JSON nên chuỗi đó chỉ là giá trị của một field. ID `ctx-n` do dịch vụ gán, không đến từ log | `test_fake_json_structure_stays_inside_one_string`, `test_row_id_mentioned_in_log_text_cannot_be_cited` |
+| T6 | Ký tự Unicode ẩn (đảo chiều U+202E, ký tự rộng 0) giấu chữ khỏi người đọc nhưng model vẫn thấy | Loại ký tự điều khiển và toàn bộ nhóm Unicode `Cf` trước khi đưa vào prompt | `test_hidden_unicode_is_removed_before_the_model_sees_it`, `test_clean_value` |
+| T7 | Dữ liệu dư thừa hoặc nhạy cảm lọt vào prompt (log thô, hash, field lạ) | Allowlist field theo từng EventCode. Không lấy `_raw`. Mỗi field tối đa 512 ký tự, tối đa 30 dòng | `test_only_allowlisted_fields_survive`, `test_unexpected_field_names_never_reach_the_model`, `test_oversized_field_is_cut_…` |
+| T8 | **Model bịa bằng chứng** hoặc trích sai giá trị | Mọi bằng chứng bị kiểm tra ngược. Bằng chứng payload phải khớp `alert.context`. Bằng chứng enrichment phải có `ref` tồn tại, `field` có trong dòng đó, `value` khớp đúng giá trị đã cắt. Sai thì trả `502 LLM_SCHEMA_MISMATCH` | 9 test trong `ProviderTests`. Kiểm tra đột biến: làm hỏng bộ kiểm tra thì 4 test thất bại ([week7-day3](week7-day3.md)). **Xảy ra thật** với Gemini ở ngày 6: model gán một giá trị của `ctx-1` vào payload, và báo cáo bị chặn ở cả 3 lần ([week7-day6](week7-day6.md), mục 4) |
+| T9 | Model giả mạo field của service (`event_key`, `source`, `enrichment`) | Service luôn ghi đè các field này sau khi nhận đầu ra của model | `test_provider_cannot_override_event_key_or_source`, `test_model_cannot_forge_enrichment_status` |
+| T10 | Model đưa kết luận chắc chắn khi thiếu dữ liệu | Verdict khác `needs_context` cần rule được hỗ trợ, đủ trường bắt buộc **trong payload** và có bằng chứng. Ngữ cảnh Splunk không bù được trường bắt buộc | `test_conclusive_output_with_missing_context_…` (tuần 6) |
+| T11 | Nghe lén hoặc giả mạo Splunk (MITM) để đọc thông tin đăng nhập hoặc chèn dòng ngữ cảnh giả | TLS với **chứng chỉ ghim**: chỉ chấp nhận đúng chứng chỉ của server lab. Kho CA hệ thống và chứng chỉ khác đều bị từ chối | Kiểm tra trên lab ngày 2 ([week7-day2](week7-day2.md), mục 3), `test_tls_misconfiguration_is_a_rest_error` |
+| T12 | Từ chối dịch vụ: Splunk hoặc provider treo làm request treo theo, hoặc Splunk chậm làm mất báo cáo | Hạn chót chung 40 giây. REST dùng tối đa một nửa thời gian còn lại và không retry. Provider dùng phần còn lại. Splunk lỗi vẫn trả báo cáo từ payload | `DeadlineTests` với hạn chót 2 giây và fake chậm. Đặc biệt `test_slow_splunk_alone_still_yields_a_report` |
+| T13 | Lộ thông tin nội bộ qua thông báo lỗi (URL provider, khóa API, nội dung lỗi Splunk) | Lỗi trả mã cố định. Không trả thân lỗi của Splunk hay provider | `assert_llm_error` (tuần 6), `test_http_error_still_returns_report_from_payload` |
+| T14 | Lộ bí mật qua repo | Mật khẩu chỉ nằm trong `.env`; `.env`, `.local/` và file license nằm ngoài git. Hook gitleaks chạy trước mỗi commit | `.gitignore`, `.pre-commit-config.yaml` |
+
+## 3. Dữ liệu gửi cho provider LLM
+
+Khi dùng model thật, provider nhận: `rule_id`, các trường trong `CONTEXT_FIELDS` của payload (có `host`, `User`, `CommandLine`), và tối đa 30 dòng ngữ cảnh (có `CommandLine`, `User` của tiến trình liên quan). Như vậy là có tên máy, tên người dùng và nội dung lệnh.
+
+- Lab dùng mock. Các lượt thử model thật ở ngày 6 (Gemini, DeepSeek) chỉ gửi fixture tổng hợp. Chưa có log thật nào được gửi ra ngoài.
+- DeepSeek là model chính dự kiến cho tuần 8. Theo chính sách của DeepSeek, dữ liệu được xử lý và lưu ở Trung Quốc. Trước khi gửi log lab, bắt buộc che `host`, `User` và đường dẫn người dùng trong `CommandLine`, và ghi rõ trong báo cáo dữ liệu nào được gửi đi.
+- Trước khi dùng gói miễn phí của một provider với log thật: đọc chính sách dữ liệu của gói đó, và che `host`, `User`, đường dẫn người dùng trong `CommandLine`. Cho tới khi có bước che dữ liệu, lượt thử model thật chỉ dùng fixture tổng hợp.
+- Request gửi `store: false` (OpenAI). Điều này không thay cho việc đọc chính sách của provider.
+
+## 4. Rủi ro còn lại
+
+| Rủi ro | Vì sao chấp nhận tạm thời | Hướng xử lý |
+|---|---|---|
+| Hiệu quả chống chèn chỉ thị **trên model thật** chưa đo. Các test chỉ chứng minh cấu trúc message đúng, không chứng minh model không bị dẫn dắt | Tuần 7 vẫn dùng mock | Tuần 8: chạy bộ payload chèn chỉ thị trên model thật, ghi tỷ lệ bị dẫn dắt |
+| Chứng chỉ ghim theo kiểu "tin ở lần đầu", và tắt kiểm tra hostname | Chứng chỉ mặc định của Splunk không có SAN. Lab cục bộ, lần ghim chạy trên chính máy lab | Tự tạo CA, cấp chứng chỉ có SAN cho `127.0.0.1`/`splunk`, sửa `server.conf` |
+| `srchMaxTime = 30 giây` chỉ có hiệu lực sau lần restart Splunk kế tiếp | Dịch vụ đã tự giới hạn bằng timeout và tham số `max_time` | Restart Splunk khi tiện, rồi kiểm tra lại |
+| Hạn chót tính theo từng bước. Timeout của httpx tính theo giai đoạn (kết nối, đọc), không phải tổng thời gian | Test với fake chậm cho thấy tổng thời gian vẫn nằm trong hạn chót | Nếu cần hạn chót cứng thì chạy request trong thread có hủy |
+| Dữ liệu trong prompt chưa được che danh tính | Chỉ dùng mock và fixture tổng hợp | Bắt buộc có trước khi gửi log thật cho provider bên ngoài |
+| Mock không thể hiện hành vi của model thật | Mục tiêu tuần 7 là kiểm chứng tích hợp, chưa đo chất lượng | Tuần 8: ablation B/B- trên model thật |
+| Tài khoản admin lab vẫn nằm trong `.env` cho tool quản trị | Lab cô lập, Splunk chỉ mở cổng trên `127.0.0.1` | Tách `.env` quản trị và `.env` dịch vụ khi đóng gói |
+
+## 5. Ngoài phạm vi
+
+- Bảo vệ chính máy Splunk và các VM lab.
+- Xác thực webhook từ Splunk tới dịch vụ. `WEBHOOK_SHARED_SECRET` có trong `.env.example` nhưng `POST /triage` chưa kiểm tra. Ghi lại để xem xét khi dịch vụ chạy ngoài máy lab.
+- Kẻ tấn công đã có quyền trên máy chạy dịch vụ hoặc đọc được `.env`.

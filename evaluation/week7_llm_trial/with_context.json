@@ -1,0 +1,73 @@
+{
+  "event_key": "v1:81509deea58b8bb2594326dd2ed85fb3fcd80481cd5e997e33ab1d320030847d",
+  "severity": "low",
+  "verdict": "needs_context",
+  "summary": "PowerShell script block logging (EventCode 4104) fired on FIXTURE-HOST for fixture-user; enrichment shows a high-integrity PowerShell process spawned from explorer.exe that ran whoami /all. The script content is sanitized, so intent cannot be determined.",
+  "evidence": [
+    {
+      "field": "host",
+      "value": "FIXTURE-HOST"
+    },
+    {
+      "field": "User",
+      "value": "fixture-user"
+    },
+    {
+      "field": "EventCode",
+      "value": "4104"
+    },
+    {
+      "field": "CommandLine",
+      "value": "Sanitized lab observation"
+    },
+    {
+      "field": "Image",
+      "value": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+      "source": "enrichment",
+      "ref": "ctx-1"
+    },
+    {
+      "field": "ParentImage",
+      "value": "C:\\Windows\\explorer.exe",
+      "source": "enrichment",
+      "ref": "ctx-1"
+    },
+    {
+      "field": "IntegrityLevel",
+      "value": "High",
+      "source": "enrichment",
+      "ref": "ctx-1"
+    },
+    {
+      "field": "Image",
+      "value": "C:\\Windows\\System32\\whoami.exe",
+      "source": "enrichment",
+      "ref": "ctx-2"
+    },
+    {
+      "field": "CommandLine",
+      "value": "whoami.exe /all",
+      "source": "enrichment",
+      "ref": "ctx-2"
+    },
+    {
+      "field": "ParentImage",
+      "value": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+      "source": "enrichment",
+      "ref": "ctx-2"
+    }
+  ],
+  "next_steps": [
+    "Retrieve the full, unsanitized 4104 script block text for this host and user",
+    "Confirm whether the PowerShell launch from explorer.exe was user-initiated or automated",
+    "Check for additional child processes or network activity from this PowerShell session",
+    "Verify the user's expected activity and whether whoami /all is consistent with their role"
+  ],
+  "source": "llm",
+  "enrichment": {
+    "status": "ok",
+    "rows_used": 2,
+    "rest_latency_ms": 0,
+    "llm_latency_ms": 2091
+  }
+}

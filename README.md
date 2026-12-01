@@ -2,11 +2,19 @@
 
 [![tests](https://github.com/kiennn-ga/cybersecurity-ai-soc-lab/actions/workflows/tests.yml/badge.svg)](https://github.com/kiennn-ga/cybersecurity-ai-soc-lab/actions/workflows/tests.yml)
 
-> Windows/Sysmon SOC lab với phát hiện bằng Splunk và tiếp nhận webhook. Triage bằng LLM và so sánh với rule-based baseline là giai đoạn tiếp theo.
+> Windows/Sysmon SOC lab với phát hiện bằng Splunk và tiếp nhận webhook. Tầng triage sau cảnh báo có nhánh rule-based và nhánh LLM, với ngữ cảnh lấy từ Splunk REST và bằng chứng được kiểm tra ngược về dữ liệu gốc. Đánh giá so sánh hai nhánh là giai đoạn tiếp theo.
 
 **Trạng thái:** Demo cốt lõi gồm PS-001, PERSIST-REVIEW, CD-001 và BF-001. Bốn ca E2E dùng saved search thử đã tạo tổng cộng 5 dòng kết quả và 5 POST được chấp nhận; APP-01 đã xác nhận danh tính scheduler của cả bốn core. Các core mặc định giữ tắt lịch/action. Xem [nghiệm thu tuần 5](docs/week5-acceptance-summary.md), [checklist tuần 4](docs/week4-checklist.md) và [SPL v2](splunk-config/V2-VALIDATION.md). Chưa có đánh giá độc lập AI/baseline. Lateral movement không thuộc phạm vi demo bản đầu.
 
 Ca PS-001 trả 2 dòng kết quả, còn PERSIST-REVIEW, CD-001 và BF-001 mỗi ca trả 1 dòng; tổng là **2 + 1 + 1 + 1 = 5**, không phải 5 ca thử.
+
+**Triage (tuần 6–7):** dịch vụ FastAPI nhận cảnh báo và trả báo cáo JSON qua hai nhánh dùng chung schema: rule-based baseline và LLM (mock, DeepSeek hoặc Gemini).
+
+- **Ngữ cảnh:** nhánh LLM có thể lấy các sự kiện liên quan qua Splunk REST, bằng tài khoản chỉ đọc và TLS ghim chứng chỉ. Truy vấn nối theo tiến trình, và đầu vào được kiểm tra trước khi dựng SPL.
+- **Kiểm tra bằng chứng:** mọi bằng chứng mà LLM đưa ra phải khớp đúng payload hoặc một dòng ngữ cảnh `ctx-n`.
+- **Chịu lỗi:** Splunk lỗi, chậm hoặc không có dữ liệu thì vẫn có báo cáo từ payload, trong hạn chót 40 giây.
+
+Demo bật/tắt ngữ cảnh đã chạy trên một cảnh báo lab thật, đối chiếu độc lập khớp 2/2 dòng. Có 120 test tuần 6–7. Xem [báo cáo tuần 7](docs/week7-work-report.md), [hướng dẫn demo](docs/week7-demo-guide.md) và [mô hình mối đe dọa](docs/threat-model.md). Lượt thử model thật mới chạy trên dữ liệu tổng hợp, chưa phải đánh giá chất lượng.
 
 > ⚠️ **Chỉ dùng trong lab cô lập của chính bạn.** Các kịch bản tấn công trong repo phục vụ học tập và kiểm thử phát hiện. Không chạy với hệ thống, mạng hoặc tài khoản không thuộc quyền sở hữu của bạn. Xem [SECURITY.md](SECURITY.md).
 
@@ -96,6 +104,16 @@ python -m unittest tests.test_webhook_echo tests.test_splunk_app
 
 Lệnh này kiểm hợp đồng payload và cấu hình app offline; không khởi động VM, tạo event hoặc bật alert.
 
+Triage và bổ sung ngữ cảnh, chạy offline (không cần Splunk hay khóa API):
+
+```powershell
+python -m pip install -r ai-service/requirements.txt
+python -B -m unittest discover -s tests -p "test_week7_*.py"
+python -B .\tools\export_week7_demo.py      # mở evaluation/week7_demo/comparison.md
+```
+
+Lượt với Splunk thật và với model thật: xem [hướng dẫn demo tuần 7](docs/week7-demo-guide.md).
+
 Để trình bày demo từ bằng chứng sẵn có và rà trước khi chia sẻ, xem [hướng dẫn demo gọn](docs/week5-demo-guide.md).
 
 `make up`, `make attack` và `make eval` **chưa được triển khai/chưa hỗ trợ**; không dùng chúng như lệnh chạy dự án hiện tại. Quy trình review và kiểm tra lịch sử secret trước khi public nằm trong [ghi chú cho maintainer](docs/review-notes.md).
@@ -132,6 +150,7 @@ Nhật ký thực hiện: [docs/devlog.md](docs/devlog.md).
 ## 9. Giới hạn đã biết
 
 - Lab nhỏ và các ca kiểm chứng có phạm vi hẹp; chưa có detection rate/FPR tổng quát hoặc số liệu chứng minh AI tốt hơn baseline. Một run benign không đại diện cho lưu lượng doanh nghiệp.
+- **Triage:** mẫu truy vấn ngữ cảnh mới có cho PS-001 (hoàn chỉnh) và CD-001 (bản nháp). Chưa gửi log lab cho model bên ngoài, vì còn thiếu bước che danh tính. Hiệu quả chống chèn chỉ thị trên model thật chưa được đo. Xem [rủi ro còn lại](docs/threat-model.md#4-rủi-ro-còn-lại).
 - **SCH:** chưa nghiệm thu đầy đủ visibility của log đến muộn và recovery bucket bị bỏ lỡ. BF dùng cửa sổ `[T-7m@m, T-2m@m)`; grace 2 phút là cấu hình, chưa phải bảo đảm độ trễ ingest. Không tuyên bố có tự bù bucket.
 - **LATERAL-01:** loại `SERVICE-001` khỏi phạm vi bản đầu. Bằng chứng manual cũ không thay thế kiểm đúng runner và cleanup.
 - **B2-01:** còn chênh lệch lịch sử 23 invocation / 20 failure events / counter 20 chưa giải thích đầy đủ. Giữ số liệu gốc, không suy quan hệ 1:1 hoặc chạy lại lockout để làm khớp.

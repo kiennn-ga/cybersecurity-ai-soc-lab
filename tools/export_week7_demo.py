@@ -21,11 +21,14 @@ from fastapi.testclient import TestClient
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "ai-service"))
+sys.path.insert(0, str(ROOT / "tools"))
 try:
     import main
     from llm_client import PROMPT_VERSION
-    from schemas import TriageOutput, is_missing
+    from schemas import TriageInput, TriageOutput, is_missing
+    from week7_compare import build_comparison, model_input
 finally:
+    sys.path.pop(0)
     sys.path.pop(0)
 
 FIXTURES = ROOT / "ai-service" / "tests" / "fixtures" / "week7"
@@ -95,7 +98,7 @@ def run(client, payload, enabled: bool) -> tuple[dict, dict]:
         "ctx_mapping": result.trace,
         "evidence_refs": [e["ref"] for e in report["evidence"] if e.get("source") == "enrichment"],
     }
-    return report, trace
+    return report, trace, result
 
 
 def verify(without: dict, with_ctx: dict, payload: dict) -> None:
@@ -119,11 +122,19 @@ def verify(without: dict, with_ctx: dict, payload: dict) -> None:
 def export_demo(check: bool) -> None:
     payload = json.loads(PAYLOAD.read_text(encoding="utf-8"))
     with TestClient(main.app) as client:
-        without, trace_off = run(client, payload, enabled=False)
-        with_ctx, trace_on = run(client, payload, enabled=True)
+        without, trace_off, res_off = run(client, payload, enabled=False)
+        with_ctx, trace_on, res_on = run(client, payload, enabled=True)
     verify(without, with_ctx, payload)
     if trace_off["rest_called"] or trace_on["rest_calls"] != 1:
         raise ValueError("REST call count is not 0 (off) / 1 (on)")
+
+    alert = TriageInput.from_webhook(payload)
+    comparison = build_comparison(
+        "So sánh trước và sau khi bổ sung ngữ cảnh (offline, Splunk giả lập)",
+        without, with_ctx, model_input(alert, res_off), model_input(alert, res_on), trace_on,
+        ["- Cảnh báo: fixture tổng hợp PS-001/4104 (`ai-service/tests/fixtures/week7/`).",
+         "- Splunk: phản hồi `oneshot` giả lập, dữ liệu tổng hợp. LLM: mock. Prompt: `" + PROMPT_VERSION + "`.",
+         "- Tái lập: `python -B tools/export_week7_demo.py`."])
 
     files = {
         "without_context.json": without,
@@ -131,6 +142,17 @@ def export_demo(check: bool) -> None:
         "trace.json": {"alert_event_key": payload["result"]["event_key"],
                        "runs": {"without_context": trace_off, "with_context": trace_on}},
     }
+    md_path = OUTPUT_DIR / "comparison.md"
+    md_rel = md_path.relative_to(ROOT).as_posix()
+    md_existing = md_path.read_text(encoding="utf-8") if md_path.exists() else None
+    if check and md_existing != comparison:
+        raise ValueError(f"{md_rel}: {'missing' if md_existing is None else 'out of date'}. "
+                         "Run the exporter without --check.")
+    if not check:
+        OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+        md_path.write_text(comparison, encoding="utf-8")
+    print(f"{md_rel} ({'unchanged' if md_existing == comparison else 'created' if md_existing is None else 'updated'})")
+
     for name, data in files.items():
         path = OUTPUT_DIR / name
         rel = path.relative_to(ROOT).as_posix()

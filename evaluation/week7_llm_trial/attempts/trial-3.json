@@ -1,0 +1,80 @@
+{
+  "recorded_at": "2026-12-01T19:08:12+00:00",
+  "kind": "preliminary integration trial; not counted in final metrics",
+  "input": "synthetic fixture ai-service/tests/fixtures/week7 (no lab logs)",
+  "splunk": "simulated oneshot reply",
+  "provider": "gemini",
+  "endpoint": "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+  "model": "gemini-3.1-flash-lite",
+  "settings": {
+    "LLM_MAX_TOKENS": "2000",
+    "LLM_TIMEOUT_SECONDS": "30",
+    "LLM_TEMPERATURE": "0",
+    "LLM_REASONING_EFFORT": "low"
+  },
+  "prompt_version": "week7-v1",
+  "runs": {
+    "without_context": {
+      "enrichment_enabled": false,
+      "http_status": 200,
+      "total_latency_ms": 2214,
+      "provider_calls": [
+        {
+          "http_status": 200,
+          "latency_ms": 2204,
+          "finish_reason": "stop",
+          "usage": {
+            "completion_tokens": 254,
+            "prompt_tokens": 428,
+            "total_tokens": 806
+          }
+        }
+      ],
+      "schema_valid": true,
+      "verdict": "needs_context",
+      "severity": "medium",
+      "evidence": [
+        {
+          "field": "EventCode",
+          "source": "payload",
+          "ref": null
+        },
+        {
+          "field": "host",
+          "source": "payload",
+          "ref": null
+        },
+        {
+          "field": "User",
+          "source": "payload",
+          "ref": null
+        },
+        {
+          "field": "CommandLine",
+          "source": "payload",
+          "ref": null
+        }
+      ],
+      "cites_context_row": false
+    },
+    "with_context": {
+      "enrichment_enabled": true,
+      "http_status": 502,
+      "total_latency_ms": 2363,
+      "provider_calls": [
+        {
+          "http_status": 200,
+          "latency_ms": 2317,
+          "finish_reason": "stop",
+          "usage": {
+            "completion_tokens": 332,
+            "prompt_tokens": 714,
+            "total_tokens": 1177
+          }
+        }
+      ],
+      "schema_valid": false,
+      "error_code": "LLM_SCHEMA_MISMATCH"
+    }
+  }
+}

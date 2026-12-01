@@ -1,0 +1,190 @@
+{
+  "recorded_at": "2026-12-01T20:23:12+00:00",
+  "alert_event_key": "v1:adc76f185b4116c91b0ff7b9c06beb53b0208f91c43b947ab11887fa437d80d6",
+  "alert_host_tag": "host-aa0293a5ea",
+  "rest_source": "splunk_live",
+  "splunk_version": "10.6.0.5",
+  "splunk_account": "soc_triage_reader",
+  "tls": {
+    "mode": "pinned_leaf_certificate",
+    "check_hostname": false,
+    "pinned_sha256": "1507bbc6b322216cf7f3139ea2ff45263133137c2a534f74df9f484d09027615"
+  },
+  "config": {
+    "window_seconds": 300,
+    "max_rows": 30,
+    "max_field_chars": 512,
+    "rest_timeout_seconds": 5.0,
+    "indexes": [
+      "external_validation",
+      "windows_powershell",
+      "windows_sysmon"
+    ],
+    "deadline_seconds": 40.0
+  },
+  "llm_provider": "mock",
+  "prompt_version": "week7-v3",
+  "runs": {
+    "without_context": {
+      "enrichment_enabled": false,
+      "rest_called": false,
+      "status": "disabled",
+      "rows_used": 0
+    },
+    "with_context": {
+      "enrichment_enabled": true,
+      "rest_called": true,
+      "status": "ok",
+      "reason": null,
+      "rows_used": 2,
+      "rest_latency_ms": 578,
+      "rows": [
+        {
+          "id": "ctx-1",
+          "event_code": "1",
+          "relation": "process",
+          "fields": [
+            "CommandLine",
+            "Image",
+            "IntegrityLevel",
+            "ParentCommandLine",
+            "ParentImage",
+            "User"
+          ]
+        },
+        {
+          "id": "ctx-2",
+          "event_code": "1",
+          "relation": "child_process",
+          "fields": [
+            "CommandLine",
+            "Image",
+            "IntegrityLevel",
+            "ParentCommandLine",
+            "ParentImage",
+            "User"
+          ]
+        }
+      ],
+      "ctx_mapping": [
+        {
+          "id": "ctx-1",
+          "index": "windows_sysmon",
+          "_time": "1795377154.889",
+          "_cd": "16:322871"
+        },
+        {
+          "id": "ctx-2",
+          "index": "windows_sysmon",
+          "_time": "1795377154.924",
+          "_cd": "16:322955"
+        }
+      ]
+    }
+  },
+  "independent_cross_check": [
+    {
+      "id": "ctx-1",
+      "index": "windows_sysmon",
+      "_time": "1795377154.889",
+      "_cd": "16:322871",
+      "independent_rows": 1,
+      "event_code_match": true,
+      "fields": {
+        "CommandLine": {
+          "match": true,
+          "length": 512
+        },
+        "Image": {
+          "match": true,
+          "length": 57
+        },
+        "IntegrityLevel": {
+          "match": true,
+          "length": 4
+        },
+        "ParentCommandLine": {
+          "match": true,
+          "length": 59
+        },
+        "ParentImage": {
+          "match": true,
+          "length": 57
+        },
+        "User": {
+          "match": true,
+          "length": 17
+        }
+      },
+      "match": true
+    },
+    {
+      "id": "ctx-2",
+      "index": "windows_sysmon",
+      "_time": "1795377154.924",
+      "_cd": "16:322955",
+      "independent_rows": 1,
+      "event_code_match": true,
+      "fields": {
+        "CommandLine": {
+          "match": true,
+          "length": 55
+        },
+        "Image": {
+          "match": true,
+          "length": 31
+        },
+        "IntegrityLevel": {
+          "match": true,
+          "length": 4
+        },
+        "ParentCommandLine": {
+          "match": true,
+          "length": 512
+        },
+        "ParentImage": {
+          "match": true,
+          "length": 57
+        },
+        "User": {
+          "match": true,
+          "length": 17
+        }
+      },
+      "match": true
+    }
+  ],
+  "grounding": {
+    "without_context": {
+      "evidence": [
+        {
+          "field": "EventCode",
+          "source": "payload",
+          "ref": null,
+          "grounded": true
+        }
+      ],
+      "all_evidence_grounded": true,
+      "summary_row_count_matches_enrichment": true
+    },
+    "with_context": {
+      "evidence": [
+        {
+          "field": "EventCode",
+          "source": "payload",
+          "ref": null,
+          "grounded": true
+        },
+        {
+          "field": "Image",
+          "source": "enrichment",
+          "ref": "ctx-1",
+          "grounded": true
+        }
+      ],
+      "all_evidence_grounded": true,
+      "summary_row_count_matches_enrichment": true
+    }
+  },
+  "reproduce": "python -B tools/run_week7_live_demo.py --alert v1:adc76f185b4116c91b0ff7b9c06beb53b0208f91c43b947ab11887fa437d80d6"
+}

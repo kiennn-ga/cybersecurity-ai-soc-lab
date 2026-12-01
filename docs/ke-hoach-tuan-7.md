@@ -74,7 +74,7 @@ enrichment:
 
 Khi tắt enrichment, JSON phản hồi phải giống hệt tuần 6, vì [test_week6_triage.py](../tests/test_week6_triage.py) so sánh nguyên văn.
 
-**Kiểm tra bằng chứng enrichment.** Mở rộng bộ kiểm tra trong [llm_client.py](../ai-service/llm_client.py) (khoảng dòng 119–125). Bằng chứng enrichment chỉ hợp lệ khi:
+**Kiểm tra bằng chứng enrichment.** Mở rộng bộ kiểm tra trong [llm_client.py](../ai-service/llm_client.py) (khoảng dòng 123–128). Bằng chứng enrichment chỉ hợp lệ khi:
 
 1. `status = ok`;
 2. `ref` có trong `rows`;

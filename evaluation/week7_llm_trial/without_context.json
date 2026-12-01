@@ -1,0 +1,35 @@
+{
+  "event_key": "v1:81509deea58b8bb2594326dd2ed85fb3fcd80481cd5e997e33ab1d320030847d",
+  "severity": "low",
+  "verdict": "needs_context",
+  "summary": "PowerShell script block logging event (4104) on FIXTURE-HOST for fixture-user with a sanitized command line; enrichment is disabled, so there is no supporting telemetry to judge intent.",
+  "evidence": [
+    {
+      "field": "host",
+      "value": "FIXTURE-HOST"
+    },
+    {
+      "field": "User",
+      "value": "fixture-user"
+    },
+    {
+      "field": "CommandLine",
+      "value": "Sanitized lab observation"
+    },
+    {
+      "field": "EventCode",
+      "value": "4104"
+    },
+    {
+      "field": "_time",
+      "value": "1800000000"
+    }
+  ],
+  "next_steps": [
+    "Retrieve the full, unsanitized script block content for this 4104 event",
+    "Check parent process and user session context for fixture-user on FIXTURE-HOST",
+    "Enable or rerun enrichment to correlate related Splunk events",
+    "Confirm whether this activity is expected administrative or lab activity"
+  ],
+  "source": "llm"
+}

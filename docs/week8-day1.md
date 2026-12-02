@@ -96,7 +96,10 @@ Dòng cuối cho thấy giới hạn chính: `FS-HAIPHONG-02` chỉ xuất hiệ
 ## 6. Việc tiếp theo
 
 1. Trước khi gửi log lab đầu tiên: tạo `.local/redact-names.json` gồm tên các máy, miền và tài khoản lab. Chạy kiểm tra "không còn giá trị gốc" trên các request thật của tập tuning (ngày 3).
-2. Các việc còn lại của ngày 1:
-   - thêm cột cho `ground_truth.csv`/`splits.csv` và viết quy tắc gán nhãn;
-   - chốt rubric chấm báo cáo;
-   - chốt tiêu chí kết luận (mục 1.5 của kế hoạch).
+2. Phần còn lại của ngày 1 nằm ở [protocol đánh giá tuần 8](week8-eval-protocol.md):
+   - lược đồ `splits.csv` (mỗi run một dòng) và `ground_truth.csv` (mỗi alert một dòng);
+   - quy tắc gán nhãn, bảng severity/MITRE theo kịch bản;
+   - rubric 4 tiêu chí;
+   - tiêu chí kết luận C1–C3 có ngưỡng số.
+
+   `evaluation/check_labels.py` kiểm tra hai file CSV, có 13 test trong `tests/test_week8_labels.py`. Hai file CSV sẽ được tạo ở ngày 3 cùng dữ liệu tuning. Protocol chung không cho tạo bảng rỗng.

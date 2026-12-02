@@ -125,7 +125,8 @@ class EnabledTests(EnrichmentApiTest):
         self.assertNotIn("rest_latency_ms", report["enrichment"])
 
     def test_unsupported_rule_is_reported(self):
-        self.payload["result"]["rule_id"] = "BF-001"
+        # Week 8 gave all four core rules a template; use a rule outside the core set.
+        self.payload["result"]["rule_id"] = "LM-001"
         report = self.post().json()
         self.assertEqual(self.splunk.requests, [])
         self.assertEqual((report["enrichment"]["status"], report["enrichment"]["reason"]),

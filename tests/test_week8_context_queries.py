@@ -245,6 +245,8 @@ class EndToEndWithRedactionTests(unittest.TestCase):
             "LLM_REASONING_EFFORT": "", "ENRICHMENT_ENABLED": "true", "SPLUNK_REST_URL": "https://splunk.test:8089",
             "SPLUNK_TRIAGE_USERNAME": "reader", "SPLUNK_TRIAGE_PASSWORD": "secret", "SPLUNK_CA_FILE": "",
             "ENRICHMENT_INDEXES": "windows_sysmon,windows_powershell,windows_security"}))
+        import redaction
+        self.enterContext(patch.object(redaction, "DEFAULT_NAMES_FILE", ROOT / ".local" / "no-such-names.json"))
         real_client = httpx2.Client
         self.enterContext(patch("splunk_context.httpx2.Client", side_effect=lambda **_: real_client(
             transport=httpx2.MockTransport(lambda request: httpx2.Response(200, json={"results": results})))))

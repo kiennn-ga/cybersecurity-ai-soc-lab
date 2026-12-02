@@ -121,6 +121,8 @@ class RedactionApiTest(unittest.TestCase):
 
     def setUp(self):
         self.enterContext(patch.dict(os.environ, {**ENV, **self.env}))
+        # Never pick up the developer's .local/redact-names.json: CI has none.
+        self.enterContext(patch.object(redaction, "DEFAULT_NAMES_FILE", ROOT / ".local" / "no-such-names.json"))
         reply_body = self.splunk_reply
         self.enterContext(patch("splunk_context.httpx2.Client", side_effect=lambda **_: REAL_CLIENT(
             transport=httpx2.MockTransport(lambda request: httpx2.Response(200, json=reply_body)))))

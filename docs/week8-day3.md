@@ -1,0 +1,140 @@
+# Tuần 8, ngày 3: tập tuning, runner A/B/B- và điều kiện baseline
+
+[Kế hoạch tuần 8](ke-hoach-tuan-8.md), ngày 3. [Protocol đánh giá](week8-eval-protocol.md).
+
+## 1. Dựng alert từ dữ liệu lịch sử
+
+`evaluation/build_alert_set.py` chạy 4 SPL phát hiện (`splunk-config/apps/soc_lab/searches/`) trong khoảng 01/10–03/12/2026.
+
+- Mỗi alert là đúng dòng mà saved search sẽ gửi qua webhook. Riêng `_time` được thay bằng epoch do SPL tính (`soc_time_text`), giống payload thật.
+- Kết quả: **189 alert**, không trùng `event_key`. Theo luật: PS-001 97, CD-001 47, PERSIST-REVIEW 36, BF-001 9.
+- Payload thô có tên máy, tài khoản và CommandLine thật, nên chỉ lưu trong `.local/eval/alerts-tuning.jsonl`. File này có kèm hash của SPL.
+
+## 2. Gán nhãn
+
+### 2.1. Căn cứ
+
+Nhật ký run trong repo chỉ phủ các run BF (`attacks/logs/attacks.log`) và các phiên ngày 04–05/11 và 22/11. Các run tháng 10 không có ghi chép nào. Tác giả quyết định (protocol, mục 7, 2026-12-03) rằng **chỉ với tập tuning**, một run còn được ghi nhận bằng:
+
+- **dấu vết khởi chạy trong Splunk**: Sysmon 1/4104 của `attacks\…\run.ps1`, `benign\run.ps1`, `variants\…`, hoặc `Invoke-AtomicTest T… -TestNumbers …`;
+- **dấu hiệu chỉ script lab mới sinh ra**: `LabT1053Marker`, `LabT1547Marker`, `obfuscated marker`, `simulated_procdump`, các tài khoản `test_*`. Với loại này, cửa sổ run lấy từ chính các sự kiện mang dấu hiệu.
+
+Lưu ý khi đọc mốc thời gian: `strftime` trong Splunk hiển thị theo múi giờ của tài khoản admin (UTC+07), dù có hậu tố `Z`. Mọi mốc trong `label_tuning.py` được tính từ epoch.
+
+### 2.2. Cách gán
+
+`evaluation/label_tuning.py` chứa bảng 28 run: 21 run tấn công và 7 run benign. Mỗi run có cửa sổ thời gian, căn cứ và danh sách dấu hiệu nhận diện (regex trên field của alert). Script áp đúng quy tắc của protocol:
+
+- Một alert nhận nhãn của run khi **cả hai** điều kiện đúng: nằm trong cửa sổ `[start − 1 phút, end + 2 phút]` trên cùng máy, **và** khớp một dấu hiệu của run.
+- Mọi alert khác là `unknown`, và được xếp vào một nhóm nền theo ngày (`t-background-…`). Nhờ vậy, mỗi alert thuộc đúng một run.
+- Alert cách nhau tối đa 2 giây, cùng run, cùng luật và cùng nhãn thì có chung `activity_id`, ví dụ cặp Sysmon 1 + 4104 của một lệnh.
+
+Script không chứa IP lab. BF được nhận diện qua tài khoản thử nghiệm.
+
+### 2.3. Kết quả
+
+`check_labels.py`: `PASS`. Có 39 run: 21 tấn công, 7 benign, 11 nhóm nền.
+
+| Luật | attack | benign | unknown |
+|---|---|---|---|
+| PS-001 | 80 | 0 | 17 |
+| CD-001 | 37 | 0 | 10 |
+| PERSIST-REVIEW | 4 | 3 | 29 |
+| BF-001 | 9 | 0 | 0 |
+| **Tổng** | **130** | **3** | **56** |
+
+- **Không có alert nào nằm trong cửa sổ benign mà mang dấu hiệu tấn công.** Ba alert `unknown` nằm trong cửa sổ của một run nhưng không khớp dấu hiệu nào. Đã rà từng alert:
+  - `msedge_cleanup` (RunOnce) và `CreateExplorerShellUnelevatedTask` là tác vụ nền.
+  - `powershell.exe Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass` trong run credential-dumping không phải dấu hiệu của kịch bản. Có thể đó là thao tác tay, nhưng không có ghi chép.
+- **Tác vụ nền giữ `unknown`:** OneDrive, `msedge_cleanup`, `Delete Cached Update Binary`, `CreateExplorerShellUnelevatedTask`, WaaSMedic, `LabT1053Check_235758`, đoạn 4104 "Caller validation…", và các truy cập lsass của svchost, MsMpEng, csrss, wininit, vmtoolsd, WmiPrvSE, taskmgr. Lập trường này giữ đúng tài liệu tuần 4: "Quyền truy cập không chứng minh đã đọc hoặc dump bộ nhớ, nên không gán ba dòng này thành độc hại hoặc tám dòng còn lại thành an toàn".
+- **Lệch so với `scenario-table-v1`** (ghi trong `notes`):
+  - alert PS-001 sinh ra khi cài hoặc chuẩn bị Atomic Red Team bên trong run credential-dumping được gán `T1059.001;T1105`;
+  - các script block của Invoke-Mimikatz được gán `T1059.001;T1003.001`.
+- **Run không sinh alert** (mẫu số cho chỉ số phát hiện theo run):
+  - tấn công: `rdp-b1` (04/11);
+  - benign: 10/30 `scheduled_tasks`, 11/03 phiên dùng máy bình thường, và hai lần `benign\run.ps1` ngày 04/11.
+- **Giới hạn:**
+  - Tập tuning chỉ có **3 alert benign**, nên không chỉnh được điều kiện loại cảnh báo giả.
+  - Tác giả chỉ đọc lại các alert nằm trong cửa sổ run mà không khớp dấu hiệu, chưa đọc lại từng alert một.
+
+## 3. Runner `evaluation/run_triage_eval.py`
+
+- **Cách chạy.** Ba nhánh đi qua đúng `POST /triage`, chạy trong cùng tiến trình. A dùng `mode=baseline` với profile `week8`. B và B- dùng `mode=llm`, chỉ khác `ENRICHMENT_ENABLED`. Mọi nhánh nhận cùng tập alert, theo thứ tự xáo trộn bằng seed. Mặc định runner chạy 3 lượt tra Splunk khởi động trước khi đo.
+- **Đầu ra:**
+  - `evaluation/results/<tên>/calls.csv`: mỗi alert × nhánh × lượt một dòng, chỉ gồm mã và số (verdict, severity, số bằng chứng, trạng thái enrichment, độ trễ REST/LLM/tổng, HTTP status, `served_model`, token).
+  - `config.json`: commit git, cờ `git_dirty`, hash của 12 file (SPL, baseline, prompt, bộ che, truy vấn ngữ cảnh, schema, hai file nhãn), hash của bộ alert, cài đặt không bí mật.
+  - Báo cáo đầy đủ chỉ lưu ở `.local/eval/results/<tên>/reports.jsonl`.
+- **Chốt chặn rò rỉ trước khi gửi.**
+  - Ngay trước khi request rời máy, runner tìm trong body tên máy, tài khoản, SID và IP của alert, cùng mọi tên trong `.local/redact-names.json`. So khớp theo cùng ranh giới từ với bộ che.
+  - Nếu có, request bị chặn (`LEAK_BLOCKED`) và không gửi đi.
+  - Ở chế độ `--mock`, runner dựng đúng message mà provider sẽ nhận rồi kiểm tra trên đó, nên phép kiểm này chạy hoàn toàn offline trên dữ liệu thật.
+  - Với provider thật, runner không chạy nếu thiếu file tên.
+- **Không ghi đè.** Thư mục kết quả đã có dữ liệu thì runner dừng.
+
+### 3.1. Lượt chạy thử `tuning-mock-2`
+
+Lệnh: `python -B evaluation/run_triage_eval.py --split tuning --name tuning-mock-2 --mock`. LLM là mock, Splunk là thật. Lượt `tuning-mock-1` chạy theo trường bắt buộc cũ của CD-001 (mục 5), chưa từng được commit, và đã bị xóa.
+
+- **Kiểm tra rò rỉ trên dữ liệu thật.**
+  - Lượt đầu chặn 30 request. Nguyên nhân nằm ở chốt chặn chứ không ở bộ che: `NT AUTHORITY\SYSTEM` cho ra từ cấm `SYSTEM`, và từ này khớp cả `IntegrityLevel=System`, trong khi bộ che cố ý giữ nguyên các tài khoản dựng sẵn.
+  - Sau khi chốt chặn dùng cùng quy tắc tài khoản dựng sẵn với bộ che (`redaction.split_account`): **567 lượt, 0 lỗi, 0 lượt bị chặn**.
+  - Như vậy message của cả 189 alert thật không còn tên máy, miền, tài khoản lab, SID hay IP lab nào. Danh sách đối chiếu là alert cộng với file tên.
+- **Kết quả các nhánh:**
+  - B có ngữ cảnh ở 179/189 alert. 10 alert còn lại là PS-001/4104 trả `empty`.
+  - REST trung vị 320 ms, p95 517 ms, tối đa 742 ms.
+  - Mock luôn trả `needs_context`, nên lượt này chỉ kiểm tra đường chạy, chưa nói gì về chất lượng.
+
+## 4. Điều kiện baseline (`BASELINE_PROFILE=week8`)
+
+Đo các điều kiện ứng viên trên nhãn tuning (`unknown` không phải benign, nên "0 trên unknown" không chứng minh độ chính xác):
+
+| Luật | Điều kiện | attack | unknown | Quyết định |
+|---|---|---|---|---|
+| PS-001 | `-EncodedCommand`/`-enc` + base64, hoặc `FromBase64String` | 16/80 | 0/17 | Giữ |
+| PS-001 | `IEX`/`Invoke-Expression` **và** `DownloadString`/`IWR`/`WebClient` | 32/80 | 0/17 | Giữ |
+| PS-001 | Một trong hai | 48/80 | 0/17 | **Điều kiện cuối** |
+| CD-001 | Sysmon 1 có lệnh dump | 29/37 | 0/10 | Giữ, nhưng xem mục 5 |
+| CD-001 | Sysmon 10 có `GrantedAccess` chứa 0x10 (VM_READ) | 8/37 | 10/10 | **Bỏ**: đây chính là điều kiện phát hiện, nên không tách được |
+| CD-001 | Sysmon 10 có quyền đầy đủ 0x1fffff/0x1f3fff | 4/37 | 3/10 | Bỏ |
+| BF-001 | `failed_events ≥ 10` | 7/9 | không có ca âm | Giữ. **Chưa tinh chỉnh được**, chọn gấp đôi ngưỡng phát hiện 5 |
+| PERSIST-REVIEW | (v4 không gợi ý điều kiện nào) | – | – | Luôn `needs_context` |
+
+- Khi điều kiện khớp, baseline trả `true_positive` với severity cố định như tuần 6. Baseline không bao giờ trả `false_positive`.
+- Thiếu trường bắt buộc thì vẫn trả `needs_context`, đúng như ràng buộc đang áp cho LLM (T10).
+- Profile mặc định vẫn là `week6`, nên demo và test tuần 6 không đổi. Runner đặt `week8` cho nhánh A và ghi profile vào `config.json`.
+- Trên tuning (lượt `tuning-mock-2`, sau khi sửa ở mục 5), A kết luận được **84/189** alert, cả 84 đều là `attack`: 48 PS-001, 29 CD-001 và 7 BF-001. Trước khi sửa mục 5, con số là 55.
+
+## 5. Trường bắt buộc của CD-001 theo EventCode (đã quyết định)
+
+**Vấn đề.** `REQUIRED_CONTEXT["CD-001"] = (EventCode, TargetImage, GrantedAccess)` từ tuần 6 chỉ phù hợp với alert Sysmon 10. Alert Sysmon 1 (lệnh dump) không bao giờ có `TargetImage`/`GrantedAccess`, vì đó là field của Sysmon 10. Kết quả là **29/47 alert CD-001** luôn bị coi là thiếu ngữ cảnh, và **mọi nhánh, kể cả LLM**, buộc phải trả `needs_context`.
+
+**Lấy hai trường đó qua REST thì sao?** Đo trên 29 alert, trong ±5 phút:
+
+- REST chỉ tìm được Sysmon 10 tới lsass ở **8 alert**: 5 từ chính tiến trình của alert, 3 từ tiến trình con, ví dụ `cmd.exe` gọi `procdump.exe`.
+- 21 alert không có lần truy cập lsass nào. Nguyên nhân chưa kiểm được; có thể Defender đã chặn trước.
+- Ngoài ra, nếu cho ngữ cảnh bù trường bắt buộc thì chỉ nhánh B được lợi, trong khi A và B- vẫn bị chặn bởi luật. Điều đó trái với T10 và làm lệch phép so sánh B so với B-.
+
+**Quyết định của tác giả, 2026-12-03, trước mọi lượt chạy LLM:**
+
+- Thêm `schemas.REQUIRED_CONTEXT_BY_EVENT`, trong đó `("CD-001", "1") → (EventCode, CommandLine)`.
+- `missing_context()` và baseline cùng dùng hàm `required_context(rule_id, EventCode)`, nên luật áp như nhau cho A, B và B-. Sysmon 10 giữ nguyên trường bắt buộc cũ.
+- Với 8 alert có truy cập lsass, ngữ cảnh vẫn có vai trò: nó là bằng chứng (`process_access`, `child_process`) cho thấy lệnh dump đã thật sự chạm tới lsass. Đây đúng là phần đóng góp mà ablation đo.
+- Test: `RequiredContextByEventTests`. Nhánh LLM được kết luận trên alert Sysmon 1 có lệnh dump. Cùng câu trả lời đó trên alert Sysmon 10 thiếu trường truy cập vẫn bị từ chối (502).
+
+## 6. Kiểm thử
+
+- `tests/test_week8_eval_runner.py` có 16 test:
+  - baseline `week8`: các điều kiện, ràng buộc thiếu ngữ cảnh, profile mặc định không đổi;
+  - runner: ba nhánh trên cùng alert; `calls.csv` không có văn bản tự do; `config.json` có đủ hash; không ghi đè; chốt chặn chặn được message chưa che ở cả chế độ mock lẫn provider thật (provider không được gọi); ghi được `served_model` và token; từ chối chạy khi thiếu file tên; tài khoản dựng sẵn và tên nhóm `Administrators` không bị coi là rò rỉ.
+- **Lỗi cách ly đã sửa.** Test ngày 1–2 đọc file tên mặc định `.local/redact-names.json`. Khi file này được tạo trên máy, thứ tự token đổi và 3 test thất bại. Trên CI không có file này. Giờ test luôn trỏ file tên mặc định tới một đường dẫn không tồn tại.
+- **Lỗi import đã sửa.** Runner từng import `fastapi.testclient` bên trong `main()`. Trong test, lần import đầu rơi vào lúc `httpx2.Client` đang bị thay bằng mock. Giờ import nằm ở đầu module.
+- **Hồi quy:**
+  - 194 test tuần 6–8 đều đạt;
+  - demo tuần 6 và tuần 7 `PASS`;
+  - `check_labels.py` `PASS`.
+
+## 7. Việc còn lại
+
+1. Lượt chạy thử DeepSeek trên tuning (B và B-), cần tác giả đồng ý. Đây là lần đầu log lab đã che được gửi ra ngoài.
+2. Tác giả rà lại `.local/redact-names.json` và bổ sung tên chưa có.
+3. Ngày 4: buổi VM holdout. Ghi `run_id` vào `splits.csv` **trước** khi chạy từng kịch bản.

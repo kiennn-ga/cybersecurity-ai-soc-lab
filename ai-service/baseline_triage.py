@@ -1,6 +1,9 @@
 """Deterministic offline triage for the four Week 5 rules."""
 
-from schemas import Evidence, REQUIRED_CONTEXT, Severity, TriageInput, TriageOutput, is_missing
+import os
+import re
+
+from schemas import Evidence, Severity, TriageInput, TriageOutput, is_missing, required_context
 
 
 # Severity is a review priority for this demo, not a claim of malicious intent.
@@ -12,6 +15,42 @@ RULE_GUIDANCE: dict[str, tuple[Severity, str]] = {
 }
 
 OPTIONAL_EVIDENCE = ("host", "User", "Image", "ParentImage")
+
+# Week 8 (BASELINE_PROFILE=week8): a few field conditions per bản định hướng v4, part 3,
+# so branch A can conclude at all. Chosen on the tuning set only (docs/week8-day3.md):
+# PS-001 encoded or download-and-execute commands fired on 48/80 attack and 0/17 unknown
+# alerts; CD-001 dump commands on 29/37 attack and 0/10 unknown. GrantedAccess with
+# VM_READ was dropped: it fired on 10/10 unknown alerts (it is the detection condition
+# itself). BF-001 has no benign alert in the tuning set, so its threshold is not tuned:
+# twice the detection threshold of 5.
+ENCODED_RE = re.compile(r"(?i)(-e(nc(odedcommand)?)?\s+[A-Za-z0-9+/=]{16,}|FromBase64String)")
+EXECUTE_RE = re.compile(r"(?i)\b(iex|invoke-expression)\b")
+DOWNLOAD_RE = re.compile(r"(?i)(downloadstring|invoke-webrequest|\biwr\b|net\.webclient)")
+BF_THRESHOLD = 10
+
+
+def week8_condition(alert: TriageInput) -> str | None:
+    """Reason for a true_positive verdict, or None to stay with needs_context."""
+    command = alert.context.get("CommandLine")
+    command = command if isinstance(command, str) else ""
+    if alert.rule_id == "PS-001":
+        if ENCODED_RE.search(command):
+            return "encoded PowerShell command"
+        if EXECUTE_RE.search(command) and DOWNLOAD_RE.search(command):
+            return "PowerShell download and execute"
+    elif alert.rule_id == "CD-001" and str(alert.context.get("EventCode")) == "1":
+        return "LSASS dump command"
+    elif alert.rule_id == "BF-001":
+        try:
+            if int(str(alert.context.get("failed_events"))) >= BF_THRESHOLD:
+                return f"at least {BF_THRESHOLD} failed logons in one bucket"
+        except ValueError:
+            return None
+    return None
+
+
+def baseline_profile() -> str:
+    return os.getenv("BASELINE_PROFILE", "week6").strip().lower() or "week6"
 
 
 def _event_note(event_code: object) -> str:
@@ -28,6 +67,7 @@ def baseline_triage(alert: TriageInput) -> TriageOutput:
     """Return a triage report without external lookups."""
     rule = RULE_GUIDANCE.get(alert.rule_id)
     severity: Severity = "low"
+    verdict = "needs_context"
     evidence: list[Evidence] = []
 
     # Both checks protect against the rule tables drifting apart.
@@ -37,7 +77,8 @@ def baseline_triage(alert: TriageInput) -> TriageOutput:
     else:
         severity, guidance = rule
         missing = alert.missing_context()
-        for field in dict.fromkeys((*REQUIRED_CONTEXT[alert.rule_id], *OPTIONAL_EVIDENCE)):
+        required = required_context(alert.rule_id, alert.context.get("EventCode"))
+        for field in dict.fromkeys((*required, *OPTIONAL_EVIDENCE)):
             value = alert.context.get(field)
             if not is_missing(value):
                 evidence.append(Evidence(field=field, value=value))
@@ -50,11 +91,16 @@ def baseline_triage(alert: TriageInput) -> TriageOutput:
                 "Review the evidence and confirm whether the activity was expected."
             )
             next_steps = [guidance]
+            reason = week8_condition(alert) if baseline_profile() == "week8" else None
+            if reason is not None:
+                verdict = "true_positive"
+                summary = f"{alert.rule_id} matched a baseline condition: {reason}."
+                next_steps = ["Contain the host if the activity was not authorized.", guidance]
 
     return TriageOutput(
         event_key=alert.event_key,
         severity=severity,
-        verdict="needs_context",
+        verdict=verdict,
         summary=summary,
         evidence=evidence,
         next_steps=next_steps,

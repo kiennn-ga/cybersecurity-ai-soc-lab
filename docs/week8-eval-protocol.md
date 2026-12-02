@@ -164,3 +164,4 @@ AI (nhánh B, hoặc B- nếu chỉ B- đạt) được kết luận **có giá 
 |---|---|---|---|
 | 2026-12-02 | Bản đầu | – | Trước, chưa có nhãn |
 | 2026-12-03 | Tác giả xác nhận ngưỡng C1–C3 và quy tắc kết luận chung ở mục 5, không sửa gì | Đăng ký trước theo kế hoạch, mục 1.5 | Trước, chưa có nhãn |
+| 2026-12-03 | **Chỉ áp dụng cho tập tuning:** ngoài nguồn 1–2 ở mục 2, một run còn được ghi nhận bằng (a) dấu vết khởi chạy trong Splunk (Sysmon 1/4104 của script lab hoặc `Invoke-AtomicTest`), hoặc (b) dấu hiệu chỉ script lab mới sinh ra (`LabT1053Marker`, `obfuscated marker`, `simulated_procdump`, tài khoản `test_*`). Với (b), cửa sổ run lấy từ chính các sự kiện mang dấu hiệu. Holdout vẫn chỉ dùng `run_id` ghi trước khi chạy | Các run tháng 10 không có nhật ký trong repo. Nếu không nới, tập tuning gần như toàn `unknown` và không dùng được để chỉnh baseline | Trước, chưa chạy nhánh nào. Quyết định của tác giả |

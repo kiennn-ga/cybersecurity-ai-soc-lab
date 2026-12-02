@@ -257,6 +257,16 @@ class RunnerRealProviderTests(RunnerTest):
         self.assertEqual(self.sent, [])
         self.assertEqual({r["error_code"] for r in self.calls("leak")}, {"LEAK_BLOCKED"})
 
+    def test_connect_timeout_is_recorded_with_its_type(self):
+        def refuse(url, **kwargs):
+            raise httpx2.ConnectTimeout("no route")
+        with patch("llm_client.httpx2.post", side_effect=refuse):
+            self.assertEqual(self.run_main("--name", "timeout", "--branches", "B-"), 0)
+        rows = self.calls("timeout")
+        self.assertEqual({(r["http_status"], r["error_code"], r["provider_error"], r["enrichment_status"])
+                          for r in rows}, {("504", "LLM_TIMEOUT", "ConnectTimeout", "")})
+        self.assertTrue(all(r["provider_ms"] != "" for r in rows))
+
     def test_real_provider_needs_the_names_file(self):
         (self.tmp / ".local" / "redact-names.json").unlink()
         with self.assertRaises(SystemExit):

@@ -68,7 +68,8 @@ CALL_COLUMNS = (
     "run_name", "sample_id", "rule_id", "label", "case_type", "branch", "attempt", "started_utc",
     "http_status", "error_code", "verdict", "severity", "evidence", "evidence_ctx", "enrichment_status",
     "enrichment_reason", "rows_used", "rest_ms", "llm_ms", "total_ms", "provider_calls", "provider_http",
-    "served_model", "prompt_tokens", "completion_tokens", "cached_tokens",
+    "provider_ms", "provider_error", "finish_reason", "served_model", "prompt_tokens", "completion_tokens",
+    "cached_tokens",
 )
 MIN_LEAK_LEN = 3
 
@@ -161,16 +162,26 @@ class ProviderRecorder:
             # A transport error makes the service answer LLM_UNAVAILABLE; nothing was sent.
             raise httpx2.ConnectError("LEAK_BLOCKED")
         started = time.monotonic()
-        response = self.real_post(url, **kwargs)
+        try:
+            response = self.real_post(url, **kwargs)
+        except Exception as error:
+            # Timeouts and transport errors: keep how long we waited and what failed.
+            self.calls.append({"http": "", "ms": int((time.monotonic() - started) * 1000), "leak": False,
+                               "error": type(error).__name__})
+            raise
         record = {"http": response.status_code, "ms": int((time.monotonic() - started) * 1000), "leak": False}
         try:
             envelope = response.json()
             usage = envelope.get("usage") or {}
+            choice = (envelope.get("choices") or [{}])[0]
             record.update(model=envelope.get("model", ""), prompt=usage.get("prompt_tokens", ""),
                           completion=usage.get("completion_tokens", ""),
                           cached=usage.get("prompt_cache_hit_tokens",
-                                           (usage.get("prompt_tokens_details") or {}).get("cached_tokens", "")))
-        except (ValueError, AttributeError):
+                                           (usage.get("prompt_tokens_details") or {}).get("cached_tokens", "")),
+                          finish=choice.get("finish_reason", ""),
+                          # The model only saw redacted data; kept in the local reports file for diagnosis.
+                          content=(choice.get("message") or {}).get("content", ""))
+        except (ValueError, AttributeError, TypeError, IndexError):
             pass
         self.calls.append(record)
         return response
@@ -200,16 +211,21 @@ def run_one(client, recorder, item, branch, attempt, run_name, env_base, names) 
         "error_code": "LEAK_BLOCKED" if leak else (body.get("error") or {}).get("code", ""),
         "verdict": report.get("verdict", ""), "severity": report.get("severity", ""),
         "evidence": len(evidence), "evidence_ctx": sum(1 for e in evidence if e.get("source") == "enrichment"),
-        "enrichment_status": enrichment_info.get("status", "disabled" if mode == "llm" else ""),
+        # An error response carries no enrichment block; leave it empty rather than "disabled".
+        "enrichment_status": enrichment_info.get(
+            "status", "disabled" if mode == "llm" and response.status_code == 200 else ""),
         "enrichment_reason": enrichment_info.get("reason", ""), "rows_used": enrichment_info.get("rows_used", ""),
         "rest_ms": enrichment_info.get("rest_latency_ms", ""), "llm_ms": enrichment_info.get("llm_latency_ms", ""),
         "total_ms": total_ms, "provider_calls": sum(1 for c in recorder.calls if not c.get("leak")),
-        "provider_http": last.get("http", ""), "served_model": last.get("model", ""),
+        "provider_http": last.get("http", ""), "provider_ms": last.get("ms", ""),
+        "provider_error": last.get("error", ""), "finish_reason": last.get("finish", ""),
+        "served_model": last.get("model", ""),
         "prompt_tokens": last.get("prompt", ""), "completion_tokens": last.get("completion", ""),
         "cached_tokens": last.get("cached", ""),
     }
     return row, {"sample_id": row["sample_id"], "branch": branch, "attempt": attempt,
-                 "http_status": response.status_code, "body": body}
+                 "http_status": response.status_code, "body": body,
+                 "provider": [{k: v for k, v in c.items() if k != "leak"} for c in recorder.calls]}
 
 
 def warm_up(client, items, env_base, count: int) -> int:

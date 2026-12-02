@@ -128,6 +128,69 @@ class RequiredContextByEventTests(unittest.TestCase):
             self.assertEqual(client.post("/triage", params={"mode": "llm"}, json=payload).status_code, 502)
 
 
+class ConnectRetryTests(unittest.TestCase):
+    """llm_client retries once when the connection cannot be opened (request never sent)."""
+
+    PAYLOAD = {"result": {"rule_id": "PS-001", "event_key": "v1:" + "d" * 64, "_time": "1800000000",
+                          "host": "WKS-1", "EventCode": "1", "CommandLine": "powershell.exe -c Get-Date"}}
+
+    def setUp(self):
+        from fastapi.testclient import TestClient
+        from main import app
+        self.enterContext(patch.dict(os.environ, {
+            "LLM_PROVIDER": "deepseek", "LLM_MODEL": "deepseek-flash", "DEEPSEEK_API_KEY": "sk-unit-test",
+            "LLM_API_KEY": "", "ENRICHMENT_ENABLED": "false", "LLM_REDACT_NAMES_FILE": "", "LLM_REDACT_MAP_FILE": "",
+            "LLM_TEMPERATURE": "", "LLM_REASONING_EFFORT": "", "TRIAGE_DEADLINE_SECONDS": "40"}))
+        self.enterContext(patch.object(redaction, "DEFAULT_NAMES_FILE", ROOT / ".local" / "no-such-names.json"))
+        self.client = self.enterContext(TestClient(app))
+
+    def ok(self, url, **kwargs):
+        content = {"severity": "low", "verdict": "needs_context", "summary": "s",
+                   "evidence": [{"field": "EventCode", "value": "1"}], "next_steps": ["n"]}
+        return httpx2.Response(200, json={"choices": [{"finish_reason": "stop", "message": {
+            "content": json.dumps(content)}}]}, request=httpx2.Request("POST", url))
+
+    def post_with(self, effects):
+        queue = list(effects)
+
+        def transport_call(url, **kwargs):
+            effect = queue.pop(0)
+            if isinstance(effect, BaseException):
+                raise effect
+            return effect(url, **kwargs)
+
+        with patch("llm_client.httpx2.post", side_effect=transport_call) as transport:
+            response = self.client.post("/triage", params={"mode": "llm"}, json=self.PAYLOAD)
+        return response, transport
+
+    def test_connect_timeout_then_success(self):
+        response, transport = self.post_with([httpx2.ConnectTimeout("syn"), self.ok])
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(transport.call_count, 2)
+        first, second = (c.kwargs["timeout"] for c in transport.call_args_list)
+        self.assertLessEqual(second, first)  # the retry only gets what is left of the budget
+
+    def test_only_one_retry(self):
+        response, transport = self.post_with([httpx2.ConnectError("refused")] * 3)
+        self.assertEqual((response.status_code, response.json()["error"]["code"]), (503, "LLM_UNAVAILABLE"))
+        self.assertEqual(transport.call_count, 2)
+        response, transport = self.post_with([httpx2.ConnectTimeout("syn")] * 3)
+        self.assertEqual((response.status_code, response.json()["error"]["code"]), (504, "LLM_TIMEOUT"))
+        self.assertEqual(transport.call_count, 2)
+
+    def test_read_timeouts_and_http_errors_are_not_retried(self):
+        response, transport = self.post_with([httpx2.ReadTimeout("slow"), self.ok])
+        self.assertEqual((response.status_code, transport.call_count), (504, 1))
+        busy = lambda url, **kw: httpx2.Response(503, request=httpx2.Request("POST", url))
+        response, transport = self.post_with([busy, self.ok])
+        self.assertEqual((response.status_code, transport.call_count), (503, 1))
+
+    def test_no_retry_when_too_little_time_is_left(self):
+        with patch.dict(os.environ, {"TRIAGE_DEADLINE_SECONDS": "6"}):  # budget ~3 s < MIN_RETRY_SECONDS
+            response, transport = self.post_with([httpx2.ConnectTimeout("syn"), self.ok])
+        self.assertEqual((response.status_code, transport.call_count), (504, 1))
+
+
 HOST, USER = "WKS-HANOI-07", "tran.binh"
 PAYLOADS = [
     {"_time": "1800000000", "host": HOST, "User": f"ACME\\{USER}", "EventCode": "1", "rule_id": "PS-001",
@@ -263,8 +326,9 @@ class RunnerRealProviderTests(RunnerTest):
         with patch("llm_client.httpx2.post", side_effect=refuse):
             self.assertEqual(self.run_main("--name", "timeout", "--branches", "B-"), 0)
         rows = self.calls("timeout")
-        self.assertEqual({(r["http_status"], r["error_code"], r["provider_error"], r["enrichment_status"])
-                          for r in rows}, {("504", "LLM_TIMEOUT", "ConnectTimeout", "")})
+        self.assertEqual({(r["http_status"], r["error_code"], r["provider_error"], r["first_error"],
+                           r["provider_calls"], r["enrichment_status"]) for r in rows},
+                         {("504", "LLM_TIMEOUT", "ConnectTimeout", "ConnectTimeout", "2", "")})
         self.assertTrue(all(r["provider_ms"] != "" for r in rows))
 
     def test_real_provider_needs_the_names_file(self):

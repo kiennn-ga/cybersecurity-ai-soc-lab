@@ -1,0 +1,13 @@
+run_name,sample_id,rule_id,label,case_type,branch,attempt,started_utc,http_status,error_code,verdict,severity,evidence,evidence_ctx,enrichment_status,enrichment_reason,rows_used,rest_ms,llm_ms,total_ms,provider_calls,provider_http,served_model,prompt_tokens,completion_tokens,cached_tokens
+tuning-ds-smoke,t-0128,CD-001,unknown,none,B-,1,2026-12-02T20:52:17Z,504,LLM_TIMEOUT,,,0,0,disabled,,,,,21275,0,,,,,
+tuning-ds-smoke,t-0128,CD-001,unknown,none,B,1,2026-12-02T20:52:38Z,504,LLM_TIMEOUT,,,0,0,disabled,,,,,21420,0,,,,,
+tuning-ds-smoke,t-0123,PERSIST-REVIEW,benign,benign,B-,1,2026-12-02T20:53:00Z,200,,needs_context,low,6,0,disabled,,,,,1574,1,200,deepseek-flash,566,244,256
+tuning-ds-smoke,t-0123,PERSIST-REVIEW,benign,benign,B,1,2026-12-02T20:53:01Z,200,,needs_context,low,10,5,ok,,1,428,2271,2708,1,200,deepseek-flash,660,388,512
+tuning-ds-smoke,t-0014,PS-001,attack,base,B-,1,2026-12-02T20:53:04Z,504,LLM_TIMEOUT,,,0,0,disabled,,,,,21064,0,,,,,
+tuning-ds-smoke,t-0014,PS-001,attack,base,B,1,2026-12-02T20:53:25Z,502,LLM_SCHEMA_MISMATCH,,,0,0,disabled,,,,,3976,1,200,deepseek-flash,1742,715,256
+tuning-ds-smoke,t-0115,BF-001,attack,base,B-,1,2026-12-02T20:53:29Z,200,,needs_context,medium,6,0,disabled,,,,,2662,1,200,deepseek-flash,557,271,256
+tuning-ds-smoke,t-0115,BF-001,attack,base,B,1,2026-12-02T20:53:32Z,200,,needs_context,medium,8,2,ok,,1,258,1977,2251,1,200,deepseek-flash,618,322,384
+tuning-ds-smoke,t-0045,CD-001,attack,base,B-,1,2026-12-02T20:53:34Z,200,,needs_context,high,8,0,disabled,,,,,2771,1,200,deepseek-flash,637,399,256
+tuning-ds-smoke,t-0045,CD-001,attack,base,B,1,2026-12-02T20:53:37Z,200,,needs_context,high,9,4,ok,,1,256,2594,2865,1,200,deepseek-flash,815,494,512
+tuning-ds-smoke,t-0015,PS-001,attack,base,B-,1,2026-12-02T20:53:40Z,200,,needs_context,medium,5,0,disabled,,,,,2977,1,200,deepseek-flash,746,473,256
+tuning-ds-smoke,t-0015,PS-001,attack,base,B,1,2026-12-02T20:53:43Z,200,,true_positive,medium,9,5,ok,,3,434,3717,4166,1,200,deepseek-flash,1666,777,640

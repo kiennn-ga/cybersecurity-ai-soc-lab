@@ -84,6 +84,77 @@ Lệnh: `python -B evaluation/run_triage_eval.py --split tuning --name tuning-mo
   - REST trung vị 320 ms, p95 517 ms, tối đa 742 ms.
   - Mock luôn trả `needs_context`, nên lượt này chỉ kiểm tra đường chạy, chưa nói gì về chất lượng.
 
+### 3.2. Lượt DeepSeek đầu tiên trên tuning `tuning-ds-1`
+
+**Điều kiện chạy:**
+
+- `deepseek-flash`, không thinking, temperature 0, `max_tokens` 2000, prompt `week7-v3`. Nhánh B- và B, 189 alert.
+- Commit `738b984`, cây sạch (`git_dirty: false`).
+- 20:56–21:25 UTC ngày 02/12. Giờ thấp điểm của DeepSeek tính theo giờ Bắc Kinh; khung này nằm ngoài giờ cao điểm.
+- Splunk đã được làm ấm trước bằng 3 lượt tra.
+- `served_model` của cả 350 lượt có trả lời đều là `deepseek-flash`.
+- Trước lượt này có hai lượt thử nhỏ 6 alert (`tuning-ds-smoke`, `tuning-ds-smoke-2`). Chúng giúp phát hiện runner chưa ghi lỗi kết nối và chưa lưu câu trả lời gốc của model, và đã được sửa.
+
+**Rò rỉ:** chốt chặn không phải chặn lượt nào trong 378 lượt.
+
+| | B- | B | A (mock-2, tham chiếu) |
+|---|---|---|---|
+| attack → `true_positive` | 42 | 71 | 84 |
+| attack → `needs_context` | 76 | 37 | 46 |
+| attack → `false_positive` (bỏ sót) | **0** | **0** | 0 |
+| attack → lỗi | 12 | 22 | 0 |
+| benign → `false_positive` | 0/3 | 0/3 | 0/3 |
+| unknown → `false_positive` | 0 | **19** | 0 |
+| Kết luận đúng / có kết luận (attack+benign) | 42/42 | 71/71 | 84/84 |
+| Đúng trên ca biến thể | 0/35 | 10/35 | 26/35 |
+| Lỗi `LLM_TIMEOUT` (`ConnectTimeout`) | 15 | 13 | – |
+| Lỗi `LLM_SCHEMA_MISMATCH` | 4 | 20 | – |
+| Thời gian provider (lượt 200), trung vị / p95 | 2,3 / 10,4 giây | 2,8 / 4,5 giây | – |
+| Thời gian request, trung vị / p95 | 2,5 / 21,1 giây | 3,2 / 21,3 giây | – |
+| Token prompt (cache) / completion | 147.801 (45.696) / 90.654 | 255.022 (129.792) / 101.940 | – |
+
+Đây là kết quả trên **tuning**, không phải kết quả đánh giá. Những điểm đáng chú ý:
+
+- **Không nhánh nào kết luận sai** trên các alert đã có nhãn: không bỏ sót tấn công, không báo nhầm.
+- **Ngữ cảnh giúp LLM kết luận nhiều hơn:** 71 so với 42 alert attack. Nhưng **A vẫn kết luận được nhiều nhất** (84), một phần vì A không bao giờ gặp lỗi.
+- **B kết luận `false_positive` cho 19 alert `unknown`.** Đó là các tác vụ nền của hệ điều hành. Vì nhãn là `unknown` nên không chấm được đúng hay sai. Tập tuning chỉ có 3 alert benign, nên khả năng "loại cảnh báo giả" (C3) chưa đo được.
+- **Lỗi chiếm phần đáng kể:** 52/378 lượt (14%).
+
+**Lỗi kết nối: 28/378 lượt (7,4%).**
+
+- Tất cả đều là `ConnectTimeout` ở bước mở TCP tới `api.deepseek.com`, lúc request chưa được gửi.
+- Mỗi lần chờ 21,0–21,1 giây, đúng thời gian chờ kết nối mặc định của Windows. DNS chỉ trả về một địa chỉ IPv4 (CloudFront).
+- Lỗi rải đều qua mọi khoảng 10 phút (5/45, 8/141, 10/129, 5/63), không phải sự cố tạm thời.
+- Các lượt này làm p95 thời gian request lên khoảng 21 giây.
+
+**Câu trả lời bị từ chối: 24/378 lượt.** Phân loại theo bước kiểm tra đầu tiên không đạt:
+
+| Nguyên nhân | B- | B |
+|---|---|---|
+| Thiếu `next_steps` (trường bắt buộc) | 1 | 17 |
+| Chép bằng chứng gần đúng nhưng lệch (payload hoặc `ctx-n`) | 1 | 3 |
+| Dẫn bằng chứng payload bằng field không có trong `context` | 2 | 0 |
+
+- Cả 18 câu trả lời thiếu `next_steps` đều kết thúc bình thường (`finish_reason=stop`), chỉ 224–513 token completion. Như vậy **không phải bị cắt cụt**: model chỉ dừng sau `evidence`.
+- Số bằng chứng trong các câu trả lời này (6–12) không nhiều hơn các câu trả lời được chấp nhận của B (trung vị 11).
+- Bộ kiểm tra và prompt được giữ nguyên. Đây là hành vi mà chỉ số "tỷ lệ báo cáo bị từ chối" cần đo.
+
+### 3.3. Quyết định sau lượt `tuning-ds-1` (tác giả, 2026-12-03)
+
+**Lỗi kết nối: thử lại một lần.**
+
+- `llm_client` thử lại **một lần** khi gặp `ConnectError`/`ConnectTimeout`, và chỉ khi ngân sách thời gian của lượt gọi còn ít nhất 5 giây. Lần thử lại chỉ được dùng phần thời gian còn lại, không có thêm.
+- Request chưa từng được gửi trong các trường hợp này, nên thử lại không thể làm provider nhận trùng.
+- Không thử lại khi timeout lúc đang đọc phản hồi, hoặc khi provider trả lỗi HTTP.
+- Áp dụng như nhau cho B và B-.
+- Runner ghi thêm `first_error` (lỗi của lần thử đầu) và `provider_calls`, nên tỷ lệ lỗi kết nối gốc vẫn được báo cáo.
+- Test: `ConnectRetryTests`. Kiểm tra đột biến: bỏ thử lại thì 2/4 test thất bại; cho thử lại bất kể thời gian còn lại thì 2/4 thất bại.
+
+**Thiếu `next_steps`: giữ nguyên.**
+
+- Prompt `week7-v3` và bộ kiểm tra chặt được giữ nguyên.
+- Câu trả lời thiếu `next_steps` vẫn tính là bị từ chối, và được báo cáo trong chỉ số "tỷ lệ báo cáo bị từ chối", tách theo nguyên nhân.
+
 ## 4. Điều kiện baseline (`BASELINE_PROFILE=week8`)
 
 Đo các điều kiện ứng viên trên nhãn tuning (`unknown` không phải benign, nên "0 trên unknown" không chứng minh độ chính xác):
@@ -135,6 +206,6 @@ Lệnh: `python -B evaluation/run_triage_eval.py --split tuning --name tuning-mo
 
 ## 7. Việc còn lại
 
-1. Lượt chạy thử DeepSeek trên tuning (B và B-), cần tác giả đồng ý. Đây là lần đầu log lab đã che được gửi ra ngoài.
+1. Tùy chọn: chạy lại tuning bằng DeepSeek với cơ chế thử lại (mục 3.3), để kiểm tra trên mạng thật trước khi chốt cấu hình.
 2. Tác giả rà lại `.local/redact-names.json` và bổ sung tên chưa có.
 3. Ngày 4: buổi VM holdout. Ghi `run_id` vào `splits.csv` **trước** khi chạy từng kịch bản.

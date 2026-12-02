@@ -3,6 +3,7 @@
 import json
 import math
 import os
+import time
 
 import httpx2
 from pydantic import ValidationError
@@ -48,6 +49,12 @@ PROVIDER_URLS = {"openai": OPENAI_URL, "gemini": GEMINI_URL, "deepseek": DEEPSEE
 # Per-provider keys let several providers stay configured at once; LLM_API_KEY is the
 # fallback. OpenAI keeps using LLM_API_KEY only, exactly as in week 6.
 PROVIDER_KEY_VARS = {"gemini": "GEMINI_API_KEY", "deepseek": "DEEPSEEK_API_KEY"}
+# Week 8: one retry when the TCP connection to the provider cannot be opened. The request
+# was never sent, so a retry cannot duplicate it. On the tuning run 28/378 DeepSeek calls
+# hit a ConnectTimeout after ~21 s (Windows connect timeout), spread over the whole run
+# (docs/week8-day3.md, section 3.2). Read timeouts and HTTP errors are not retried.
+CONNECT_RETRIES = 1
+MIN_RETRY_SECONDS = 5.0
 EFFORTS = {
     "gemini": ("none", "minimal", "low", "medium", "high"),
     "deepseek": ("none", "low", "high", "max"),
@@ -215,18 +222,29 @@ def provider_triage(
     except ValueError:
         raise LLMError("LLM_UNAVAILABLE") from None
 
-    try:
-        response = httpx2.post(
-            PROVIDER_URLS[provider],
-            headers={"Authorization": f"Bearer {key}"},
-            json=body,
-            timeout=timeout,
-        )
-        response.raise_for_status()
-    except httpx2.TimeoutException:
-        raise LLMError("LLM_TIMEOUT") from None
-    except httpx2.HTTPError:
-        raise LLMError("LLM_UNAVAILABLE") from None
+    started = time.monotonic()
+    attempt_timeout = timeout
+    for attempt in range(CONNECT_RETRIES + 1):
+        try:
+            response = httpx2.post(
+                PROVIDER_URLS[provider],
+                headers={"Authorization": f"Bearer {key}"},
+                json=body,
+                timeout=attempt_timeout,
+            )
+            response.raise_for_status()
+            break
+        except (httpx2.ConnectError, httpx2.ConnectTimeout) as error:
+            left = timeout - (time.monotonic() - started)
+            if attempt < CONNECT_RETRIES and left >= MIN_RETRY_SECONDS:
+                attempt_timeout = left  # the retry never outlives the original budget
+                continue
+            code = "LLM_TIMEOUT" if isinstance(error, httpx2.TimeoutException) else "LLM_UNAVAILABLE"
+            raise LLMError(code) from None
+        except httpx2.TimeoutException:
+            raise LLMError("LLM_TIMEOUT") from None
+        except httpx2.HTTPError:
+            raise LLMError("LLM_UNAVAILABLE") from None
 
     try:
         envelope = response.json()

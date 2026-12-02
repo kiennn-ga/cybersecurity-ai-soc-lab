@@ -68,7 +68,7 @@ CALL_COLUMNS = (
     "run_name", "sample_id", "rule_id", "label", "case_type", "branch", "attempt", "started_utc",
     "http_status", "error_code", "verdict", "severity", "evidence", "evidence_ctx", "enrichment_status",
     "enrichment_reason", "rows_used", "rest_ms", "llm_ms", "total_ms", "provider_calls", "provider_http",
-    "provider_ms", "provider_error", "finish_reason", "served_model", "prompt_tokens", "completion_tokens",
+    "provider_ms", "provider_error", "first_error", "finish_reason", "served_model", "prompt_tokens", "completion_tokens",
     "cached_tokens",
 )
 MIN_LEAK_LEN = 3
@@ -218,7 +218,10 @@ def run_one(client, recorder, item, branch, attempt, run_name, env_base, names) 
         "rest_ms": enrichment_info.get("rest_latency_ms", ""), "llm_ms": enrichment_info.get("llm_latency_ms", ""),
         "total_ms": total_ms, "provider_calls": sum(1 for c in recorder.calls if not c.get("leak")),
         "provider_http": last.get("http", ""), "provider_ms": last.get("ms", ""),
-        "provider_error": last.get("error", ""), "finish_reason": last.get("finish", ""),
+        "provider_error": last.get("error", ""),
+        # The service retries a failed connection once; the first attempt's error keeps the raw rate visible.
+        "first_error": next((c.get("error", "") for c in recorder.calls if not c.get("leak")), ""),
+        "finish_reason": last.get("finish", ""),
         "served_model": last.get("model", ""),
         "prompt_tokens": last.get("prompt", ""), "completion_tokens": last.get("completion", ""),
         "cached_tokens": last.get("cached", ""),

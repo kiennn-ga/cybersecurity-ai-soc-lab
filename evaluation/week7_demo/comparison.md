@@ -3,7 +3,7 @@
 Tự sinh bởi script xuất demo. Không sửa tay; chạy lại script để cập nhật.
 
 - Cảnh báo: fixture tổng hợp PS-001/4104 (`ai-service/tests/fixtures/week7/`).
-- Splunk: phản hồi `oneshot` giả lập, dữ liệu tổng hợp. LLM: mock. Prompt: `week7-v3`.
+- Splunk: phản hồi `oneshot` giả lập, dữ liệu tổng hợp. LLM: mock. Prompt: `week7-v4`.
 - Tái lập: `python -B tools/export_week7_demo.py`.
 
 ## 1. Báo cáo triage

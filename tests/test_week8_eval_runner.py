@@ -265,7 +265,8 @@ class RunnerMockTests(RunnerTest):
         self.assertEqual(next(r for r in rows if r["sample_id"] == "t-0001" and r["branch"] == "B")["enrichment_status"],
                          "empty")
         config = json.loads((self.tmp / "evaluation" / "results" / "r1" / "config.json").read_text(encoding="utf-8"))
-        self.assertEqual(config["prompt_version"], "week7-v3")
+        import llm_client
+        self.assertEqual(config["prompt_version"], llm_client.PROMPT_VERSION)
         self.assertEqual(config["settings"]["BASELINE_PROFILE"], "week8")
         self.assertEqual(len(config["files_sha256"]), len(runner.HASHED_FILES))
         reports = (self.tmp / ".local" / "eval" / "results" / "r1" / "reports.jsonl").read_text(encoding="utf-8")

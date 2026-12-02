@@ -155,6 +155,57 @@ Lệnh: `python -B evaluation/run_triage_eval.py --split tuning --name tuning-mo
 - Prompt `week7-v3` và bộ kiểm tra chặt được giữ nguyên.
 - Câu trả lời thiếu `next_steps` vẫn tính là bị từ chối, và được báo cáo trong chỉ số "tỷ lệ báo cáo bị từ chối", tách theo nguyên nhân.
 
+### 3.4. Lượt `tuning-ds-2` (có thử lại khi lỗi kết nối)
+
+**Điều kiện chạy:** commit `b81da39`, cây sạch, 21:35–22:05 UTC ngày 02/12. Cùng seed và cùng thứ tự alert với `tuning-ds-1`. Khác biệt cấu hình duy nhất là cơ chế thử lại (mục 3.3).
+
+| | B- | B |
+|---|---|---|
+| attack → `true_positive` / `needs_context` / lỗi | 46 / 74 / 10 | 79 / 37 / 14 |
+| Kết luận sai (bỏ sót, báo nhầm) | 0 | 0 |
+| unknown → `false_positive` | 0 | 13 |
+| Đúng trên ca biến thể | 2/35 | 13/35 |
+| Lỗi `LLM_TIMEOUT` / `LLM_SCHEMA_MISMATCH` / `LLM_BAD_JSON` | 4 / 6 / 0 | 0 / 24 / 3 |
+| Thời gian request, trung vị / p95 | 2,3 / 23,2 giây | 3,2 / 23,7 giây |
+
+**Thử lại khi lỗi kết nối:**
+
+- Lần thử đầu gặp `ConnectTimeout` ở 29/378 lượt (7,7%), tương đương `tuning-ds-1`.
+- Thử lại cứu được 23 lượt. Còn 6 lượt vẫn lỗi.
+- p95 thời gian request không giảm (khoảng 23 giây), vì lần thử đầu vẫn chờ khoảng 21 giây trước khi thử lại.
+
+**Độ ổn định giữa `tuning-ds-1` và `tuning-ds-2`** (`evaluation/compare_runs.py`, chỉ tính alert mà cả hai lượt đều trả lời được):
+
+| Nhánh | Tỷ lệ verdict đổi `f` | Kiểu đổi |
+|---|---|---|
+| B- | 11/163 = 0,067 | `needs_context` → `true_positive`: 7; ngược lại: 4. Tất cả đều là alert attack |
+| B | 11/143 = 0,077 | `needs_context` → `true_positive`: 4; ngược lại: 3; `false_positive` → `needs_context`: 4 (đều là alert unknown) |
+
+Không có lần đổi nào biến kết luận đúng thành kết luận sai. Đây là ước lượng đầu tiên cho `f` của protocol (mục 5.1). Giá trị chính thức sẽ đo trên tập con holdout ở ngày 5.
+
+**Lỗi "đóng JSON sớm", chỉ ở nhánh B.**
+
+- `LLM_BAD_JSON` (3 lượt) có cùng gốc với lỗi thiếu `next_steps`. Sau mục bằng chứng cuối, model viết `]}`, tức là đóng luôn object. Sau đó model hoặc dừng (thiếu `next_steps`), hoặc viết tiếp `, "next_steps": [...]}` và làm JSON hỏng.
+- Trên hai lượt chạy:
+
+  | | Đóng sớm / câu trả lời có nội dung | Vị trí |
+  |---|---|---|
+  | B, `tuning-ds-1` | 17/176 | Lần nào cũng ngay sau một bằng chứng `ctx-n` (`"ref": "ctx-1"}]}`) |
+  | B, `tuning-ds-2` | 18/189 | Lần nào cũng ngay sau một bằng chứng `ctx-n` |
+  | B-, mỗi lượt | 1 | |
+
+- Đây là lỗi định dạng gắn với cấu trúc bằng chứng có `source`/`ref`, không phải lỗi phân loại. Hệ quả là nhánh có ngữ cảnh bị từ chối nhiều hơn khoảng 10% chỉ vì định dạng. Nếu giữ nguyên, phép so sánh B với B- sẽ thiệt cho B ở đúng điểm này, và báo cáo phải nêu rõ.
+
+### 3.5. Quyết định: prompt `week7-v4` (tác giả, 2026-12-03)
+
+- Chỉ đổi một dòng. Câu "Return a JSON object with severity …, verdict …, summary, evidence, and next_steps." được thay bằng "Return a JSON object with these keys in this order: severity …, verdict …, summary, next_steps, evidence."
+- Khi `evidence` đứng cuối, việc đóng object ngay sau bằng chứng cuối cùng là đúng cú pháp.
+- `PROMPT_VERSION = "week7-v4"`. Thay đổi đã ghi vào nhật ký protocol, mục 7.
+- Đây là ngoại lệ có ghi lại đối với quyết định chốt `week7-v3`. Thay đổi dựa trên kết quả **tuning**, trước khi có holdout.
+- Demo offline tuần 7 được xuất lại. Diff chỉ gồm dòng phiên bản prompt trong `comparison.md` và `trace.json`.
+- Các bằng chứng lịch sử của tuần 7 (`evaluation/week7_llm_trial/`, `evaluation/week7_demo/live/`) giữ nguyên `week7-v3`, vì đó đúng là prompt đã dùng lúc chạy.
+- Việc tiếp theo: chạy lại tuning với `week7-v4` để kiểm tra, rồi mới chốt.
+
 ## 4. Điều kiện baseline (`BASELINE_PROFILE=week8`)
 
 Đo các điều kiện ứng viên trên nhãn tuning (`unknown` không phải benign, nên "0 trên unknown" không chứng minh độ chính xác):

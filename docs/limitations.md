@@ -49,7 +49,7 @@ Pilot OTRF đã QC/query trên 6026 events, không đổi detection; nhãn cấp
   - Chuỗi nằm trong base64 (biến thể `encoded_command`) không được che; model có thể tự giải mã. Biến thể này được báo riêng, đánh dấu "che một phần".
   - Token thay thế cho model biết dữ liệu đã bị biên tập.
   - Trên tuning, phần lớn chuỗi bị che thuộc alert `attack` (67 alert, so với 3 `benign` và 5 `unknown`), nên tác động của việc che không đều giữa các lớp.
-- Bộ che danh tính không che tên máy hoặc miền khi tên đó dính liền bằng dấu gạch nối vào một chuỗi khác (ví dụ trong tên task hoặc mã run).
+- Bộ che danh tính coi `-` và `_` là ranh giới từ (sửa 2026-12-05). Tên dính liền vào chữ hoặc số khác (ví dụ `WIN10-CLIENT2`) và tên nằm trong base64 vẫn không được che. Các lượt `tuning-ds-1` đến `tuning-ds-3` chạy trước khi sửa: tên miền lab và một tên máy lab dạng dính gạch nối đã được gửi tới DeepSeek.
 - *(Điền thêm ở tuần 8-9 sau khi có số liệu thật)*
 
 ## Giới hạn kiểm chứng ngoài lab (external validation)

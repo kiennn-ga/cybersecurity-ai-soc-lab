@@ -90,6 +90,7 @@ Dòng cuối cho thấy giới hạn chính: `FS-HAIPHONG-02` chỉ xuất hiệ
 - Bộ che chỉ biết những tên đã học được (mục 2). Tên máy khác hoặc user chỉ xuất hiện trong `CommandLine` (`/user:bob`, `\\FS-02\share`) sẽ lọt nếu không có trong file tên.
 - IPv6 trong chuỗi tự do chưa được nhận ra. IPv6 chỉ bị che khi nằm trong field IP.
 - Nội dung lệnh, script block và tên file vẫn được gửi đi. Đó là dữ liệu model cần để phân loại. Báo cáo đánh giá phải ghi rõ điều này.
+- **Sửa ngày 2026-12-05:** `-` và `_` giờ là ranh giới từ. Trước đó, tên dính vào chuỗi khác (`Task-<miền>`, mã run chứa tên máy) không được che, và chốt chặn rò rỉ của runner dùng cùng quy tắc nên không bắt được. Trên 189 alert tuning, bản sửa làm đổi message của 4 alert.
 - Che tên có thể che thừa. Ví dụ, user tên `admin` sẽ làm mọi từ `admin` đứng riêng thành `USER-n`. Che thừa không làm lộ dữ liệu, nhưng có thể làm model thấy ít thông tin hơn. B và B- chịu cùng ảnh hưởng này.
 - `Administrator` bị che như mọi tài khoản khác, theo đúng kế hoạch. Tín hiệu quyền cao vẫn còn qua `IntegrityLevel`.
 

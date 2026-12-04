@@ -130,6 +130,14 @@ class MaskingTests(unittest.TestCase):
     def test_name_cut_at_the_field_limit_is_masked(self):
         self.assertEqual(masked("dir C:\\AtomicRe").alert.context["CommandLine"], "dir C:\\OBJ-1")
 
+    def test_lab_string_is_masked_after_the_domain_inside_it_became_a_token(self):
+        alert, enrichment = build("x SOC_LAB_DOWNLOAD_CRADLE_V1", "cmd.exe")
+        identity = redaction.redact(alert, enrichment, {"domains": ["LAB"]})
+        self.assertIn("SOC_DOMAIN-1_", identity.alert.context["CommandLine"])
+        result = marker_redactor.mask(identity, CONFIG)
+        self.assertEqual(result.alert.context["CommandLine"], "x OBJ-1")
+        self.assertEqual(result.redactor.restore_text("OBJ-1"), "SOC_LAB_DOWNLOAD_CRADLE_V1")
+
     def test_encoded_content_is_not_rewritten(self):
         blob = base64.b64encode("Write-Host 'marker'".encode("utf-16-le")).decode()
         command = f"powershell.exe -EncodedCommand {blob}"

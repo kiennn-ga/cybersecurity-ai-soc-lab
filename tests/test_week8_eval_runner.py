@@ -344,6 +344,12 @@ class RunnerRealProviderTests(RunnerTest):
 
 
 class LeakTermTests(unittest.TestCase):
+    def test_a_name_joined_with_hyphen_or_underscore_is_a_leak(self):
+        terms = runner.leak_terms({"result": {"host": HOST}}, {"domains": ["ACME"]})
+        for text in (f"RUN-{HOST}-1", f"dump_{HOST}.zip", "Task-ACME"):
+            self.assertIsNotNone(terms.search(text), text)
+        self.assertIsNone(terms.search(f"ACMETool {HOST}9"))
+
     def test_builtin_principals_and_group_names_are_not_leaks(self):
         pattern = runner.leak_terms({"result": {"host": "H1-PC", "User": "NT AUTHORITY\\SYSTEM"}},
                                     {"users": ["Administrator"]})

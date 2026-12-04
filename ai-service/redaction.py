@@ -31,7 +31,8 @@ DEFAULT_NAMES_FILE = LOCAL_DIR / "redact-names.json"
 
 KINDS = ("HOST", "USER", "DOMAIN", "IP", "SID")
 # Tokens this module issues. Case-sensitive on restore; reservation scans ignore case.
-TOKEN_RE = re.compile(r"(?<![A-Za-z0-9_-])(HOST|USER|DOMAIN|IP|SID)-([0-9]+)(?![0-9])")
+# A token can sit right after - or _ ("Task-DOMAIN-1"), so only letters and digits bound it.
+TOKEN_RE = re.compile(r"(?<![A-Za-z0-9])(HOST|USER|DOMAIN|IP|SID)-([0-9]+)(?![0-9])")
 RESERVED_RE = re.compile(TOKEN_RE.pattern, re.IGNORECASE)
 
 # Field names (case-insensitive) whose whole value is an identifier of one kind.
@@ -61,14 +62,16 @@ BUILTIN_USERS = frozenset({
 })
 PUBLIC_PROFILES = frozenset({"public", "default", "default user", "all users"})
 
-BOUNDARY_L = r"(?<![A-Za-z0-9_-])"
-BOUNDARY_R = r"(?![A-Za-z0-9_-])"
+# - and _ separate words here: a name glued into a task name, run tag or file name
+# ("Task-LAB", "dump_WIN10-CLIENT.zip") is still that name. Part of a longer word is not.
+BOUNDARY_L = r"(?<![A-Za-z0-9])"
+BOUNDARY_R = r"(?![A-Za-z0-9])"
 NAME = r"[^\\/\"'\s<>|:*?,;=()\[\]{}&+%`]+"
 PROFILE = (
     r"(?P<prof>(?:\b[A-Za-z]:|\b[A-Za-z]\$)[\\/]+(?:Users|Documents and Settings)[\\/]+)"
     rf"(?P<pname>{NAME})"
 )
-SID = r"(?P<sid>\bS-1-5-21(?:-[0-9]+)+)"
+SID = r"(?P<sid>(?<![A-Za-z0-9])S-1-5-21(?:-[0-9]+)+)"
 OCTET = r"(?:25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])"
 IPV4 = rf"(?P<ip>(?<![0-9.]){OCTET}(?:\.{OCTET}){{3}}(?![0-9]|\.[0-9]))"
 SID_ONLY = re.compile(r"(?i)^(?:SID:)?S-1-[0-9-]+$")
@@ -180,7 +183,7 @@ class Redactor:
             )
             if prefixes:
                 # LAB\bob or WIN10-CLIENT\bob; a leading backslash means a UNC share, not an account.
-                parts.append(rf"(?<![A-Za-z0-9_\\-])(?P<qdom>{'|'.join(prefixes)})\\+(?P<qname>{NAME})")
+                parts.append(rf"(?<![A-Za-z0-9\\])(?P<qdom>{'|'.join(prefixes)})\\+(?P<qname>{NAME})")
             parts += [SID, IPV4]
             literals = sorted((re.escape(k) for k in self._literals), key=len, reverse=True)
             if literals:
@@ -222,7 +225,7 @@ class Redactor:
                 if start < 0 or not folded.endswith(name[:size]):
                     continue
                 if folded[start:] not in self._literals and (
-                    start == 0 or not re.match(r"[A-Za-z0-9_-]", text[start - 1])
+                    start == 0 or not re.match(r"[A-Za-z0-9]", text[start - 1])
                 ) and (best is None or start < best[0]):
                     best = (start, name)
                 break  # longest piece of this name found; a complete name is the main pass's job

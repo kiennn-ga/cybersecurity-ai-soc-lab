@@ -313,6 +313,38 @@ def rows(*fields) -> EnrichmentResult:
         for n, f in enumerate(fields, start=1)])
 
 
+class JoinedNameTests(unittest.TestCase):
+    """Names glued to other text with - or _ (task names, run tags, file names)."""
+
+    def redacted(self, command: str):
+        alert = TriageInput.from_webhook({"result": {
+            "rule_id": "PS-001", "event_key": "v1:x", "EventCode": "1", "host": HOST,
+            "User": f"{DOMAIN}\\{USER}", "CommandLine": command}})
+        return alert, redaction.redact(alert, None)
+
+    def test_names_joined_with_hyphen_or_underscore_are_masked_and_restored(self):
+        for command in (
+            f"OneDrive Update Task-{DOMAIN}\\{USER}", f"Task-{DOMAIN}", f"RUN-POSITIVE-{HOST}-20261122",
+            f"dump_{HOST}.zip", f"{HOST}_backup", f"{USER}-profile", f"log_{USER}_1", f"x-{HOST}-y", f"key_{SID}",
+        ):
+            with self.subTest(command=command):
+                _, result = self.redacted(command)
+                sent = result.alert.context["CommandLine"]
+                for original in (HOST, DOMAIN, USER, "1111111111"):
+                    self.assertNotIn(original.casefold(), sent.casefold())
+                restored = result.redactor.restore_text(sent).casefold()
+                if "\\" not in command:  # DOMAIN\user collapses to the user token by design
+                    self.assertEqual(restored, command.casefold())
+
+    def test_a_name_inside_a_longer_word_is_left_alone(self):
+        command = f"{DOMAIN}Log {HOST}2 x{USER}"
+        self.assertEqual(self.redacted(command)[1].alert.context["CommandLine"], command)
+
+    def test_token_like_text_after_a_hyphen_is_not_reused(self):
+        _, result = self.redacted(f"RUN-HOST-4 on {HOST}")
+        self.assertEqual(result.alert.context["host"], "HOST-5")
+
+
 class RedactorUnitTests(unittest.TestCase):
     def test_value_cut_at_the_field_limit_does_not_leak_part_of_a_name(self):
         result = redaction.redact(alert_with(host=HOST), rows({"CommandLine": "dir \\\\WKS-HANO"}))

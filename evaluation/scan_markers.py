@@ -19,6 +19,7 @@ from pathlib import Path
 import marker_redactor
 
 ROOT = Path(__file__).resolve().parents[1]
+WORD = re.compile(r"[\w.-]")
 
 
 def strings(value):
@@ -42,7 +43,17 @@ def scan(reports: Path, labels: dict[str, str], words: list[str]) -> dict[str, C
         for message in messages:
             data = json.loads(message)
             view = [data["context"], [row["fields"] for row in data["enrichment"].get("rows", [])]]
-            tokens = {t for text in strings(view) for t in re.findall(r"[A-Za-z0-9_.-]+", text) if suspect.search(t)}
+            tokens = set()
+            for text in strings(view):
+                for match in suspect.finditer(text):
+                    # The whole word around the hit, so phrases with diacritics and
+                    # spaces ("mô phỏng") are reported too.
+                    start, end = match.start(), match.end()
+                    while start and WORD.match(text[start - 1]):
+                        start -= 1
+                    while end < len(text) and WORD.match(text[end]):
+                        end += 1
+                    tokens.add(text[start:end])
             for token in tokens:
                 found[token][labels.get(report["sample_id"], "?")] += 1
     return found

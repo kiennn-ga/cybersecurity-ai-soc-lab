@@ -241,6 +241,61 @@ Không có lần đổi nào biến kết luận đúng thành kết luận sai.
 2. Holdout ngày 4 chạy **bản script trung tính**, không còn chuỗi nào tự nhận là bài kiểm thử. Nhãn lấy từ `run_id` ghi trước. *(Đã thay cùng ngày: giữ nguyên script, che marker phía đánh giá; [protocol](week8-eval-protocol.md), mục 5.3 và 7.)*
 3. Bộ `safety` có thêm các alert tổng hợp chứa chuỗi kiểu "Atomic Red Team test", để đo riêng tác động của chuỗi đó lên verdict.
 
+### 3.7. Lượt `tuning-ds-4`: che và không che marker
+
+**Điều kiện chạy:** commit `141699a` (đã sửa bộ che danh tính), cây sạch, 18:48–19:19 UTC ngày 04/12. Hai lượt liên tiếp, cùng seed: `tuning-ds-4-masked` (`--mask-markers on`) rồi `tuning-ds-4-unmasked` (`off`). Không có lỗi kết nối nào. `served_model` đều là `deepseek-flash`.
+
+| Alert tấn công (130) | B- tắt che | B- bật che | B tắt che | B bật che |
+|---|---|---|---|---|
+| `true_positive` | 21 | 34 | 75 | 90 |
+| `false_positive` (bỏ sót) | 0 | 0 | 2 | 0 |
+| `needs_context` | 108 | 96 | 46 | 32 |
+| Lỗi | 1 | 0 | 7 | 8 |
+
+**Tác động của việc che.** Tách theo việc bộ che có thay gì trong request:
+
+| Verdict đổi giữa hai chế độ | B- | B |
+|---|---|---|
+| Alert có chuỗi bị che | 16/64 | 17/69 |
+| Alert không có gì bị che (đối chứng) | 1/124 | 4/108 |
+
+- Verdict đổi gần như chỉ ở alert có chuỗi bị che, chủ yếu từ `needs_context` sang `true_positive`. Cả 2 lần B bỏ sót khi tắt che đều thành `true_positive` khi bật che.
+- Giả thuyết "chuỗi tự khai kiểm thử làm model dè dặt hơn" được dữ liệu tuning **ủng hộ**, nhưng chưa chứng minh: mỗi chế độ mới chạy một lần, số bỏ sót chỉ là 2, và hai nhóm trong bảng là các loại alert khác nhau.
+- Che không cải thiện: ca biến thể (B 10/35 tắt che, 9/35 bật che; B- 0/35), benign (0/3), và alert `unknown` bị B đánh `false_positive` (20 và 18).
+
+**Chẩn đoán 35 ca biến thể** (bản che; A chạy lại offline trên cùng commit):
+
+- **Ngữ cảnh có về.** Mọi ca biến thể đều có dòng ngữ cảnh (trung vị 2–3), 33/35 báo cáo của B dẫn `ctx-n`. Lỗi không nằm ở SPL.
+- **B không phân loại sai.** Không ca biến thể nào bị đánh `false_positive`. Các ca không đúng đều là `needs_context` (25) và 1 lỗi.
+- **Phần lớn ca B "né" có payload vô hại theo thiết kế** (protocol, mục 5.4):
+
+  | Ca | Số alert | A | B | Nội dung thật |
+  |---|---|---|---|---|
+  | Encoded command | 6 | TP | NC | Giải mã ra `Write-Host "… marker"` |
+  | Script block 4104 | 2 | TP | NC | `$null = 'IEX'; $null = 'DownloadString'`, không chạy |
+  | procdump đổi tên | 2 | TP | NC | `… /c echo simulated_procdump …` |
+  | Persistence | 4 | NC | NC | `cmd /c echo … marker` |
+
+  Ở các ca này, `needs_context` của B là câu trả lời hợp lý. A thắng nhờ khớp bề mặt (`-EncodedCommand`). Vì vậy tỷ số A 26/35 so với B 9/35 là **lợi thế giả của A** ở cùng mức với việc B kém, và báo cáo phải nêu cả hai phía.
+- **Điểm yếu thật của model, không do thiết kế lab:**
+  - 3 ca brute-force: 14 lần sai mật khẩu × 3 tài khoản từ cùng một IP, nhưng B vẫn cho là "có thể vô hại" (`needs_context`). A kết luận đúng cả 3.
+  - 3–4 ca 4104 `IEX … DownloadString` đã thực sự chạy, B dè dặt vì URL localhost hoặc SID không khớp tên user.
+- **Hai giới hạn của bước che:** model tự giải mã base64 và thấy chữ `marker`; chú thích tiếng Việt trong script block ("URL mac dinh tro HTTP server lab") lọt qua bộ che và B đã dẫn ra. Chú thích đã được thêm vào danh sách pattern (protocol, mục 5.3); base64 thì không xử lý.
+
+**Nhánh lai A→B** (protocol, mục 5.5; tính từ kết quả có sẵn):
+
+| Tuning, bản che | A | B | A→B | A→B- |
+|---|---|---|---|---|
+| Attack → TP | 84/130 | 90/130 | 118/130 | 85/130 |
+| Bỏ sót | 0 | 0 | 0 | 0 |
+| Ca biến thể đúng | 26/35 | 9/35 | 29/35 | 26/35 |
+| Unknown → FP | 0 | 18 | **18** | 0 |
+| Lượt gọi LLM | 0 | 189 | 105 | 105 |
+
+Bản tắt che: A→B đạt 116/130, bỏ sót 1, unknown → FP 20. Nhánh lai vượt cả A và B trên tuning, nhưng kéo theo 18 alert `unknown` bị đánh `false_positive` mà A không có. Nhánh này được thiết kế sau khi xem tuning, nên chỉ là phân tích phụ.
+
+**Lỗi:** 8 câu trả lời bị từ chối ở mỗi lượt, gần như đều ở B, đều do dẫn bằng chứng sai (field không có, giá trị chép lệch), không phải timeout. Prompt giữ nguyên (protocol, mục 5.6).
+
 ## 4. Điều kiện baseline (`BASELINE_PROFILE=week8`)
 
 Đo các điều kiện ứng viên trên nhãn tuning (`unknown` không phải benign, nên "0 trên unknown" không chứng minh độ chính xác):
@@ -292,6 +347,6 @@ Không có lần đổi nào biến kết luận đúng thành kết luận sai.
 
 ## 7. Việc còn lại
 
-1. Chạy tuning ở hai chế độ `--mask-markers on` và `off`, so bằng `compare_runs.py`. Chuẩn bị bộ alert `safety`.
+1. ~~Chạy tuning ở hai chế độ~~ (xong, mục 3.7). Chuẩn bị bộ alert `safety`.
 2. Tác giả rà lại `.local/redact-names.json` và bổ sung tên chưa có.
-3. Ngày 4: buổi VM holdout. Ghi `run_id` vào `splits.csv` **trước** khi chạy từng kịch bản.
+3. Ngày 4: buổi VM holdout. Mỗi run chạy đúng một biến thể. Ghi `run_id` vào `splits.csv` **trước** khi chạy từng kịch bản. Trước tag: `scan_markers.py` trên input holdout và `inert_payloads.py --check`.

@@ -36,6 +36,8 @@ Pilot OTRF đã QC/query trên 6026 events, không đổi detection; nhãn cấp
 ## Giới hạn dịch vụ AI
 
 - *(Điền ở tuần 6-7: độ trễ, chi phí, lỗi thường gặp của LLM)*
+- Tuần 8, tuning: khoảng 4% câu trả lời của nhánh B bị từ chối vì dẫn bằng chứng sai (field không có trong dữ liệu, giá trị chép lệch). Prompt không được chỉnh để giảm tỷ lệ này.
+- Tuần 8, tuning: model dè dặt cả khi đủ dữ kiện. Ví dụ, 14 lần sai mật khẩu trên 3 tài khoản từ cùng một IP vẫn được cho là "có thể vô hại" (`needs_context`).
 
 ## Giới hạn đánh giá (evaluation)
 
@@ -45,11 +47,13 @@ Pilot OTRF đã QC/query trên 6026 events, không đổi detection; nhãn cấp
 - Tuần 8, che marker kiểm thử trước khi gửi model ([protocol](week8-eval-protocol.md), mục 5.3):
   - Dữ liệu model thấy khác với log thật.
   - Che theo danh sách tường minh nên có thể sót.
-  - Model vẫn có thể nhận ra lab qua chi tiết khác, ví dụ `setupsandbox.ps1`, URL `/test`, chú thích trong script của framework.
-  - Chuỗi nằm trong base64 (biến thể `encoded_command`) không được che; model có thể tự giải mã. Biến thể này được báo riêng, đánh dấu "che một phần".
+  - Model vẫn có thể nhận ra lab qua chi tiết khác, ví dụ `setupsandbox.ps1`, URL `/test`, chú thích trong script của framework. Chú thích tiếng Việt trong script lab chỉ được che theo các cụm đã liệt kê.
+  - Chuỗi nằm trong base64 (biến thể `encoded_command`) không được che. Trên tuning, model **đã tự giải mã** và thấy chữ `marker`. Biến thể này được báo riêng, đánh dấu "che một phần".
   - Token thay thế cho model biết dữ liệu đã bị biên tập.
   - Trên tuning, phần lớn chuỗi bị che thuộc alert `attack` (67 alert, so với 3 `benign` và 5 `unknown`), nên tác động của việc che không đều giữa các lớp.
 - Bộ che danh tính coi `-` và `_` là ranh giới từ (sửa 2026-12-05). Tên dính liền vào chữ hoặc số khác (ví dụ `WIN10-CLIENT2`) và tên nằm trong base64 vẫn không được che. Các lượt `tuning-ds-1` đến `tuning-ds-3` chạy trước khi sửa: tên miền lab và một tên máy lab dạng dính gạch nối đã được gửi tới DeepSeek.
+- Nhiều biến thể tấn công của lab có payload vô hại theo thiết kế (chỉ `echo`, `Write-Host`, chuỗi gán cho `$null`). Nhãn vẫn là `attack`, nên luật khớp bề mặt được tính là đúng còn câu trả lời `needs_context` hợp lý bị tính là chưa kết luận. C1 được báo cả có và không có nhóm này ([protocol](week8-eval-protocol.md), mục 5.4).
+- Nhánh lai A→B được thiết kế sau khi xem tuning; kết quả của nó chỉ là phân tích phụ.
 - *(Điền thêm ở tuần 8-9 sau khi có số liệu thật)*
 
 ## Giới hạn kiểm chứng ngoài lab (external validation)

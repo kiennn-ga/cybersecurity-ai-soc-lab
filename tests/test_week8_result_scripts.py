@@ -74,6 +74,46 @@ class SummaryTests(unittest.TestCase):
         self.assertIn("correct among conclusive (attack/benign): 2/3", text)
         self.assertIn("missed attacks (attack -> false_positive): 1", text)
 
+    def test_hybrid_takes_a_when_it_concludes_and_reports_its_cost(self):
+        rows = [row("1", "A", "attack", "true_positive"), row("1", "B", "attack", "needs_context"),
+                row("2", "A", "attack", "needs_context"), row("2", "B", "attack", "true_positive"),
+                row("3", "A", "unknown", "needs_context"), row("3", "B", "unknown", "false_positive"),
+                row("4", "A", "attack", "needs_context"), row("4", "B", "attack", "", status="502")]
+        text = "\n".join(summarize_results.summarise(rows))
+        self.assertIn("## Hybrid A->B (secondary analysis, designed after tuning): 4 alerts", text)
+        hybrid = text.split("## Hybrid A->B")[1]
+        self.assertIn("| attack | 2 | 0 | 0 | 1 |", hybrid)
+        self.assertIn("unknown -> false_positive 1 (A alone: 0); missed attacks 0; LLM calls needed 3", hybrid)
+        b_only = [r for r in rows if r["branch"] == "B"]
+        borrowed = "\n".join(summarize_results.summarise(b_only, a_rows=[r for r in rows if r["branch"] == "A"]))
+        self.assertIn(hybrid, borrowed)
+
+    def test_c1_with_and_without_inert_payloads(self):
+        rows = [row("1", "A", "attack", "true_positive"), row("2", "A", "attack", "true_positive"),
+                row("3", "A", "attack", "needs_context"), row("4", "A", "benign", "needs_context", case="benign"),
+                row("5", "A", "attack", "true_positive", case="base")]
+        text = "\n".join(summarize_results.summarise(rows, inert={"1", "2"}))
+        self.assertIn("C1 set (variant + benign): all 2/4", text)
+        self.assertIn("without inert-by-design 0/2", text)
+        self.assertIn("inert-by-design only 2/2", text)
+        self.assertNotIn("C1 set", "\n".join(summarize_results.summarise(rows)))
+
+    def test_inert_flags_come_from_the_variant_table(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ev = Path(tmp) / "evaluation"
+            ev.mkdir()
+            (ev / "splits.csv").write_text(
+                "run_id,scenario,variant\nh-1,powershell,encoded_command\nh-2,powershell,download_cradle\n"
+                "t-1,powershell,all\n", encoding="utf-8")
+            (ev / "ground_truth.csv").write_text(
+                "sample_id,run_id,label\nh-0001,h-1,attack\nh-0002,h-2,attack\nt-0001,t-1,attack\n", encoding="utf-8")
+            (ev / "inert_variants.csv").write_text(
+                "scenario,variant,inert\npowershell,encoded_command,true\npowershell,download_cradle,false\n",
+                encoding="utf-8")
+            self.assertEqual(summarize_results.inert_samples(Path(tmp)), {"h-0001"})
+            (ev / "splits.csv").write_text("run_id,scenario,variant\nh-1,x,y\nh-2,x,y\nt-1,x,y\n", encoding="utf-8")
+            self.assertIsNone(summarize_results.inert_samples(Path(tmp)))
+
     def test_wilson_interval(self):
         self.assertEqual(summarize_results.wilson(0, 0), "-")
         self.assertEqual(summarize_results.wilson(10, 10), "10/10 [0.72-1.00]")

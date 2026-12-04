@@ -39,7 +39,48 @@ def outcome(row: dict) -> str:
     return row["verdict"] if row["http_status"] == "200" else "error"
 
 
-def summarise(rows: list[dict]) -> list[str]:
+CORRECT = (("attack", "true_positive"), ("benign", "false_positive"))
+
+
+def c1_lines(rs: list[dict], inert: set[str] | None) -> list[str]:
+    """Correct conclusions on variant + benign alerts (C1), with and without inert payloads."""
+    if inert is None:
+        return []
+    sub = [r for r in rs if r["label"] in ("attack", "benign") and r["case_type"] in ("variant", "benign")]
+    ok = lambda xs: sum(1 for r in xs if (r["label"], outcome(r)) in CORRECT)
+    kept = [r for r in sub if r["sample_id"] not in inert]
+    flagged = [r for r in sub if r["sample_id"] in inert]
+    return [f"- C1 set (variant + benign): all {wilson(ok(sub), len(sub))}; without inert-by-design "
+            f"{wilson(ok(kept), len(kept))}; inert-by-design only {wilson(ok(flagged), len(flagged))}"]
+
+
+def hybrid(rows: list[dict], llm: str, a_rows: list[dict] | None = None) -> list[str]:
+    """Secondary analysis, designed after the tuning run: A decides when it concludes,
+    otherwise the LLM branch answers. Not one of C1-C3."""
+    a = {r["sample_id"]: r for r in (a_rows if a_rows is not None else rows) if r["branch"] == "A"}
+    b = {r["sample_id"]: r for r in rows if r["branch"] == llm}
+    samples = sorted(set(a) & set(b))
+    if not samples:
+        return []
+    merged = []
+    for s in samples:
+        source = a[s] if outcome(a[s]) in ("true_positive", "false_positive") else b[s]
+        merged.append({**b[s], "verdict": source["verdict"], "http_status": source["http_status"],
+                       "case_type": a[s]["case_type"], "label": a[s]["label"]})
+    out = [f"\n## Hybrid A->{llm} (secondary analysis, designed after tuning): {len(merged)} alerts",
+           "| label | " + " | ".join(VERDICTS) + " |", "|---|" + "---|" * len(VERDICTS)]
+    for label in ("attack", "benign", "unknown"):
+        counts = Counter(outcome(r) for r in merged if r["label"] == label)
+        out.append(f"| {label} | " + " | ".join(str(counts[v]) for v in VERDICTS) + " |")
+    unknown_fp = sum(1 for r in merged if (r["label"], outcome(r)) == ("unknown", "false_positive"))
+    a_unknown_fp = sum(1 for s in samples if (a[s]["label"], outcome(a[s])) == ("unknown", "false_positive"))
+    missed = sum(1 for r in merged if (r["label"], outcome(r)) == ("attack", "false_positive"))
+    out.append(f"- cost: unknown -> false_positive {unknown_fp} (A alone: {a_unknown_fp}); "
+               f"missed attacks {missed}; LLM calls needed {sum(1 for s in samples if outcome(a[s]) == 'needs_context')}")
+    return out
+
+
+def summarise(rows: list[dict], inert: set[str] | None = None, a_rows: list[dict] | None = None) -> list[str]:
     out = []
     for branch in [b for b in ("A", "B-", "B") if any(r["branch"] == b for r in rows)]:
         rs = [r for r in rows if r["branch"] == branch]
@@ -63,6 +104,7 @@ def summarise(rows: list[dict]) -> list[str]:
                      (("attack", "true_positive"), ("benign", "false_positive")))
             if sub:
                 out.append(f"- correct conclusions, case_type={case}: {wilson(ok, len(sub))}")
+        out += c1_lines(rs, inert)
         errors = Counter(r["error_code"] or f"http_{r['http_status']}" for r in rs if r["http_status"] != "200")
         out.append(f"- errors: {dict(errors) or 0}; provider errors: "
                    f"{dict(Counter(r['provider_error'] for r in rs if r.get('provider_error'))) or 0}")
@@ -82,17 +124,49 @@ def summarise(rows: list[dict]) -> list[str]:
             if branch == "B":
                 out.append(f"- enrichment: {dict(Counter(r['enrichment_status'] for r in rs))}; "
                            f"answers citing ctx-n: {sum(1 for r in rs if r['evidence_ctx'] not in ('', '0'))}")
+    for llm in ("B-", "B"):
+        if any(r["branch"] == llm for r in rows):
+            out += hybrid(rows, llm, a_rows)
     return out
+
+
+def inert_samples(root: Path = ROOT) -> set[str] | None:
+    """sample_ids of attack alerts from runs whose variant is inert by design, or None
+    when no alert's (scenario, variant) is in evaluation/inert_variants.csv."""
+    import inert_payloads
+
+    flags = inert_payloads.load(root / "evaluation" / "inert_variants.csv")
+    with (root / "evaluation" / "splits.csv").open(encoding="utf-8") as handle:
+        runs = {r["run_id"]: r for r in csv.DictReader(handle)}
+    with (root / "evaluation" / "ground_truth.csv").open(encoding="utf-8") as handle:
+        truth = list(csv.DictReader(handle))
+    known, inert = False, set()
+    for row in truth:
+        run = runs[row["run_id"]]
+        flag = flags.get((run["scenario"], run["variant"]))
+        known = known or flag is not None
+        if flag and row["label"] == "attack":
+            inert.add(row["sample_id"])
+    return inert if known else None
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("name")
+    parser.add_argument("--a-run", help="take branch A from another run of the same alerts (A is deterministic)")
     args = parser.parse_args(argv)
-    path = ROOT / "evaluation" / "results" / args.name / "calls.csv"
-    rows = list(csv.DictReader(path.open(encoding="utf-8")))
-    print(f"# {args.name}: {len(rows)} calls")
-    print("\n".join(summarise(rows)))
+
+    def read(name):
+        with (ROOT / "evaluation" / "results" / name / "calls.csv").open(encoding="utf-8") as handle:
+            return list(csv.DictReader(handle))
+
+    rows = read(args.name)
+    a_rows = read(args.a_run) if args.a_run else None
+    inert = inert_samples()
+    print(f"# {args.name}: {len(rows)} calls" + (f"; branch A for the hybrid from {args.a_run}" if args.a_run else ""))
+    if inert is None:
+        print("Inert-by-design flags: none of these runs is in evaluation/inert_variants.csv")
+    print("\n".join(summarise(rows, inert, a_rows)))
     return 0
 
 

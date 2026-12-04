@@ -64,6 +64,7 @@ HASHED_FILES = (
     "splunk-config/apps/soc_lab/searches/CD-001.spl", "splunk-config/apps/soc_lab/searches/BF-001.spl",
     "evaluation/splits.csv", "evaluation/ground_truth.csv",
     "evaluation/marker_redactor.py", "evaluation/marker_patterns.json",
+    "evaluation/inert_payloads.json", "evaluation/inert_variants.csv",
 )
 SETTINGS = (
     "LLM_PROVIDER", "LLM_MODEL", "LLM_TEMPERATURE", "LLM_MAX_TOKENS", "LLM_TIMEOUT_SECONDS",

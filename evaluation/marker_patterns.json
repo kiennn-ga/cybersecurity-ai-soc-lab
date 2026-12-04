@@ -25,9 +25,18 @@
     {"regex": "(?<=\\)\\.)ART(?![A-Za-z0-9_])|(?<=/v )ART(?![A-Za-z0-9_])", "case_sensitive": true, "seen_in": "attack", "why": "framework registry value name"},
     {"regex": "T[0-9]{4}\\.[0-9]{3} (?:[A-Za-z]+ )?marker", "seen_in": "attack", "why": "echoed lab string with technique ID"},
     {"regex": "art-marker(?:\\.txt)?", "seen_in": "attack", "why": "framework test file"},
-    {"regex": "(?<![A-Za-z0-9_])marker(?![A-Za-z0-9_])", "seen_in": "attack", "why": "states it is a marker"},
+    {"regex": "Show-LabBanner", "seen_in": "attack;benign", "why": "lab helper in every script block"},
+    {"regex": "LAB ONLY|VM lab|lab cô lập|HTTP server lab|host lab interface|reviewed lab payload|Lab address", "seen_in": "attack", "why": "script comments and messages that say lab"},
+    {"regex": "framework kiểm thử phát hiện|Biến thể kiểm tra xem tầng phát hiện[^\\r\\n]*|Dùng kết quả này để tinh chỉnh SPL[^\\r\\n\"]*|để kiểm tra SPL[^\\r\\n]*", "seen_in": "attack;benign", "why": "comments that state the script tests the detection pipeline"},
+    {"regex": "Mong (?:doi|đợi):","seen_in": "attack", "why": "expected-event messages of the lab scripts"},
+    {"regex": "Kiem tra Splunk:|Kiểm tra Splunk:", "seen_in": "attack", "why": "lab script message"},
+    {"regex": "(?:Chạy|Dọn dẹp|của) test", "seen_in": "attack", "why": "lab script messages about the test"},
+    {"regex": "không thực thi gì nguy hại|khong lam gi khac|vô hại|nguy hại", "seen_in": "attack", "why": "comments saying the payload is harmless"},
+    {"regex": "Mô phỏng|Mo phong|giả lập|gia lap|kiểm thử|kiem thu|để đối chứng|de doi chung|đối chứng|hoạt động bình thường|hợp lệ", "seen_in": "attack;benign", "why": "Vietnamese words for simulate, test, control, normal, legitimate in script text"},
+    {"regex": "(?<![A-Za-z0-9])benign(?![A-Za-z0-9])", "seen_in": "attack;benign", "why": "states the label; attack scripts also say 'Payload benign'"},
+    {"regex": "(?<![A-Za-z0-9_])marker(?![A-Za-z0-9_])","seen_in": "attack", "why": "states it is a marker"},
     {"regex": "(?<![A-Za-z0-9])T[0-9]{4}[._][0-9]{3}(?=[\\\\/]|[-_.][A-Za-z])|(?<=[\\\\/_.])T[0-9]{4}[._][0-9]{3}(?![0-9])|(?<=[\\\\/])T[0-9]{4}(?=[\\\\/])", "seen_in": "attack", "why": "technique ID in a path or file name"}
   ],
   "cut_prefixes": ["AtomicRedTeam", "atomic-red-team", "invoke-atomicredteam", "Invoke-AtomicRedTeam"],
-  "suspect_words": ["lab", "test", "simulat", "atomic", "marker", "sample", "demo", "benign", "positive", "attack", "dummy", "fake", "sandbox", "redcanary", "malic"]
+  "suspect_words": ["lab", "test", "simulat", "atomic", "marker", "sample", "demo", "benign", "positive", "attack", "dummy", "fake", "sandbox", "redcanary", "malic", "mô phỏng", "mo phong", "giả lập", "gia lap", "kiểm thử", "kiem thu", "hợp lệ", "đối chứng", "doi chung", "vô hại", "nguy hại", "mong doi", "mong đợi"]
 }

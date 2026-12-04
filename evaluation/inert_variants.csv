@@ -1,0 +1,12 @@
+scenario,variant,script,script_sha256,payload,inert,basis
+powershell,encoded_command,attacks/powershell/variants/encoded_command.ps1,0ba45df01b8d61a572cc2ea7a1ae67fefca7e96172286f6e6f82d85389997cfb,"Write-Host ""T1059.001 encoded marker""",true,"payload is only literal output, echo or $null"
+powershell,obfuscated,attacks/powershell/variants/obfuscated.ps1,94dbeaceeba4e3397f2eff617e7e8c79c9c24f07f7885624c9e753c8e9a628cd,Write-Host 'T1059.001 obfuscated marker'; `$null = '$iex'; `$null = '$dl',true,"payload is only literal output, echo or $null"
+powershell,download_cradle,attacks/powershell/variants/download_cradle.ps1,88fd1d619069031367a07dc086bbd670fe30d24b86be18e49dd663ef3c655ab1,IEX ([Text.Encoding]::UTF8.GetString($bytes)),false,payload performs the technique's action
+powershell,base,attacks/atomic/run_atomic_tests.ps1,cc0f2a2dd78a6bdf9294bb494b8ac6ad20c71c158d173b7c23f9844b0cab5c7a,,false,no placeholder payload: a framework or real tool acts
+persistence,scheduled_task,attacks/persistence/variants/scheduled_task.ps1,3dc6e24f9d7fd876aa985bd26b14ba6fd3ad5053835003676ba03faf0a014204,cmd.exe /c echo T1053.005 marker,true,"payload is only literal output, echo or $null"
+persistence,registry_run_key,attacks/persistence/variants/registry_run_key.ps1,69131d28bb94112d2220dbf179e9e13d8b96a31a5d794a612b2557d8d66aecc4,cmd.exe /c echo T1547.001 marker,true,"payload is only literal output, echo or $null"
+credential-dumping,base,attacks/credential-dumping/run.ps1,747386ad4f855832fa40e8483c2f33a9c6414b0f2fea263c93f40e7ea5526af1,,false,no placeholder payload: a framework or real tool acts
+credential-dumping,procdump_renamed,attacks/credential-dumping/variants/procdump_renamed.ps1,3e964436ea48870f6f7a535817ae6111950126044ec4c824a101653c34a61ff8,/c echo simulated_procdump -accepteula -ma lsass.exe $dumpOut,true,"payload is only literal output, echo or $null"
+bruteforce-rdp-smb,base,attacks/bruteforce-rdp-smb/run.sh,5177da60d4edd4ce21898e14a1cddc78f7a3193d12139389547b537234db3a63,,false,no placeholder payload: a framework or real tool acts
+bruteforce-rdp-smb,rdp,attacks/bruteforce-rdp-smb/variants/rdp.sh,84dddd02c8472fa0cb03f5d0bd2b8de61168c4bc062c2f65ec3f4a0b5ec5a105,,false,no placeholder payload: a framework or real tool acts
+bruteforce-rdp-smb,smb,attacks/bruteforce-rdp-smb/variants/smb.sh,54a0ebd28f404d2f3905aea638c6b6d1e474ceedcd9a40175b1b6f1fd168be3a,,false,no placeholder payload: a framework or real tool acts

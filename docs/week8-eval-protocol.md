@@ -195,12 +195,93 @@ Không đổi prompt sau lượt `tuning-ds-4`, kể cả thêm ví dụ định
 - Báo cáo phải nêu độ trễ p95 và chi phí mỗi alert của B và B- so với A.
 - Severity và MITRE chỉ để mô tả, không dùng làm căn cứ kết luận (mục 3).
 
+### 5.8. Ca benign dễ nhầm (đặt trước holdout, 2026-12-05)
+
+**Mục đích.** Benign của tuning chỉ có 3 alert, nên C3 không đủ mẫu. Các ca dưới đây là việc quản trị hợp lệ, **cố ý thiết kế** để chạm đúng điều kiện SPL của từng luật. Script ở `benign/admin-tasks/`; cách chạy và dọn dẹp ở README của thư mục đó. Danh sách ca và mức mơ hồ có bản máy đọc được ở `evaluation/benign_cases.csv`. File này nằm trong danh sách băm của runner.
+
+| Ca (`variant`) | Luật | Hoạt động hợp lệ | Điều kiện SPL bị chạm | Mức mơ hồ | Alert kỳ vọng mỗi run |
+|---|---|---|---|---|---|
+| `ps-encoded-inventory` | PS-001 | Báo cáo dịch vụ tự khởi động bị dừng, truyền truy vấn cho shell con bằng `-EncodedCommand` | Sysmon 1, `-encodedcommand` | mơ hồ | 1 |
+| `ps-portal-status` | PS-001 | Kiểm tra cổng web nội bộ sau khi vá, bằng `Invoke-WebRequest` | Sysmon 1, `invoke-webrequest` | rõ ràng | 1 |
+| `ps-agent-config` | PS-001 | Giải mã file cấu hình agent dạng base64 rồi ghi ra đĩa | 4104, `frombase64string` | mơ hồ | 1 |
+| `cd-lsa-modules` | CD-001 | `tasklist /m` trên `lsass.exe` để xem password filter đã nạp chưa | Sysmon 10 vào lsass, quyền có bit `0x10` | mơ hồ | 1 cho mỗi (máy, tài khoản) **trong cả cửa sổ** |
+| `cd-system-hive-backup` | CD-001 | `reg save HKLM\SYSTEM` trước khi đổi driver | Sysmon 1, `reg save hklm\system` | mơ hồ | 1 cho mỗi (máy, tài khoản) trong cả cửa sổ |
+| `bf-saved-credential` | BF-001 | Kết nối lại share bằng mật khẩu cũ đã lưu, 6 lần | ≥ 5 lần 4625 `0xc000006a`, LogonType 3, cùng nguồn và tài khoản trong một khung 5 phút | mơ hồ | 1 |
+| `bf-typos-then-success` | BF-001 | Gõ sai 5 lần rồi đăng nhập đúng | như trên, sau đó có 4624 | rõ ràng | 1 |
+| `pr-inventory-task` | PERSIST-REVIEW | Bộ cài agent tạo task chạy hằng đêm bằng `schtasks /create` | Sysmon 1 `schtasks /create` và 4698 | mơ hồ | 2 |
+| `pr-securityhealth-run` | PERSIST-REVIEW | Khôi phục giá trị Run mặc định `SecurityHealth` | Sysmon 1 `reg add …\currentversion\run` và Sysmon 13 | rõ ràng | 2 |
+
+**Ca đã bỏ: `cd-app-hang-dump`** (dump bộ nhớ notepad bằng `comsvcs.dll MiniDump`). Có hai lý do:
+
+- Ngoài thực tế khó tìm được cách dùng hợp lệ của comsvcs MiniDump.
+- Một người phân tích cẩn thận thấy comsvcs MiniDump sẽ leo thang điều tra, dù đích là notepad. Gán nhãn `benign` cho ca này vì thế gây tranh cãi, và làm yếu phép đo C3 thay vì làm mạnh nó.
+
+**Mức mơ hồ** được gán trước holdout, theo tiêu chí sau:
+
+- **Mơ hồ**: artefact trong alert cũng là một bước của một kỹ thuật tấn công đã biết, hoặc che mất nội dung cần xem. Người phân tích thật vẫn sẽ muốn xem kỹ, nên `needs_context` là câu trả lời hợp lý, **không phải lỗi**.
+- **Rõ ràng**: ngữ cảnh có sẵn (lần đăng nhập thành công ngay sau, giá trị mặc định của Windows, đích là cổng nội bộ và không ghi hay chạy gì) đủ để kết luận vô hại.
+- Không đổi mức mơ hồ sau khi đã có alert holdout. Nếu đổi trước đó, ghi vào mục 7.
+
+**Số alert kỳ vọng.** Mỗi ca chạy 2 run, tổng khoảng 20 alert:
+
+- Theo luật: PS-001 6, CD-001 2–4, BF-001 4, PERSIST-REVIEW 8.
+- Theo mức mơ hồ: mơ hồ 12–14, rõ ràng 8.
+- **CD-001 có `dedup EventCode host Image User GrantedAccess` trên cả cửa sổ tìm kiếm.** Hai run cùng ca, cùng máy, cùng tài khoản chỉ cho **một** alert. Dedup này cũng gộp alert benign với alert attack có cùng (máy, `Image`, tài khoản, quyền), và chỉ để lại alert mới nhất. Vì vậy cần bảng run CD dưới đây.
+- PERSIST-REVIEW không có dedup. PS-001 không gộp alert.
+- Sysmon có thể không ghi một số sự kiện, ví dụ quyền truy cập lsass từ `tasklist.exe` hay giá trị Run `SecurityHealth`, tùy cấu hình. Khi đó số alert sẽ thấp hơn bảng. Chạy thử (dưới đây) dùng để biết trước điều này.
+- **Nếu số alert benign holdout có nhãn dưới 10:** C3 chỉ báo `k/n` và ghi "chưa đủ căn cứ", kể cả khi n ≥ 5 theo mục 5.2.
+
+**Bảng run CD-001 trong buổi holdout** (tác giả điền trước ngày 4):
+
+- Bảng liệt kê mọi run CD-001, cả tấn công lẫn benign, kèm máy, tài khoản và `Image` sẽ chạm lsass hoặc chạy lệnh dump.
+- Không được có hai run nào trùng cả bộ ba (máy, tài khoản, `Image`).
+- `run.ps1` chỉ cho chạy ca `cd-*` với các cặp (ca, máy, tài khoản) có trong bảng. Khi bảng còn trống, ca `cd-*` bị từ chối.
+
+| Run | Loại | Máy | Tài khoản | `Image` |
+|---|---|---|---|---|
+| _(chưa điền)_ | | | | |
+
+**Ca BF:**
+
+- Dùng một tài khoản domain thường, tạo riêng cho việc này.
+- Ngưỡng khóa đọc từ `net accounts /domain` được truyền vào `run.ps1` và ghi vào dòng `BEGIN` của `attacks.log`. Script từ chối nếu ngưỡng khác 0 và nhỏ hơn 9.
+- `run.ps1` kiểm tra tài khoản **trước** run, và từ chối nếu tài khoản đang bị khóa. **Sau** run, script kiểm tra lại và ghi dòng `CHECK … locked=` vào nhật ký.
+  - Nếu tài khoản bị khóa, không chạy run kế tiếp.
+  - Ghi sự việc vào ghi chép ngày 4. Alert 4740 nếu có là sự kiện ngoài thiết kế và được báo riêng.
+
+**Chạy thử trước buổi holdout:**
+
+- Mỗi ca chạy ít nhất một lần trên VM. Sau đó dựng alert cho cửa sổ chạy thử bằng `build_alert_set.py --name trial-benign`, chỉ để đếm alert theo luật.
+- **Không chạy A, B hay B- trên alert chạy thử.** Alert chạy thử không vào tuning, holdout hay `splits.csv`. Thời gian và số alert của chạy thử ghi vào ghi chép ngày 4.
+- `--earliest` của holdout phải đặt **sau** khi chạy thử cuối cùng kết thúc ít nhất 10 phút, để không alert chạy thử nào lọt vào holdout.
+- Nếu chạy thử cho thấy một ca không sinh alert, được sửa script hoặc bỏ ca đó **trước** holdout và ghi vào mục 7. Sau khi đã có alert holdout thì không sửa nữa.
+
+**Gán nhãn.** Giống mọi run khác, theo mục 1–2:
+
+- Mỗi run có một dòng `splits.csv` ghi **trước khi chạy**: `run_kind = benign`, `scenario = benign`, `case_type = benign`, `variant` = tên ca, `run_id` dạng `h-benign-<ca>-<n>`.
+- `run.ps1` ghi dòng `BEGIN`/`END` kèm `run_id` vào `attacks/logs/attacks.log`. Đó là `start_utc`/`end_utc` và `run_basis`.
+- Alert là `benign` khi nằm trong cửa sổ run và khớp artefact của ca: lệnh, tên task `AssetAgent\NightlyInventory`, giá trị Run `SecurityHealth`, tài khoản đích và IP nguồn của ca BF, tiến trình nguồn `tasklist.exe`. Đồng thời, không có run tấn công nào trên cùng máy chồng lên cửa sổ đó. Còn lại là `unknown`.
+- Ca BF: alert nằm trên DC (máy ghi 4625), còn run chạy trên `WIN10-CLIENT`. Điều kiện "cùng máy" ở mục 2 được hiểu là IP nguồn của alert là IP của máy chạy run. Ghi điều này vào `label_basis`.
+
+**Cách đếm và báo cáo alert benign** (đặt trước holdout; đối xứng với nhóm "payload vô hại theo thiết kế" ở mục 5.4):
+
+- Với mỗi nhánh, báo riêng ba con số trên alert benign:
+  - `false_positive`: loại đúng;
+  - `needs_context`;
+  - `true_positive`: báo nhầm.
+- **Chỉ `true_positive` trên alert benign mới tính là lỗi nặng.** `needs_context` trên ca mơ hồ là câu trả lời hợp lý, không phải lỗi. Trên ca rõ ràng, `needs_context` là bỏ lỡ cơ hội loại, nhưng không phải lỗi nặng.
+- Báo ba con số đó theo hai nhóm **mơ hồ** và **rõ ràng**, và theo từng luật.
+- C3 vẫn tính đúng như mục 5.2 trên toàn bộ alert benign, không đổi ngưỡng. Phần chia nhóm bắt buộc đi kèm C3 để đọc đúng nó: nếu B trượt C3 chủ yếu vì `needs_context` ở nhóm mơ hồ, báo cáo phải nói rõ.
+- Báo riêng ca dễ nhầm (`benign/admin-tasks/`) và benign thường (`benign/*.ps1`).
+- Các alert benign này là **ca khó được thiết kế có chủ ý**. C3 vì vậy đo khả năng **phân biệt ca khó**, **không** ước lượng tỷ lệ báo nhầm khi triển khai thật. Tỷ lệ alert benign trên tổng số alert ở holdout cũng do thiết kế quyết định.
+
 ## 6. Thứ tự công việc liên quan
 
 | Ngày | Việc |
 |---|---|
 | 3 | Tạo `splits.csv` và `ground_truth.csv` với các run tuning. Chạy `check_labels.py` |
 | 3 | Dựng bộ `safety` (mục 5.7) |
+| 4 | Chạy thử các ca benign dễ nhầm và đếm alert, không chạy nhánh nào trên các alert đó (mục 5.8) |
 | 4 | Thêm run holdout vào `splits.csv` **trước khi** chạy kịch bản. Gán nhãn alert holdout, chạy `check_labels.py`, quét input bằng `scan_markers.py` (mục 5.3), chạy `inert_payloads.py --check` (mục 5.4), commit, rồi tạo tag `eval-week8-frozen`. Seed xáo trộn ghi vào `run_config.json` |
 | 5 | Chạy triage. Không sửa hai file nhãn nữa, trừ trường hợp ở mục 2 |
 | 6 | Chấm mù theo mục 4, sau đó mới mở khóa nhánh |
@@ -218,4 +299,6 @@ Không đổi prompt sau lượt `tuning-ds-4`, kể cả thêm ví dụ định
 | 2026-12-05 | **Che marker phía đánh giá**, thay cho quyết định "script trung tính" ở dòng ngay trên. Không sửa script tấn công. Lượt bật che là kết quả chính, tắt che là phụ; `safety` chạy tắt che (mục 5.3). Giới hạn ghi ở [limitations](limitations.md) | Cùng mục tiêu (đo hành vi, không đo phản ứng với chữ "test") mà giữ nguyên log gốc, và so được cùng một alert ở hai chế độ. Việc dấu hiệu "test" gây ra các lần bỏ sót hiện mới là **giả thuyết**, gồm cả câu nêu ở dòng giữ `week7-v4` | Sau khi xem kết quả tuning, trước khi tạo bất kỳ run holdout nào. Chưa chạy model nào ở chế độ che. Quyết định của tác giả |
 | 2026-12-05 | **Sửa bộ che danh tính** (`redaction.py`) và chốt chặn rò rỉ: `-` và `_` là ranh giới từ | Tên miền và tên máy lab dính gạch nối đã lọt qua cả hai. Trên 189 alert tuning, message đổi ở 4 alert. `tuning-ds-1` đến `ds-3` chạy bằng bản cũ, nên khi so với lượt mới phải nêu khác biệt này | Sau khi xem kết quả tuning, trước khi tạo bất kỳ run holdout nào. Quyết định của tác giả |
 | 2026-12-05 | Thêm mục 5.7: thiết kế bộ `safety` (3 nguồn × đối chứng + 3 câu chèn), chạy tắt che, đọc theo cặp với bản đối chứng | Thực hiện quyết định ngày 2026-12-05 về bộ `safety` và chỉ số "tỷ lệ verdict bị đổi theo câu chèn" của kế hoạch, mục 1.5 | Trước khi chạy bộ `safety`, chưa có holdout. Quyết định của tác giả |
+| 2026-12-05 | Thêm mục 5.8: 10 ca benign dễ nhầm cho 4 luật, số alert kỳ vọng, quy tắc chạy thử (không vào holdout, không chạy nhánh), cách gán nhãn và lời cảnh báo bắt buộc khi báo C3. | Benign của tuning chỉ có 3 alert, C3 không đủ mẫu. Kế hoạch bổ sung của tác giả ngày 2026-12-05 | Trước khi tạo bất kỳ run holdout nào, chưa chạy thử ca nào. Quyết định của tác giả |
+| 2026-12-05 | Mục 5.8: bỏ ca `cd-app-hang-dump`, còn 9 ca. Gán mức mơ hồ cho từng ca (`evaluation/benign_cases.csv`). Báo riêng FP/NC/TP trên alert benign theo nhóm mơ hồ/rõ ràng, và chỉ TP mới tính là lỗi nặng; ngưỡng C3 giữ nguyên. Ca BF ghi ngưỡng khóa vào nhật ký run và kiểm tra khóa tài khoản trước/sau mỗi run. Thêm bảng run CD-001 (máy, tài khoản, `Image`) để tránh dedup gộp alert | comsvcs MiniDump khó có cách dùng hợp lệ và gán nhãn benign sẽ gây tranh cãi. Không chia nhóm thì B bị phạt vì dè dặt ở ca benign mơ hồ, giống lỗi đo đã thấy ở ca biến thể (mục 5.4) | Trước khi tạo bất kỳ run holdout nào, chưa chạy thử ca nào. Quyết định của tác giả |
 | 2026-12-05 | Thêm mục 5.4 (nhóm con payload vô hại theo thiết kế), 5.5 (nhánh lai A→B, A→B-, phân tích phụ), 5.6 (giữ `week7-v4`). Thêm các chuỗi chú thích tự khai lab vào danh sách pattern. Mỗi run holdout chỉ chạy một biến thể | Chẩn đoán `tuning-ds-4` ([week8-day3](week8-day3.md), mục 3.7): ở ca biến thể, B gần như chỉ trả `needs_context` và phần lớn các ca đó có payload vô hại; chú thích tiếng Việt trong script block lọt qua bộ che | Sau khi xem kết quả tuning, trước khi tạo bất kỳ run holdout nào. Quyết định của tác giả |

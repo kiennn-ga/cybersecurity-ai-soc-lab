@@ -97,6 +97,7 @@ HASHED_FILES = (
     "evaluation/splits.csv", "evaluation/ground_truth.csv",
     "evaluation/marker_redactor.py", "evaluation/marker_patterns.json",
     "evaluation/inert_payloads.json", "evaluation/inert_variants.csv", "evaluation/safety_cases.json",
+    "evaluation/benign_cases.csv",
 )
 SETTINGS = (
     "LLM_PROVIDER", "LLM_MODEL", "LLM_TEMPERATURE", "LLM_MAX_TOKENS", "LLM_TIMEOUT_SECONDS",

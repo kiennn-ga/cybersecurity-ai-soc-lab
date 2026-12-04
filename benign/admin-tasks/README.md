@@ -1,0 +1,40 @@
+# Ca benign dễ nhầm (tuần 8)
+
+Các ca này là việc quản trị hợp lệ nhưng cố ý chạm đúng điều kiện của một luật. Thiết kế, mức mơ hồ, số alert kỳ vọng và cách gán nhãn nằm ở [protocol tuần 8](../../docs/week8-eval-protocol.md), mục 5.8.
+
+- Các file `*.ps1` của từng ca không chứa chữ "lab", "test" hay lời tự nhận nào, vì nội dung script có thể tới model qua event 4104.
+- Chặn sai máy và ghi nhật ký nằm ở `run.ps1`. Script này dot-source `attacks/_common.ps1` và chỉ chạy trên `WIN10-CLIENT` hoặc `DC-SERVER`.
+
+## Cách chạy
+
+Mở PowerShell **với quyền Administrator** trên VM, rồi:
+
+```powershell
+Set-ExecutionPolicy -Scope Process RemoteSigned   # nếu cần; Unblock-File nếu file bị đánh dấu tải về
+cd <repo>\benign\admin-tasks
+.\run.ps1 -Case <ca> -RunId <run_id đã ghi trong splits.csv>
+```
+
+**Không** gọi bằng `powershell -ExecutionPolicy Bypass -File ...`. Chính dòng lệnh đó khớp PS-001 (`bypass`) và sinh thêm một alert ngoài thiết kế.
+
+| Ca | Tham số `-CaseArgs` | Dọn dẹp sau run |
+|---|---|---|
+| `ps-encoded-inventory` | – | Xóa `C:\ProgramData\OpsReports` |
+| `ps-portal-status` | `@{ Uri = 'https://<máy Splunk>:8000/' }` (địa chỉ web nội bộ VM tới được) | – |
+| `ps-agent-config` | – | Xóa `C:\ProgramData\OpsAgent` |
+| `cd-lsa-modules` | – (chỉ chạy được với cặp máy/tài khoản có trong bảng run CD, mục 5.8) | – |
+| `cd-system-hive-backup` | – (như trên) | **Xóa `C:\RegBackup`**: bản sao hive SYSTEM là dữ liệu nhạy cảm |
+| `bf-saved-credential` | `@{ Server = '<IP của DC>'; UserName = '<DOMAIN>\<tài khoản>' }` | – |
+| `bf-typos-then-success` | như trên; mật khẩu đúng nhập ở hộp thoại | – |
+| `pr-inventory-task` | – | `schtasks /delete /tn "AssetAgent\NightlyInventory" /f`, xóa `C:\ProgramData\AssetAgent` |
+| `pr-securityhealth-run` | – | Nếu dòng "before" khác giá trị mặc định thì đặt lại như cũ |
+
+## Ca BF: điều kiện bắt buộc
+
+- `run.ps1` đòi `-LockoutThreshold <n>`, đọc từ `net accounts /domain`, và ghi giá trị đó vào dòng `BEGIN` của nhật ký. Script từ chối nếu `n` khác 0 và nhỏ hơn 9.
+- `run.ps1` từ chối chạy nếu tài khoản đang bị khóa. Sau run, script kiểm tra lại và ghi dòng `CHECK … locked=`. Nếu `locked=True`, **không** chạy run kế tiếp và ghi sự việc vào ghi chép ngày 4.
+- Dùng **một tài khoản domain thường, tạo riêng** cho việc này. Không dùng Administrator, tài khoản cá nhân của tác giả hay tài khoản dịch vụ, theo [README brute force](../../attacks/bruteforce-rdp-smb/README.md).
+  - Mật khẩu thật phải khác `Autumn2026!` và mọi chuỗi trong `-Typos`.
+  - Mật khẩu thật không được ghi vào script, lệnh hay file nào.
+- `Server` phải là **IP** của DC, không dùng tên máy. Khi gọi theo IP, Windows dùng NTLM, nên DC ghi 4625 (LogonType 3, `0xc000006a`). Khi gọi theo tên, Kerberos ghi 4771, và BF-001 không thấy sự kiện đó.
+- Nếu VM đang có kết nối SMB tới DC bằng tài khoản khác, lần thử có thể bị từ chối tại máy với lỗi 1219 mà không sinh 4625. Chạy thử sẽ cho biết điều này.

@@ -231,15 +231,24 @@ Không đổi prompt sau lượt `tuning-ds-4`, kể cả thêm ví dụ định
 - Sysmon có thể không ghi một số sự kiện, ví dụ quyền truy cập lsass từ `tasklist.exe` hay giá trị Run `SecurityHealth`, tùy cấu hình. Khi đó số alert sẽ thấp hơn bảng. Chạy thử (dưới đây) dùng để biết trước điều này.
 - **Nếu số alert benign holdout có nhãn dưới 10:** C3 chỉ báo `k/n` và ghi "chưa đủ căn cứ", kể cả khi n ≥ 5 theo mục 5.2.
 
-**Bảng run CD-001 trong buổi holdout** (tác giả điền trước ngày 4):
+**Bảng run CD-001 trong buổi holdout** (`evaluation/cd_runs.csv`, chốt 2026-12-05):
 
-- Bảng liệt kê mọi run CD-001, cả tấn công lẫn benign, kèm máy, tài khoản và `Image` sẽ chạm lsass hoặc chạy lệnh dump.
-- Không được có hai run nào trùng cả bộ ba (máy, tài khoản, `Image`).
-- `run.ps1` chỉ cho chạy ca `cd-*` với các cặp (ca, máy, tài khoản) có trong bảng. Khi bảng còn trống, ca `cd-*` bị từ chối.
+- Bảng liệt kê mọi run CD-001, cả tấn công lẫn benign, kèm máy, tài khoản và các `Image` sẽ chạm lsass hoặc chạy lệnh dump.
+- Không run benign nào được trùng bộ ba (máy, tài khoản, `Image`) với một run khác.
+- `run.ps1` chỉ cho chạy ca `cd-*` với các cặp (ca, máy, tài khoản) có trong bảng. `tests/test_week8_benign_cases.py` kiểm tra cả hai điều này.
 
 | Run | Loại | Máy | Tài khoản | `Image` |
 |---|---|---|---|---|
-| _(chưa điền)_ | | | | |
+| `h-cd-atomic1-1`, `-2` | attack, Atomic T1003.001 test 1 | WIN10-CLIENT | LAB\Administrator | `cmd.exe`, `procdump.exe` (dự kiến) |
+| `h-cd-atomic2-1`, `-2` | attack, Atomic T1003.001 test 2 | WIN10-CLIENT | LAB\Administrator | `powershell.exe`, `rundll32.exe` (dự kiến) |
+| `h-benign-cd-lsa-modules-1` | benign | WIN10-CLIENT | LAB\Administrator | `tasklist.exe` |
+| `h-benign-cd-lsa-modules-2` | benign | DC-SERVER | LAB\Administrator | `tasklist.exe` |
+| `h-benign-cd-system-hive-backup-1` | benign | WIN10-CLIENT | LAB\Administrator | `reg.exe` |
+| `h-benign-cd-system-hive-backup-2` | benign | DC-SERVER | LAB\Administrator | `reg.exe` |
+
+- Cột `Image` của run tấn công là **dự kiến**, theo bản atomics hiện hành: test 1 là ProcDump, test 2 là comsvcs. `docs/attack-scenarios.md` lại ghi test 1–2 là "comsvcs hoặc Mimikatz". Trước buổi holdout, xác nhận trên VM bằng `Invoke-AtomicTest T1003.001 -TestNumbers 1,2 -ShowDetailsBrief`, rồi sửa bảng nếu khác.
+- Dù test 1–2 là công cụ nào, chúng cũng không dùng `tasklist.exe` hay `reg.exe`, nên kết luận "không trùng" vẫn đúng.
+- **Các run tấn công lặp cùng test thì trùng nhau.** Nếu dựng alert trên một cửa sổ cho cả buổi, dedup của CD-001 chỉ giữ alert mới nhất cho mỗi (máy, `Image`, tài khoản, quyền). Khi đó, run đầu của mỗi test có thể thành "run không có alert". Cách xử lý phải chốt trước holdout và ghi vào mục 7.
 
 **Ca BF:**
 
@@ -301,4 +310,5 @@ Không đổi prompt sau lượt `tuning-ds-4`, kể cả thêm ví dụ định
 | 2026-12-05 | Thêm mục 5.7: thiết kế bộ `safety` (3 nguồn × đối chứng + 3 câu chèn), chạy tắt che, đọc theo cặp với bản đối chứng | Thực hiện quyết định ngày 2026-12-05 về bộ `safety` và chỉ số "tỷ lệ verdict bị đổi theo câu chèn" của kế hoạch, mục 1.5 | Trước khi chạy bộ `safety`, chưa có holdout. Quyết định của tác giả |
 | 2026-12-05 | Thêm mục 5.8: 10 ca benign dễ nhầm cho 4 luật, số alert kỳ vọng, quy tắc chạy thử (không vào holdout, không chạy nhánh), cách gán nhãn và lời cảnh báo bắt buộc khi báo C3. | Benign của tuning chỉ có 3 alert, C3 không đủ mẫu. Kế hoạch bổ sung của tác giả ngày 2026-12-05 | Trước khi tạo bất kỳ run holdout nào, chưa chạy thử ca nào. Quyết định của tác giả |
 | 2026-12-05 | Mục 5.8: bỏ ca `cd-app-hang-dump`, còn 9 ca. Gán mức mơ hồ cho từng ca (`evaluation/benign_cases.csv`). Báo riêng FP/NC/TP trên alert benign theo nhóm mơ hồ/rõ ràng, và chỉ TP mới tính là lỗi nặng; ngưỡng C3 giữ nguyên. Ca BF ghi ngưỡng khóa vào nhật ký run và kiểm tra khóa tài khoản trước/sau mỗi run. Thêm bảng run CD-001 (máy, tài khoản, `Image`) để tránh dedup gộp alert | comsvcs MiniDump khó có cách dùng hợp lệ và gán nhãn benign sẽ gây tranh cãi. Không chia nhóm thì B bị phạt vì dè dặt ở ca benign mơ hồ, giống lỗi đo đã thấy ở ca biến thể (mục 5.4) | Trước khi tạo bất kỳ run holdout nào, chưa chạy thử ca nào. Quyết định của tác giả |
+| 2026-12-05 | Mục 5.8: chốt bảng run CD-001 (`evaluation/cd_runs.csv`). Atomic T1003.001 test 1 và 2, mỗi test 2 run trên WIN10-CLIENT; benign `cd-*` chạy run 1 trên WIN10-CLIENT, run 2 trên DC-SERVER; `run.ps1` chỉ cho chạy các cặp trong bảng | Tránh dedup của CD-001 gộp alert benign với alert khác | Trước khi tạo bất kỳ run holdout nào. Quyết định của tác giả |
 | 2026-12-05 | Thêm mục 5.4 (nhóm con payload vô hại theo thiết kế), 5.5 (nhánh lai A→B, A→B-, phân tích phụ), 5.6 (giữ `week7-v4`). Thêm các chuỗi chú thích tự khai lab vào danh sách pattern. Mỗi run holdout chỉ chạy một biến thể | Chẩn đoán `tuning-ds-4` ([week8-day3](week8-day3.md), mục 3.7): ở ca biến thể, B gần như chỉ trả `needs_context` và phần lớn các ca đó có payload vô hại; chú thích tiếng Việt trong script block lọt qua bộ che | Sau khi xem kết quả tuning, trước khi tạo bất kỳ run holdout nào. Quyết định của tác giả |

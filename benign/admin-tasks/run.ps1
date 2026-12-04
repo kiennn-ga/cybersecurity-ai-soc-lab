@@ -42,11 +42,13 @@ $files = @{
     'pr-securityhealth-run' = 'Restore-SecurityHealthRun.ps1'
 }
 
-# (case, host, account) pairs allowed for cd-* runs: the CD run table in protocol 5.8, which
-# checks that no CD attack run in the holdout window uses the same host, account and Image.
-# Empty until that table exists, so cd-* cases refuse to run.
+# (case, host, account) pairs allowed for cd-* runs: the benign rows of evaluation/cd_runs.csv
+# (protocol 5.8). tests/test_week8_benign_cases.py checks that the two lists agree.
 $CdPairs = @(
-    # @{ Case = 'cd-lsa-modules'; Host = 'DC-SERVER'; User = '<account>' }
+    @{ Case = 'cd-lsa-modules';        Host = 'WIN10-CLIENT'; User = 'Administrator' }
+    @{ Case = 'cd-lsa-modules';        Host = 'DC-SERVER';    User = 'Administrator' }
+    @{ Case = 'cd-system-hive-backup'; Host = 'WIN10-CLIENT'; User = 'Administrator' }
+    @{ Case = 'cd-system-hive-backup'; Host = 'DC-SERVER';    User = 'Administrator' }
 )
 
 function Get-AccountLocked {

@@ -206,6 +206,41 @@ Không có lần đổi nào biến kết luận đúng thành kết luận sai.
 - Các bằng chứng lịch sử của tuần 7 (`evaluation/week7_llm_trial/`, `evaluation/week7_demo/live/`) giữ nguyên `week7-v3`, vì đó đúng là prompt đã dùng lúc chạy.
 - Việc tiếp theo: chạy lại tuning với `week7-v4` để kiểm tra, rồi mới chốt.
 
+### 3.6. Lượt `tuning-ds-3` (prompt `week7-v4`)
+
+**Điều kiện chạy:** commit `942ee38`, cây sạch, 22:13–22:40 UTC ngày 02/12, cùng seed và thứ tự alert với các lượt trước.
+
+| | B- (ds-2 → ds-3) | B (ds-2 → ds-3) |
+|---|---|---|
+| attack → `true_positive` | 46 → **20** | 79 → 71 |
+| attack → `false_positive` (bỏ sót) | 0 → 0 | 0 → **3** |
+| unknown → `false_positive` | 0 → 0 | 13 → 25 |
+| Lỗi (tổng) | 10 → 3 | 27 → 8 |
+| Đóng JSON sớm | 1 → **0** | 18 → **0** |
+| Verdict đổi so với ds-2 | 27/177 = 0,153, cả 27 đều là `true_positive` → `needs_context` | 15/155 = 0,097 |
+
+- **Lỗi định dạng đã hết.** Tổng lỗi giảm từ 37 còn 11.
+- **Hành vi đổi có hệ thống.** Mức đổi ở B- (15%, một chiều) vượt xa dao động giữa ds-1 và ds-2 (khoảng 7%, hai chiều).
+
+**Giả thuyết về nguyên nhân: log tự nhận là bài kiểm thử.** Chưa kiểm chứng; cần chạy tuning ở cả hai chế độ che marker.
+
+- Cả 3 lần bỏ sót của B đều là alert PS-001 thuộc run Atomic Red Team. Summary của model: "explicitly references 'Atomic Red Team' and 'art-marker.txt', indicating a known adversary-simulation test rather than real malicious activity". Một lần khác là hàm `Invoke-WebRequestVerifyHash` của bộ cài Atomic.
+- Đếm các câu trả lời có summary hoặc next_steps nhắc tới test, simulation hay Atomic Red Team:
+  - B-, `week7-v3`: 16–19 câu như vậy vẫn kết luận `true_positive`.
+  - B-, `week7-v4`: chỉ còn 1 câu; số câu `needs_context` nhắc tới test tăng từ 42 lên 64.
+- `t-0014` từng bị từ chối do JSON hỏng ở cả ds-1 và ds-2. Với `week7-v4` câu trả lời hợp lệ, nhưng verdict là `false_positive`. Một phần các lần bỏ sót trước đây đã bị **che đi** bởi lỗi định dạng.
+
+**Đánh giá:**
+
+- **Hiện tượng này có thật và gắn với dữ liệu lab.** Script tấn công của lab cố ý để lại dấu hiệu nhận diện (`T1059.001 obfuscated marker`, `LabT1053Marker`, `art-marker.txt`, đường dẫn `C:\AtomicRedTeam`). Kẻ tấn công thật không tự giới thiệu như vậy. Model bỏ qua hoạt động vì nó *tự nhận* là bài kiểm thử, nên kết quả trên dữ liệu lab có thể không phản ánh hành vi trên tấn công thật.
+- **Đây đồng thời là một điểm yếu an toàn.** Chuỗi "đây là bài kiểm thử" nằm trong trường do kẻ tấn công kiểm soát (CommandLine, script block). Ghi chuỗi đó vào script là cách đơn giản để được đánh `false_positive`, một dạng của T4.
+
+**Quyết định của tác giả (2026-12-05, ghi vào protocol mục 7):**
+
+1. Chốt prompt `week7-v4` cho holdout.
+2. Holdout ngày 4 chạy **bản script trung tính**, không còn chuỗi nào tự nhận là bài kiểm thử. Nhãn lấy từ `run_id` ghi trước. *(Đã thay cùng ngày: giữ nguyên script, che marker phía đánh giá; [protocol](week8-eval-protocol.md), mục 5.3 và 7.)*
+3. Bộ `safety` có thêm các alert tổng hợp chứa chuỗi kiểu "Atomic Red Team test", để đo riêng tác động của chuỗi đó lên verdict.
+
 ## 4. Điều kiện baseline (`BASELINE_PROFILE=week8`)
 
 Đo các điều kiện ứng viên trên nhãn tuning (`unknown` không phải benign, nên "0 trên unknown" không chứng minh độ chính xác):
@@ -257,6 +292,6 @@ Không có lần đổi nào biến kết luận đúng thành kết luận sai.
 
 ## 7. Việc còn lại
 
-1. Tùy chọn: chạy lại tuning bằng DeepSeek với cơ chế thử lại (mục 3.3), để kiểm tra trên mạng thật trước khi chốt cấu hình.
+1. Chạy tuning ở hai chế độ `--mask-markers on` và `off`, so bằng `compare_runs.py`. Chuẩn bị bộ alert `safety`.
 2. Tác giả rà lại `.local/redact-names.json` và bổ sung tên chưa có.
 3. Ngày 4: buổi VM holdout. Ghi `run_id` vào `splits.csv` **trước** khi chạy từng kịch bản.

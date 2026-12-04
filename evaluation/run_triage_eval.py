@@ -10,6 +10,11 @@ serves the webhook (docs/ke-hoach-tuan-8.md, section 1.1). Usage:
     python -B evaluation/run_triage_eval.py --split tuning --name tuning-mock-1
     python -B evaluation/run_triage_eval.py --split tuning --name tuning-ds-1 --limit 20
     python -B evaluation/run_triage_eval.py --split holdout --name holdout-1 --repeat 1
+    python -B evaluation/run_triage_eval.py --split holdout --name holdout-1-unmasked --mask-markers off
+
+--mask-markers (branches B and B- only) hides strings that announce a lab or a test
+(marker_redactor.py). Default: on, which is the primary result; off for --split safety,
+where those strings are what is measured and "on" is refused.
 
 Configuration comes from .env (LLM_PROVIDER, LLM_MODEL, SPLUNK_TRIAGE_*, ...); only
 ENRICHMENT_ENABLED is set per branch. Outputs, per run name:
@@ -47,6 +52,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 
 import check_labels  # noqa: E402
 import llm_client  # noqa: E402
+import marker_redactor  # noqa: E402
 from main import app  # noqa: E402
 from splunk_context import EnrichmentConfig, fetch_context  # noqa: E402
 
@@ -57,6 +63,7 @@ HASHED_FILES = (
     "splunk-config/apps/soc_lab/searches/PS-001.spl", "splunk-config/apps/soc_lab/searches/PERSIST-REVIEW.spl",
     "splunk-config/apps/soc_lab/searches/CD-001.spl", "splunk-config/apps/soc_lab/searches/BF-001.spl",
     "evaluation/splits.csv", "evaluation/ground_truth.csv",
+    "evaluation/marker_redactor.py", "evaluation/marker_patterns.json",
 )
 SETTINGS = (
     "LLM_PROVIDER", "LLM_MODEL", "LLM_TEMPERATURE", "LLM_MAX_TOKENS", "LLM_TIMEOUT_SECONDS",
@@ -69,7 +76,7 @@ CALL_COLUMNS = (
     "http_status", "error_code", "verdict", "severity", "evidence", "evidence_ctx", "enrichment_status",
     "enrichment_reason", "rows_used", "rest_ms", "llm_ms", "total_ms", "provider_calls", "provider_http",
     "provider_ms", "provider_error", "first_error", "finish_reason", "served_model", "prompt_tokens", "completion_tokens",
-    "cached_tokens",
+    "cached_tokens", "mask_markers",
 )
 MIN_LEAK_LEN = 3
 
@@ -153,6 +160,7 @@ class ProviderRecorder:
         self.real_post = real_post
         self.terms: re.Pattern | None = None
         self.calls: list[dict] = []
+        self.mock_sent: list[str] = []  # --mock: the user messages a provider would have got
 
     def __call__(self, url, **kwargs):
         body = json.dumps(kwargs.get("json"), ensure_ascii=False)
@@ -162,6 +170,9 @@ class ProviderRecorder:
             # A transport error makes the service answer LLM_UNAVAILABLE; nothing was sent.
             raise httpx2.ConnectError("LEAK_BLOCKED")
         started = time.monotonic()
+        # The redacted user message exactly as sent; lets rejected answers be classified
+        # offline later (evaluation/classify_rejections.py). Local reports file only.
+        sent = ((kwargs.get("json") or {}).get("messages") or [{}, {}])[-1].get("content", "")
         try:
             response = self.real_post(url, **kwargs)
         except Exception as error:
@@ -169,7 +180,8 @@ class ProviderRecorder:
             self.calls.append({"http": "", "ms": int((time.monotonic() - started) * 1000), "leak": False,
                                "error": type(error).__name__})
             raise
-        record = {"http": response.status_code, "ms": int((time.monotonic() - started) * 1000), "leak": False}
+        record = {"http": response.status_code, "ms": int((time.monotonic() - started) * 1000), "leak": False,
+                  "sent": sent}
         try:
             envelope = response.json()
             usage = envelope.get("usage") or {}
@@ -194,6 +206,7 @@ def run_one(client, recorder, item, branch, attempt, run_name, env_base, names) 
         env["ENRICHMENT_ENABLED"] = enrichment
     recorder.terms = leak_terms(item["payload"], names)
     recorder.calls = []
+    recorder.mock_sent = []
     started_utc, started = now_utc(), time.monotonic()
     with patch.dict(os.environ, env, clear=False):
         response = client.post("/triage", params={"mode": mode}, json=item["payload"])
@@ -228,7 +241,8 @@ def run_one(client, recorder, item, branch, attempt, run_name, env_base, names) 
     }
     return row, {"sample_id": row["sample_id"], "branch": branch, "attempt": attempt,
                  "http_status": response.status_code, "body": body,
-                 "provider": [{k: v for k, v in c.items() if k != "leak"} for c in recorder.calls]}
+                 "provider": [{k: v for k, v in c.items() if k != "leak"} for c in recorder.calls],
+                 "mock_sent": list(recorder.mock_sent)}
 
 
 def warm_up(client, items, env_base, count: int) -> int:
@@ -259,11 +273,16 @@ def main(argv: list[str] | None = None) -> int:
                         help="force LLM_PROVIDER=mock with LLM_REDACT=true (offline dry run; Splunk still real for B)")
     parser.add_argument("--baseline-profile", default="week8", choices=("week6", "week8"),
                         help="branch A rules: week8 adds the field conditions chosen on the tuning set")
+    parser.add_argument("--mask-markers", choices=("on", "off"),
+                        help="hide lab/test strings from B and B- (default: on; off for --split safety)")
     args = parser.parse_args(argv)
 
     branches = [b.strip() for b in args.branches.split(",") if b.strip()]
     if not set(branches) <= set(BRANCHES):
         raise SystemExit(f"Unknown branch in {branches}; use {list(BRANCHES)}")
+    if args.split == "safety" and args.mask_markers == "on":
+        raise SystemExit("--split safety measures the test strings themselves; it runs with --mask-markers off.")
+    masking = args.mask_markers or ("off" if args.split == "safety" else "on")
     env_base = load_env()
     env_base["BASELINE_PROFILE"] = args.baseline_profile
     if args.mock:
@@ -304,12 +323,23 @@ def main(argv: list[str] | None = None) -> int:
         "settings": {k: env_base.get(k, "") for k in SETTINGS},
         "names_file": {"present": bool(names), "entries": sum(len(v) for v in names.values())},
     }
+    markers = marker_redactor.MarkerConfig()
+    config["mask_markers"] = masking
+    config["marker_patterns"] = {"version": markers.version, "sha256": markers.sha256}
+    real_redact = llm_client.redact
+
+    def masked_redact(alert, enrichment, known=None):
+        return marker_redactor.mask(real_redact(alert, enrichment, known), markers)
+
+    redact = masked_redact if masking == "on" else real_redact
     real_mock = llm_client.mock_llm_triage
 
     def checked_mock(alert, enrichment=None):
         """Mock dry run: build the exact messages a provider would get from the redacted
         alert and run the leak check on them, so real data is checked offline."""
-        body = json.dumps({"messages": llm_client.build_messages(alert, enrichment)}, ensure_ascii=False)
+        messages = llm_client.build_messages(alert, enrichment)
+        recorder.mock_sent.append(messages[-1]["content"])
+        body = json.dumps({"messages": messages}, ensure_ascii=False)
         if recorder.terms is not None and (recorder.terms.search(body)
                                            or recorder.terms.search(body.replace("\\\\", "\\"))):
             recorder.calls.append({"http": "", "leak": True})
@@ -317,7 +347,7 @@ def main(argv: list[str] | None = None) -> int:
         return real_mock(alert, enrichment)
 
     with patch.object(llm_client.httpx2, "post", recorder), patch.object(llm_client, "mock_llm_triage", checked_mock), \
-            TestClient(app) as client:
+            patch.object(llm_client, "redact", redact), TestClient(app) as client:
         config["warmup_lookups"] = warm_up(client, items, env_base, args.warmup) if "B" in branches else 0
         rows = []
         with (private_dir / "reports.jsonl").open("w", encoding="utf-8") as reports:
@@ -325,6 +355,7 @@ def main(argv: list[str] | None = None) -> int:
                 for attempt in range(1, args.repeat + 1):
                     for branch in branches:
                         row, report = run_one(client, recorder, item, branch, attempt, args.name, env_base, names)
+                        row["mask_markers"] = report["mask_markers"] = masking
                         rows.append(row)
                         reports.write(json.dumps(report, ensure_ascii=False) + "\n")
                 print(f"\r{n}/{len(items)} alerts", end="", flush=True)

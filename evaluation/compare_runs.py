@@ -10,11 +10,18 @@ Errors are counted separately and never as a verdict change.
 
 import argparse
 import csv
+import json
 import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def masking(name: str) -> str:
+    """The run's --mask-markers flag; runs made before the flag existed were unmasked."""
+    path = ROOT / "evaluation" / "results" / name / "config.json"
+    return json.loads(path.read_text(encoding="utf-8")).get("mask_markers", "off") if path.is_file() else "unknown"
 
 
 def load(name: str) -> dict[tuple[str, str], list[dict]]:
@@ -63,6 +70,7 @@ def main(argv: list[str] | None = None) -> int:
     if len(args.names) < 2:
         parser.error("need at least two runs")
     print(f"# {' vs '.join(args.names)}")
+    print("Marker masking: " + ", ".join(f"{name}={masking(name)}" for name in args.names))
     print("\n".join(compare(args.names)))
     return 0
 

@@ -313,6 +313,11 @@ class RunnerRealProviderTests(RunnerTest):
         self.assertEqual({(r["served_model"], r["prompt_tokens"], r["completion_tokens"], r["cached_tokens"])
                           for r in rows}, {("deepseek-v4-flash", "900", "120", "640")})
         self.assertNotIn(HOST.casefold(), json.dumps(self.sent).casefold())
+        # The local reports file keeps the redacted request for offline classification.
+        reports = [json.loads(line) for line in (self.tmp / ".local" / "eval" / "results" / "ds" / "reports.jsonl")
+                   .read_text(encoding="utf-8").splitlines()]
+        stored = json.loads(reports[0]["provider"][-1]["sent"])
+        self.assertEqual(stored["context"]["host"], "HOST-1")
 
     def test_leak_guard_stops_the_request_before_it_is_sent(self):
         identity = lambda a, e, k=None: redaction.Redaction(a, e, redaction.Redactor({}))

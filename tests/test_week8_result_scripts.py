@@ -10,10 +10,48 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "evaluation"))
 try:
+    import classify_rejections
     import compare_runs
     import summarize_results
 finally:
     sys.path.pop(0)
+
+import json  # noqa: E402
+
+SENT = {"rule_id": "PS-001", "supported_rule": True, "missing_context": [],
+        "context": {"EventCode": "1", "CommandLine": "powershell.exe -NoProfile -enc AAAA"},
+        "enrichment": {"status": "ok", "rows": [{"id": "ctx-1", "time": "1.0", "event_code": "1",
+                                                 "relation": "process", "fields": {"Image": "C:\\p.exe"}}]}}
+GOOD = {"severity": "low", "verdict": "needs_context", "summary": "s", "next_steps": ["n"],
+        "evidence": [{"field": "EventCode", "value": "1"}]}
+
+
+class ClassifyTests(unittest.TestCase):
+    def reason(self, content):
+        return classify_rejections.classify(SENT, content if isinstance(content, str) else json.dumps(content))
+
+    def test_early_close_both_ways(self):
+        closed = '{"severity": "low", "verdict": "needs_context", "summary": "s", "evidence": [' \
+                 '{"field": "Image", "value": "C:\\\\p.exe", "source": "enrichment", "ref": "ctx-1"}]}'
+        self.assertEqual(self.reason(closed), "closed early: next_steps missing")
+        self.assertEqual(self.reason(closed + ' , "next_steps": ["n"]}'), "closed early: trailing next_steps")
+        self.assertEqual(self.reason("not json at all"), "not JSON")
+
+    def test_evidence_reasons(self):
+        self.assertEqual(self.reason({**GOOD, "evidence": [{"field": "User", "value": "x"}]}),
+                         "payload evidence: field not in context")
+        self.assertEqual(self.reason({**GOOD, "evidence": [{"field": "CommandLine", "value": "powershell.exe -NoProfile -enc AAA"}]}),
+                         "payload evidence: value differs (near-copy)")
+        self.assertEqual(self.reason({**GOOD, "evidence": [{"field": "Image", "value": "C:\\p.exe",
+                                                            "source": "enrichment", "ref": "ctx-9"}]}),
+                         "ctx evidence: unknown ref")
+        self.assertEqual(self.reason(GOOD), "passes on re-check")
+
+    def test_other_schema_and_missing_context(self):
+        self.assertEqual(self.reason({**GOOD, "verdict": "maybe"}), "schema: literal_error at verdict")
+        sent = {**SENT, "context": {"EventCode": "1", "CommandLine": "N/A"}}
+        content = json.dumps({**GOOD, "verdict": "true_positive"})
+        self.assertEqual(classify_rejections.classify(sent, content), "conclusive with missing context")
 
 
 def row(sample, branch, label, verdict, status="200", case="variant", **extra):

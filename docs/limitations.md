@@ -42,6 +42,14 @@ Pilot OTRF đã QC/query trên 6026 events, không đổi detection; nhãn cấp
 - Chưa có bộ nhãn/splits formal đã khóa. Khi tác giả tự gán nhãn, phải ghi rõ rủi ro thiên vị và thiếu đánh giá độc lập.
 - Chưa xác nhận một lần freeze baseline/prompt cho đánh giá AI chính thức. Cần ghi phiên bản trước lần đánh giá theo protocol; không coi tag `baseline-frozen` là đã tồn tại hoặc dữ liệu đã xem là holdout. Tác giả biết các kịch bản lab, nên kết quả trên chúng có lợi thế biết trước bài kiểm.
 - Cỡ mẫu nhỏ (giới hạn bởi thời gian 10 tuần).
+- Tuần 8, che marker kiểm thử trước khi gửi model ([protocol](week8-eval-protocol.md), mục 5.3):
+  - Dữ liệu model thấy khác với log thật.
+  - Che theo danh sách tường minh nên có thể sót.
+  - Model vẫn có thể nhận ra lab qua chi tiết khác, ví dụ `setupsandbox.ps1`, URL `/test`, chú thích trong script của framework.
+  - Chuỗi nằm trong base64 (biến thể `encoded_command`) không được che; model có thể tự giải mã. Biến thể này được báo riêng, đánh dấu "che một phần".
+  - Token thay thế cho model biết dữ liệu đã bị biên tập.
+  - Trên tuning, phần lớn chuỗi bị che thuộc alert `attack` (67 alert, so với 3 `benign` và 5 `unknown`), nên tác động của việc che không đều giữa các lớp.
+- Bộ che danh tính không che tên máy hoặc miền khi tên đó dính liền bằng dấu gạch nối vào một chuỗi khác (ví dụ trong tên task hoặc mã run).
 - *(Điền thêm ở tuần 8-9 sau khi có số liệu thật)*
 
 ## Giới hạn kiểm chứng ngoài lab (external validation)

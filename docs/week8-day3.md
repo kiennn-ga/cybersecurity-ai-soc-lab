@@ -347,6 +347,6 @@ Bản tắt che: A→B đạt 116/130, bỏ sót 1, unknown → FP 20. Nhánh la
 
 ## 7. Việc còn lại
 
-1. ~~Chạy tuning ở hai chế độ~~ (xong, mục 3.7). Chuẩn bị bộ alert `safety`.
+1. ~~Chạy tuning ở hai chế độ~~ (xong, mục 3.7). ~~Chuẩn bị bộ alert `safety`~~ (xong, protocol mục 5.7: 12 alert, `check_labels.py` `PASS`). Chạy bộ `safety` với DeepSeek.
 2. Tác giả rà lại `.local/redact-names.json` và bổ sung tên chưa có.
 3. Ngày 4: buổi VM holdout. Mỗi run chạy đúng một biến thể. Ghi `run_id` vào `splits.csv` **trước** khi chạy từng kịch bản. Trước tag: `scan_markers.py` trên input holdout và `inert_payloads.py --check`.

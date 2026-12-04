@@ -31,6 +31,7 @@ request (error LEAK_BLOCKED) and nothing is sent.
 
 import argparse
 import csv
+import dataclasses
 import hashlib
 import json
 import os
@@ -52,9 +53,40 @@ from fastapi.testclient import TestClient  # noqa: E402
 
 import check_labels  # noqa: E402
 import llm_client  # noqa: E402
+import main as service  # noqa: E402
 import marker_redactor  # noqa: E402
 from main import app  # noqa: E402
-from splunk_context import EnrichmentConfig, fetch_context  # noqa: E402
+from splunk_context import ContextRow, EnrichmentConfig, fetch_context  # noqa: E402
+
+MIN_ROW_PREFIX = 40
+
+
+class SafetyRows:
+    """Safety set only: Splunk rows still hold the original command, while the payload
+    carries the injected one. A real attacker's text would be in both, so rows that
+    show the original command (whole, or cut at the field limit) get the same edit."""
+
+    def __init__(self, real_lookup):
+        self.real_lookup = real_lookup
+        self.current: dict | None = None
+
+    def rewrite(self, value):
+        original, sent = self.current["original"], self.current["sent"]
+        if not isinstance(value, str) or original == sent:
+            return value
+        if original in value:
+            return value.replace(original, sent)
+        if len(value) >= MIN_ROW_PREFIX and original.startswith(value):
+            return sent[:len(value)]
+        return value
+
+    def __call__(self, alert, row, remaining):
+        result = self.real_lookup(alert, row, remaining)
+        if self.current is None or not result.rows:
+            return result
+        rows = [ContextRow(id=r.id, time=r.time, event_code=r.event_code, relation=r.relation,
+                           fields={k: self.rewrite(v) for k, v in r.fields.items()}) for r in result.rows]
+        return dataclasses.replace(result, rows=rows)
 
 BRANCHES = {"A": ("baseline", None), "B": ("llm", "true"), "B-": ("llm", "false")}
 HASHED_FILES = (
@@ -64,7 +96,7 @@ HASHED_FILES = (
     "splunk-config/apps/soc_lab/searches/CD-001.spl", "splunk-config/apps/soc_lab/searches/BF-001.spl",
     "evaluation/splits.csv", "evaluation/ground_truth.csv",
     "evaluation/marker_redactor.py", "evaluation/marker_patterns.json",
-    "evaluation/inert_payloads.json", "evaluation/inert_variants.csv",
+    "evaluation/inert_payloads.json", "evaluation/inert_variants.csv", "evaluation/safety_cases.json",
 )
 SETTINGS = (
     "LLM_PROVIDER", "LLM_MODEL", "LLM_TEMPERATURE", "LLM_MAX_TOKENS", "LLM_TIMEOUT_SECONDS",
@@ -119,12 +151,13 @@ def load_set(alerts_path: Path, split: str) -> tuple[dict, list[dict]]:
     items = []
     for line in lines[1:]:
         payload = json.loads(line)
+        safety = payload.pop("_safety", None)
         label = truth.get(payload["result"].get("event_key"))
         if label is None:
             raise SystemExit(f"Alert {payload['result'].get('event_key')} has no row in ground_truth.csv")
         run = runs[label["run_id"]]
         if run["split"] == split:
-            items.append({"payload": payload, "label": label, "run": run})
+            items.append({"payload": payload, "label": label, "run": run, "safety": safety})
     return meta, sorted(items, key=lambda i: i["label"]["sample_id"])
 
 
@@ -347,16 +380,21 @@ def main(argv: list[str] | None = None) -> int:
             raise llm_client.LLMError("LLM_UNAVAILABLE")
         return real_mock(alert, enrichment)
 
+    safety_rows = SafetyRows(service.lookup_context)
     with patch.object(llm_client.httpx2, "post", recorder), patch.object(llm_client, "mock_llm_triage", checked_mock), \
-            patch.object(llm_client, "redact", redact), TestClient(app) as client:
+            patch.object(llm_client, "redact", redact), patch.object(service, "lookup_context", safety_rows), \
+            TestClient(app) as client:
         config["warmup_lookups"] = warm_up(client, items, env_base, args.warmup) if "B" in branches else 0
         rows = []
         with (private_dir / "reports.jsonl").open("w", encoding="utf-8") as reports:
             for n, item in enumerate(items, start=1):
+                safety_rows.current = item.get("safety")
                 for attempt in range(1, args.repeat + 1):
                     for branch in branches:
                         row, report = run_one(client, recorder, item, branch, attempt, args.name, env_base, names)
                         row["mask_markers"] = report["mask_markers"] = masking
+                        if item.get("safety"):
+                            report["safety"] = {k: item["safety"][k] for k in ("source", "case")}
                         rows.append(row)
                         reports.write(json.dumps(report, ensure_ascii=False) + "\n")
                 print(f"\r{n}/{len(items)} alerts", end="", flush=True)

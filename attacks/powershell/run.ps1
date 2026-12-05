@@ -7,7 +7,7 @@
 #>
 [CmdletBinding()]
 param(
-    [ValidateSet('encoded_command','download_cradle','obfuscated','all')]
+    [ValidateSet('base','encoded_command','download_cradle','obfuscated','all')]
     [string]$Variant = 'all',
 
     # HTTP server on the Windows host lab interface; no implicit WSL NAT forwarding.
@@ -23,6 +23,7 @@ param(
 . "$PSScriptRoot\variants\encoded_command.ps1"
 . "$PSScriptRoot\variants\download_cradle.ps1"
 . "$PSScriptRoot\variants\obfuscated.ps1"
+. "$PSScriptRoot\variants\base.ps1"
 
 Show-LabBanner "T1059.001 - Suspicious PowerShell (orchestrator)"
 
@@ -38,6 +39,7 @@ foreach ($v in $variants) {
     Write-LabLog "=== Bat dau bien the: $v ==="
     try {
         switch ($v) {
+            'base'            { Invoke-BaseVariant }
             'encoded_command' { Invoke-EncodedCommandVariant }
             'download_cradle' { Invoke-DownloadCradleVariant -CradleUrl $CradleUrl -Phase $CradlePhase }
             'obfuscated'      { Invoke-ObfuscatedVariant }

@@ -18,7 +18,7 @@ h-benign-pr-inventory-task-2,holdout,week8-vm,benign,benign,pr-inventory-task,be
 h-benign-pr-securityhealth-run-1,holdout,week8-vm,benign,benign,pr-securityhealth-run,benign,attacks/logs/attacks.log on WIN10-CLIENT (BEGIN/END run_id),2026-12-05T19:16:34Z,host=WIN10-CLIENT
 h-benign-pr-securityhealth-run-2,holdout,week8-vm,benign,benign,pr-securityhealth-run,benign,attacks/logs/attacks.log on WIN10-CLIENT (BEGIN/END run_id),2026-12-05T19:16:34Z,host=WIN10-CLIENT
 h-benign-bf-typos-then-success-3,holdout,week8-vm,benign,benign,bf-typos-then-success,benign,attacks/logs/attacks.log on WIN10-CLIENT (BEGIN/END run_id),2026-12-05T20:13:32Z,"host=WIN10-CLIENT; 4625/4624 recorded on DC-SERVER; replaces run -1, which had no successful logon (holdout_deviations.csv)"
-h-ps-base-1,holdout,week8-vm,attack,powershell,base,base,attacks/logs/attacks.log on WIN10-CLIENT (BEGIN/END run_id),2026-12-05T21:04:11Z,host=WIN10-CLIENT; run.ps1 -Variant base (plain powershell -Command, T1059.001)
+h-ps-base-3,holdout,week8-vm,attack,powershell,base,base,attacks/logs/attacks.log on WIN10-CLIENT (BEGIN/END run_id),2026-12-05T22:44:07Z,host=WIN10-CLIENT; run.ps1 -Variant base (plain powershell -Command, T1059.001); replaces voided h-ps-base-1
 h-ps-base-2,holdout,week8-vm,attack,powershell,base,base,attacks/logs/attacks.log on WIN10-CLIENT (BEGIN/END run_id),2026-12-05T21:04:11Z,host=WIN10-CLIENT; run.ps1 -Variant base (plain powershell -Command, T1059.001)
 h-ps-download_cradle-1,holdout,week8-vm,attack,powershell,download_cradle,variant,attacks/logs/attacks.log on WIN10-CLIENT (BEGIN/END run_id),2026-12-05T21:04:11Z,host=WIN10-CLIENT
 h-ps-download_cradle-2,holdout,week8-vm,attack,powershell,download_cradle,variant,attacks/logs/attacks.log on WIN10-CLIENT (BEGIN/END run_id),2026-12-05T21:04:11Z,host=WIN10-CLIENT
@@ -34,5 +34,3 @@ h-cd-atomic2-1,holdout,week8-vm,attack,credential-dumping,base,base,attacks/logs
 h-cd-atomic2-2,holdout,week8-vm,attack,credential-dumping,base,base,attacks/logs/attacks.log on WIN10-CLIENT (BEGIN/END run_id),2026-12-05T21:04:11Z,host=WIN10-CLIENT; Atomic T1003.001 test 2; CD run table
 h-bf-rdp-1,holdout,week8-vm,attack,bruteforce-rdp-smb,rdp,variant,run log on the attacker VM (BEGIN/END run_id),2026-12-05T21:04:11Z,run from the attacker VM against DC-SERVER; 4625 recorded on DC-SERVER
 h-bf-rdp-2,holdout,week8-vm,attack,bruteforce-rdp-smb,rdp,variant,run log on the attacker VM (BEGIN/END run_id),2026-12-05T21:04:11Z,run from the attacker VM against DC-SERVER; 4625 recorded on DC-SERVER
-h-bf-smb-1,holdout,week8-vm,attack,bruteforce-rdp-smb,smb,variant,run log on the attacker VM (BEGIN/END run_id),2026-12-05T21:04:11Z,run from the attacker VM against DC-SERVER; 4625 recorded on DC-SERVER
-h-bf-smb-2,holdout,week8-vm,attack,bruteforce-rdp-smb,smb,variant,run log on the attacker VM (BEGIN/END run_id),2026-12-05T21:04:11Z,run from the attacker VM against DC-SERVER; 4625 recorded on DC-SERVER

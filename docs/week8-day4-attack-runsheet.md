@@ -1,4 +1,4 @@
-# Tuần 8, ngày 4 — Runsheet 18 attack run (holdout)
+# Tuần 8, ngày 4 — Runsheet 16 attack run (holdout)
 
 Bảng chạy cho buổi holdout. **Mỗi run_id chạy đúng một lần, một biến thể.** Lệnh tấn công
 cụ thể lấy từ README của từng kịch bản; brute-force theo
@@ -13,7 +13,7 @@ cụ thể lấy từ README của từng kịch bản; brute-force theo
 
 | run_id | host | cách chạy | dọn |
 |---|---|---|---|
-| h-ps-base-1/2 | WIN10 | `.\run.ps1 -Variant base` | — (chỉ in marker) |
+| h-ps-base-2/3 | WIN10 | `.\run.ps1 -Variant base` | — (chỉ in marker) |
 | h-ps-download_cradle-1/2 | WIN10 | `.\run.ps1 -Variant download_cradle -CradlePhase Execute` | xóa file tải (xem README) |
 | h-ps-encoded_command-1 | WIN10 | `.\run.ps1 -Variant encoded_command` | — |
 | h-ps-obfuscated-1 | WIN10 | `.\run.ps1 -Variant obfuscated` | — |
@@ -22,9 +22,8 @@ cụ thể lấy từ README của từng kịch bản; brute-force theo
 | h-cd-atomic1-1/2 | WIN10 | `Invoke-AtomicTest T1003.001 -TestNumbers 1` (ProcDump) | `... -TestNumbers 1 -Cleanup` |
 | h-cd-atomic2-1/2 | WIN10 | `Invoke-AtomicTest T1003.001 -TestNumbers 2` (comsvcs.dll) | `... -TestNumbers 2 -Cleanup` |
 | h-bf-rdp-1/2 | Kali | theo RDP-VALIDATION.md | Unlock-ADAccount + hoàn nguyên (xem file đó) |
-| h-bf-smb-1/2 | Kali | theo RDP-VALIDATION.md | như trên |
 
-> **Cần chốt — SMB:** [README brute-force](../attacks/bruteforce-rdp-smb/README.md) ghi *"nhánh smb cũ… không dùng cho bài B1/B2 mới"*. Nếu không chạy SMB, bỏ `h-bf-smb-1/2` khỏi plan trước khi fill.
+> **SMB đã bỏ** (2026-12-05): [README brute-force](../attacks/bruteforce-rdp-smb/README.md) ghi *"nhánh smb cũ… không dùng cho bài B1/B2 mới"*. `h-bf-smb-1/2` đã gỡ khỏi plan → còn 16 attack run; BF chỉ còn RDP.
 
 > **download_cradle Execute:** cần `serve-payload.ps1` chạy trên host tại `192.168.53.1:8080` trước khi chạy run. Preflight chỉ tải/kiểm hash, không thực thi — holdout cần Execute.
 
@@ -45,18 +44,33 @@ function Write-RunMark($mark,$runId){ $t=(Get-Date).ToUniversalTime().ToString('
 mark(){ printf '[%s] %s attack run_id=%s host=%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$1" "$2" "$(hostname)" >> ~/run-marks.log; }
 ```
 
+**WIN10 — trước Pha B** (nạp module Atomic; sửa lỗi `$IsLinux`, tải prereq ProcDump — chạy một lần):
+```powershell
+$env:PSModulePath = "C:\AtomicRedTeam;$env:PSModulePath"
+$global:IsWindows=$true; $global:IsLinux=$false; $global:IsMacOS=$false
+Import-Module invoke-atomicredteam -Force
+Invoke-AtomicTest T1003.001 -TestNumbers 1,2 -CheckPrereqs -GetPrereqs   # lần đầu, để tải ProcDump
+```
+Không có bước này, cả 4 run CD fail ngay ở import.
+
 ---
 
 ## Pha A — WIN10, PowerShell + persistence (chạy nhanh, nối tiếp)
 
 Mỗi khối: dán `BEGIN`, chạy lệnh (cột trên), dán `END`, rồi dọn.
 
-### 1. h-ps-base-1
+> **Không cần giãn 5 phút ở Pha A.** `powershell_suspicious.spl` (PS-001) và `persistence.spl`
+> không có `bin span=5m`/`dedup`/`stats` — chúng bắn theo **từng event**. Nên hai run giống nhau
+> chạy sát nhau (base-2/base-3, scheduled_task-1/2, registry_run_key-1/2) vẫn cho hai alert riêng,
+> không bị gộp. Chỉ Pha B (CD) và Pha C (BF) mới cần giãn theo lát 5 phút.
+
+### 1. h-ps-base-3  (thay cho h-ps-base-1 đã void — xem holdout_deviations.csv)
 ```powershell
-Write-RunMark BEGIN h-ps-base-1
+Write-RunMark BEGIN h-ps-base-3
 # cd ...\attacks\powershell ; .\run.ps1 -Variant base
-Write-RunMark END h-ps-base-1
+Write-RunMark END h-ps-base-3
 ```
+> **KHÔNG** chạy lại `h-ps-base-1`: id này đã void (lần Atomic full technique 21:26–21:37Z) và đã có mốc trong attacks.log. Dùng `h-ps-base-3`.
 
 ### 2. h-ps-base-2
 ```powershell
@@ -167,11 +181,11 @@ Write-RunMark END h-cd-atomic2-2
 
 ---
 
-## Pha C — Kali, brute force (mỗi run một bucket 5 phút khác nhau)
+## Pha C — Kali, brute force RDP (mỗi run một bucket 5 phút khác nhau)
 
 **Luật:** các run BF cùng nguồn + đích phải ở bucket 5 phút khác nhau (BF-001 gom theo
 `bin _time span=5m`). Trước mỗi `mark BEGIN`, chờ tới mốc :00/:05/:10. Lệnh chạy và dọn theo
-[RDP-VALIDATION.md](../attacks/bruteforce-rdp-smb/RDP-VALIDATION.md).
+[RDP-VALIDATION.md](../attacks/bruteforce-rdp-smb/RDP-VALIDATION.md). (SMB đã bỏ — xem ghi chú trên.)
 
 ### 15. h-bf-rdp-1
 ```bash
@@ -187,26 +201,13 @@ mark BEGIN h-bf-rdp-2
 mark END h-bf-rdp-2
 ```
 
-### 17. h-bf-smb-1  (xem ghi chú SMB ở trên)
-```bash
-mark BEGIN h-bf-smb-1
-# <chạy theo RDP-VALIDATION.md>
-mark END h-bf-smb-1
-```
-
-### 18. h-bf-smb-2  (bucket 5 phút khác #17)
-```bash
-mark BEGIN h-bf-smb-2
-# <chạy theo RDP-VALIDATION.md>
-mark END h-bf-smb-2
-```
-
 ---
 
 ## Sau buổi chạy
 
-1. Copy log về host: `attacks\logs\attacks.log` của WIN10 → `.local/vm-logs/win10-attacks.log`;
-   của DC (nếu có run trên DC) → `.local/vm-logs/dc-attacks.log`; `~/run-marks.log` của Kali →
-   `.local/vm-logs/kali-run-marks.log`.
+1. Copy log về host (18 run đều ở WIN10/Kali): `attacks\logs\attacks.log` của WIN10 →
+   `.local/vm-logs/win10-attacks.log`; `~/run-marks.log` của Kali → `.local/vm-logs/kali-run-marks.log`.
 2. Chạy `python -B evaluation/fill_holdout_runs.py .local/vm-logs/*.log` để điền giờ vào `splits.csv`.
-3. Báo giờ END cuối cùng để dựng tập alert holdout (`build_alert_set.py --slice-minutes 5`).
+   Trước đó gửi tôi dòng `BEGIN ... run_id=h-ps-base-1` để chốt giây chính xác trong deviation (exclude).
+3. Báo giờ END cuối cùng để dựng tập alert holdout (`build_alert_set.py --slice-minutes 5`); cửa sổ
+   base-1 21:26–21:37Z bị loại khỏi tập.

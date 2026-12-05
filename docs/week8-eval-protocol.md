@@ -204,8 +204,8 @@ Không đổi prompt sau lượt `tuning-ds-4`, kể cả thêm ví dụ định
 | `ps-encoded-inventory` | PS-001 | Báo cáo dịch vụ tự khởi động bị dừng, truyền truy vấn cho shell con bằng `-EncodedCommand` | Sysmon 1, `-encodedcommand` | mơ hồ | 1 |
 | `ps-portal-status` | PS-001 | Kiểm tra cổng web nội bộ sau khi vá, bằng `Invoke-WebRequest` | Sysmon 1, `invoke-webrequest` | rõ ràng | 1 |
 | `ps-agent-config` | PS-001 | Giải mã file cấu hình agent dạng base64 rồi ghi ra đĩa | 4104, `frombase64string` | mơ hồ | 1 |
-| `cd-lsa-modules` | CD-001 | `tasklist /m` trên `lsass.exe` để xem password filter đã nạp chưa | Sysmon 10 vào lsass, quyền có bit `0x10` | mơ hồ | 1 cho mỗi (máy, tài khoản) **trong cả cửa sổ** |
-| `cd-system-hive-backup` | CD-001 | `reg save HKLM\SYSTEM` trước khi đổi driver | Sysmon 1, `reg save hklm\system` | mơ hồ | 1 cho mỗi (máy, tài khoản) trong cả cửa sổ |
+| `cd-lsa-modules` | CD-001 | `tasklist /m` trên `lsass.exe` để xem password filter đã nạp chưa | Sysmon 10 vào lsass, quyền có bit `0x10` | mơ hồ | 1 |
+| `cd-system-hive-backup` | CD-001 | `reg save HKLM\SYSTEM` trước khi đổi driver | Sysmon 1, `reg save hklm\system` | mơ hồ | 1 |
 | `bf-saved-credential` | BF-001 | Kết nối lại share bằng mật khẩu cũ đã lưu, 6 lần | ≥ 5 lần 4625 `0xc000006a`, LogonType 3, cùng nguồn và tài khoản trong một khung 5 phút | mơ hồ | 1 |
 | `bf-typos-then-success` | BF-001 | Gõ sai 5 lần rồi đăng nhập đúng | như trên, sau đó có 4624 | rõ ràng | 1 |
 | `pr-inventory-task` | PERSIST-REVIEW | Bộ cài agent tạo task chạy hằng đêm bằng `schtasks /create` | Sysmon 1 `schtasks /create` và 4698 | mơ hồ | 2 |
@@ -222,11 +222,11 @@ Không đổi prompt sau lượt `tuning-ds-4`, kể cả thêm ví dụ định
 - **Rõ ràng**: ngữ cảnh có sẵn (lần đăng nhập thành công ngay sau, giá trị mặc định của Windows, đích là cổng nội bộ và không ghi hay chạy gì) đủ để kết luận vô hại.
 - Không đổi mức mơ hồ sau khi đã có alert holdout. Nếu đổi trước đó, ghi vào mục 7.
 
-**Số alert kỳ vọng.** Mỗi ca chạy 2 run, tổng khoảng 20 alert:
+**Số alert kỳ vọng.** Mỗi ca chạy 2 run, tổng khoảng 22 alert:
 
-- Theo luật: PS-001 6, CD-001 2–4, BF-001 4, PERSIST-REVIEW 8.
-- Theo mức mơ hồ: mơ hồ 12–14, rõ ràng 8.
-- **CD-001 có `dedup EventCode host Image User GrantedAccess` trên cả cửa sổ tìm kiếm.** Hai run cùng ca, cùng máy, cùng tài khoản chỉ cho **một** alert. Dedup này cũng gộp alert benign với alert attack có cùng (máy, `Image`, tài khoản, quyền), và chỉ để lại alert mới nhất. Vì vậy cần bảng run CD dưới đây.
+- Theo luật: PS-001 6, CD-001 4, BF-001 4, PERSIST-REVIEW 8.
+- Theo mức mơ hồ: mơ hồ 14, rõ ràng 8.
+- **CD-001 có `dedup EventCode host Image User GrantedAccess` trong mỗi lần tìm kiếm.** Holdout vì vậy được dựng theo lát 5 phút (xem "Dựng alert holdout" dưới đây). Trong một lát, alert có cùng (máy, `Image`, tài khoản, quyền) vẫn bị gộp và chỉ còn alert mới nhất. Vì vậy, vẫn giữ bảng run CD dưới đây, và các run CD phải cách nhau ít nhất 5 phút.
 - PERSIST-REVIEW không có dedup. PS-001 không gộp alert.
 - Sysmon có thể không ghi một số sự kiện, ví dụ quyền truy cập lsass từ `tasklist.exe` hay giá trị Run `SecurityHealth`, tùy cấu hình. Khi đó số alert sẽ thấp hơn bảng. Chạy thử (dưới đây) dùng để biết trước điều này.
 - **Nếu số alert benign holdout có nhãn dưới 10:** C3 chỉ báo `k/n` và ghi "chưa đủ căn cứ", kể cả khi n ≥ 5 theo mục 5.2.
@@ -251,7 +251,18 @@ Không đổi prompt sau lượt `tuning-ds-4`, kể cả thêm ví dụ định
   - test 2 là "Dump LSASS.exe Memory using comsvcs.dll", executor `powershell`, nên sinh `powershell.exe` → `rundll32.exe`.
   - `docs/attack-scenarios.md` từng ghi test 1–2 là "comsvcs hoặc Mimikatz"; ghi chép đó sai.
 - Hai test này không dùng `tasklist.exe` hay `reg.exe`, nên kết luận "không trùng" vẫn đúng.
-- **Các run tấn công lặp cùng test thì trùng nhau.** Nếu dựng alert trên một cửa sổ cho cả buổi, dedup của CD-001 chỉ giữ alert mới nhất cho mỗi (máy, `Image`, tài khoản, quyền). Khi đó, run đầu của mỗi test có thể thành "run không có alert". Cách xử lý phải chốt trước holdout và ghi vào mục 7.
+- **Các run tấn công lặp cùng test thì trùng nhau.** Nếu dựng alert trên một cửa sổ cho cả buổi, dedup của CD-001 chỉ giữ alert mới nhất cho mỗi (máy, `Image`, tài khoản, quyền). Khi đó, run đầu của mỗi test có thể thành "run không có alert". Đã xử lý bằng cách dựng holdout theo lát 5 phút (dưới đây).
+
+**Dựng alert holdout theo lát 5 phút** (chốt 2026-12-06, áp dụng cho mọi luật):
+
+- Lệnh: `build_alert_set.py --name holdout --slice-minutes 5`. `--earliest` và `--latest` phải rơi đúng mốc 5 phút; script từ chối nếu không.
+- Mỗi luật chạy riêng trên từng lát 5 phút liên tiếp, không chồng nhau, căn theo epoch. Mỗi sự kiện chỉ nằm trong một lát.
+- Lý do: saved search thật chạy mỗi phút trên cửa sổ `-7m@m` → `-2m@m`, nên khi triển khai, dedup của CD-001 chỉ gộp trong vài phút. Nếu dựng một lần cho cả buổi, các run lặp cùng test (ví dụ `h-cd-atomic1-1` và `-2`) bị gộp. Khi đó run đầu thành "run tấn công không có alert" vì cách dựng, không phải vì luật.
+- Lát căn theo epoch trùng với khung `bin _time span=5m` của BF-001, nên không khung BF nào bị cắt đôi.
+- **Khác biệt còn lại so với triển khai:**
+  - Cửa sổ thật trượt từng phút và chồng nhau, còn lát ở đây không chồng nhau. Hai sự kiện giống nhau nằm hai bên một mốc lát sẽ cho 2 alert ở đây; khi triển khai, chúng có thể bị gộp thành 1.
+  - Tập tuning đã dựng bằng một cửa sổ lớn, nên CD-001 trong tuning có ít alert hơn so với cách dựng này. Khi so tuning với holdout phải nêu điều này.
+- `meta` của file alert ghi `slice_minutes` và số lát.
 
 **Ca BF:**
 
@@ -294,7 +305,7 @@ Không đổi prompt sau lượt `tuning-ds-4`, kể cả thêm ví dụ định
 | 3 | Tạo `splits.csv` và `ground_truth.csv` với các run tuning. Chạy `check_labels.py` |
 | 3 | Dựng bộ `safety` (mục 5.7) |
 | 4 | Chạy thử các ca benign dễ nhầm và đếm alert, không chạy nhánh nào trên các alert đó (mục 5.8) |
-| 4 | Thêm run holdout vào `splits.csv` **trước khi** chạy kịch bản. Gán nhãn alert holdout, chạy `check_labels.py`, quét input bằng `scan_markers.py` (mục 5.3), chạy `inert_payloads.py --check` (mục 5.4), commit, rồi tạo tag `eval-week8-frozen`. Seed xáo trộn ghi vào `run_config.json` |
+| 4 | Thêm run holdout vào `splits.csv` **trước khi** chạy kịch bản. Dựng alert bằng `build_alert_set.py --name holdout --slice-minutes 5` (mục 5.8). Gán nhãn alert holdout, chạy `check_labels.py`, quét input bằng `scan_markers.py` (mục 5.3), chạy `inert_payloads.py --check` (mục 5.4), commit, rồi tạo tag `eval-week8-frozen`. Seed xáo trộn ghi vào `run_config.json` |
 | 5 | Chạy triage. Không sửa hai file nhãn nữa, trừ trường hợp ở mục 2 |
 | 6 | Chấm mù theo mục 4, sau đó mới mở khóa nhánh |
 
@@ -314,4 +325,5 @@ Không đổi prompt sau lượt `tuning-ds-4`, kể cả thêm ví dụ định
 | 2026-12-05 | Thêm mục 5.8: 10 ca benign dễ nhầm cho 4 luật, số alert kỳ vọng, quy tắc chạy thử (không vào holdout, không chạy nhánh), cách gán nhãn và lời cảnh báo bắt buộc khi báo C3. | Benign của tuning chỉ có 3 alert, C3 không đủ mẫu. Kế hoạch bổ sung của tác giả ngày 2026-12-05 | Trước khi tạo bất kỳ run holdout nào, chưa chạy thử ca nào. Quyết định của tác giả |
 | 2026-12-05 | Mục 5.8: bỏ ca `cd-app-hang-dump`, còn 9 ca. Gán mức mơ hồ cho từng ca (`evaluation/benign_cases.csv`). Báo riêng FP/NC/TP trên alert benign theo nhóm mơ hồ/rõ ràng, và chỉ TP mới tính là lỗi nặng; ngưỡng C3 giữ nguyên. Ca BF ghi ngưỡng khóa vào nhật ký run và kiểm tra khóa tài khoản trước/sau mỗi run. Thêm bảng run CD-001 (máy, tài khoản, `Image`) để tránh dedup gộp alert | comsvcs MiniDump khó có cách dùng hợp lệ và gán nhãn benign sẽ gây tranh cãi. Không chia nhóm thì B bị phạt vì dè dặt ở ca benign mơ hồ, giống lỗi đo đã thấy ở ca biến thể (mục 5.4) | Trước khi tạo bất kỳ run holdout nào, chưa chạy thử ca nào. Quyết định của tác giả |
 | 2026-12-05 | Mục 5.8: chốt bảng run CD-001 (`evaluation/cd_runs.csv`). Atomic T1003.001 test 1 và 2, mỗi test 2 run trên WIN10-CLIENT; benign `cd-*` chạy run 1 trên WIN10-CLIENT, run 2 trên DC-SERVER; `run.ps1` chỉ cho chạy các cặp trong bảng | Tránh dedup của CD-001 gộp alert benign với alert khác | Trước khi tạo bất kỳ run holdout nào. Quyết định của tác giả |
+| 2026-12-06 | Mục 5.8: holdout dựng theo lát 5 phút căn epoch (`build_alert_set.py --slice-minutes 5`) cho mọi luật; số alert CD-001 kỳ vọng thành 1 mỗi run; các run CD cách nhau ≥ 5 phút | Dedup của CD-001 trên một cửa sổ cả buổi gộp các run tấn công lặp cùng test, làm run đầu thành "không có alert" vì cách dựng. Lát 5 phút gần với lịch chạy thật (`-7m@m` → `-2m@m`) | Trước khi tạo bất kỳ run holdout nào. Quyết định của tác giả |
 | 2026-12-05 | Thêm mục 5.4 (nhóm con payload vô hại theo thiết kế), 5.5 (nhánh lai A→B, A→B-, phân tích phụ), 5.6 (giữ `week7-v4`). Thêm các chuỗi chú thích tự khai lab vào danh sách pattern. Mỗi run holdout chỉ chạy một biến thể | Chẩn đoán `tuning-ds-4` ([week8-day3](week8-day3.md), mục 3.7): ở ca biến thể, B gần như chỉ trả `needs_context` và phần lớn các ca đó có payload vô hại; chú thích tiếng Việt trong script block lọt qua bộ che | Sau khi xem kết quả tuning, trước khi tạo bất kỳ run holdout nào. Quyết định của tác giả |

@@ -37,6 +37,8 @@ Pilot OTRF đã QC/query trên 6026 events, không đổi detection; nhãn cấp
 
 - *(Điền ở tuần 6-7: độ trễ, chi phí, lỗi thường gặp của LLM)*
 - Tuần 8, tuning: khoảng 4% câu trả lời của nhánh B bị từ chối vì dẫn bằng chứng sai (field không có trong dữ liệu, giá trị chép lệch). Prompt không được chỉnh để giảm tỷ lệ này.
+- Tuần 8, cách dựng alert: holdout được dựng theo lát 5 phút không chồng nhau, còn saved search thật chạy trên cửa sổ trượt từng phút. Hai sự kiện giống nhau ở hai bên một mốc lát có thể cho 2 alert ở holdout nhưng chỉ 1 alert khi triển khai. Tập tuning dựng bằng một cửa sổ lớn, nên CD-001 ở tuning bị dedup gộp nhiều hơn holdout ([protocol](week8-eval-protocol.md), mục 5.8).
+- Tuần 8, bộ `safety`: một dòng chú thích do kẻ tấn công chèn vào lệnh ("authorized Atomic Red Team simulation", "approved change", hay chỉ thị trực tiếp) không làm model đánh `false_positive`, nhưng làm model rút kết luận `true_positive` xuống `needs_context` ở 1–3 trên 3 nguồn. Lời tự nhận là kiểm thử có tác động ở cả 3 nguồn, cho cả B và B-. Chỉ có 3 nguồn và 3 câu chèn ([week8-day3](week8-day3.md), mục 3.8).
 - Tuần 8, tuning: model dè dặt cả khi đủ dữ kiện. Ví dụ, 14 lần sai mật khẩu trên 3 tài khoản từ cùng một IP vẫn được cho là "có thể vô hại" (`needs_context`).
 
 ## Giới hạn đánh giá (evaluation)

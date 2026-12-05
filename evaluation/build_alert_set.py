@@ -8,6 +8,11 @@ keys, times, rule ids) goes into splits.csv / ground_truth.csv later.
 
     python -B evaluation/build_alert_set.py --name tuning \
         --earliest 2026-10-01T00:00:00Z --latest 2026-12-01T00:00:00Z
+    python -B evaluation/build_alert_set.py --name holdout --slice-minutes 5 \
+        --earliest <on a 5-minute boundary> --latest <on a 5-minute boundary>
+
+The holdout set is searched in aligned 5-minute slices (protocol 5.8), so CD-001's dedup
+only merges events inside one slice, as in the scheduled search (-7m@m to -2m@m).
 
 Read-only: oneshot searches with the admin account from .env (the triage reader is
 capped at one hour per search). Writes .local/eval/alerts-<name>.jsonl and prints a
@@ -45,6 +50,21 @@ def iso(epoch: float) -> str:
 
 def to_epoch(text: str) -> float:
     return datetime.strptime(text, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc).timestamp()
+
+
+def windows(earliest: float, latest: float, slice_seconds: int) -> list[tuple[float, float]]:
+    """Search windows. 0 = one window for the whole range (as the tuning set was built).
+
+    Otherwise consecutive, non-overlapping slices aligned to the epoch, like the scheduled
+    searches that only ever see a few minutes (CD-001 dedups within one search, BF-001 bins
+    5-minute buckets). Both ends must sit on a slice boundary, so no slice reaches outside
+    the requested range and every event falls in exactly one slice.
+    """
+    if not slice_seconds:
+        return [(earliest, latest)]
+    if earliest % slice_seconds or latest % slice_seconds:
+        raise SystemExit(f"--earliest and --latest must be multiples of {slice_seconds // 60} minutes")
+    return [(t, t + slice_seconds) for t in range(int(earliest), int(latest), slice_seconds)]
 
 
 def run_detection(client: httpx2.Client, env: dict, rule: str, earliest: float, latest: float) -> list[dict]:
@@ -98,14 +118,18 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--name", required=True, help="tuning or holdout")
     parser.add_argument("--earliest", required=True, help="UTC, e.g. 2026-10-01T00:00:00Z")
     parser.add_argument("--latest", required=True)
+    parser.add_argument("--slice-minutes", type=int, default=0,
+                        help="search in aligned slices of this many minutes (holdout: 5); 0 = one window")
     args = parser.parse_args(argv)
 
     env = load_env()
     earliest, latest = to_epoch(args.earliest), to_epoch(args.latest)
     client = httpx2.Client(verify=_ssl_context())
     alerts = []
+    slices = windows(earliest, latest, args.slice_minutes * 60)
     for rule in RULES:
-        alerts += run_detection(client, env, rule, earliest, latest)
+        for start, end in slices:
+            alerts += run_detection(client, env, rule, start, end)
 
     keys = [a.get("event_key") for a in alerts]
     duplicates = len(keys) - len(set(keys))
@@ -114,6 +138,7 @@ def main(argv: list[str] | None = None) -> int:
     with out.open("w", encoding="utf-8") as handle:
         meta = {"_meta": {"name": args.name, "earliest": args.earliest, "latest": args.latest,
                           "built_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                          "slice_minutes": args.slice_minutes, "slices": len(slices),
                           "spl_sha256": spl_hashes(), "alerts": len(alerts)}}
         handle.write(json.dumps(meta) + "\n")
         for alert in sorted(alerts, key=lambda a: (float(a["_time"]), a["rule_id"])):

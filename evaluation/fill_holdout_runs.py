@@ -26,7 +26,9 @@ import check_labels  # noqa: E402
 
 PLAN = ROOT / "evaluation" / "holdout_plan.csv"
 DEVIATIONS = "holdout_deviations.csv"
-LINE = re.compile(r"^\[(?P<time>\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ)\] (?P<mark>BEGIN|END) .*?\brun_id=(?P<run>h-[A-Za-z0-9_.-]+)")
+LINE = re.compile(r"^\[(?P<time>\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ)\] (?P<mark>BEGIN|END) .*?\brun_id=(?P<run>h-[A-Za-z0-9_.-]+)"
+                  r"(?:.*?\bhost=(?P<host>[A-Za-z0-9_.-]+))?")
+PLANNED_HOST = re.compile(r"\bhost=([A-Za-z0-9_.-]+)")
 
 
 def read_logs(paths: list[Path]) -> dict[str, dict[str, list[str]]]:
@@ -35,7 +37,10 @@ def read_logs(paths: list[Path]) -> dict[str, dict[str, list[str]]]:
         for line in path.read_text(encoding="utf-8-sig", errors="replace").splitlines():
             m = LINE.match(line.strip())
             if m:
-                marks.setdefault(m["run"], {"BEGIN": [], "END": []})[m["mark"]].append(m["time"])
+                mark = marks.setdefault(m["run"], {"BEGIN": [], "END": [], "HOST": {}})
+                mark[m["mark"]].append(m["time"])
+                if m["mark"] == "BEGIN" and m["host"]:
+                    mark["HOST"][m["time"]] = m["host"]
     return marks
 
 
@@ -58,8 +63,13 @@ def drop_excluded(marks: dict[str, dict[str, list[str]]], excluded: set[tuple[st
     return windows
 
 
-def build(plan_rows: list[dict], marks: dict[str, dict[str, list[str]]]) -> tuple[list[dict], list[str], list[str]]:
-    """(splits rows for runs that have a log, errors, planned runs not run yet)."""
+def build(plan_rows: list[dict], marks: dict[str, dict[str, list[str]]],
+          host_changes: set[tuple[str, str]] = frozenset()) -> tuple[list[dict], list[str], list[str]]:
+    """(splits rows for runs that have a log, errors, planned runs not run yet).
+
+    The host in the BEGIN line must match host= in the plan notes, unless
+    holdout_deviations.csv records a host_changed for that (run_id, BEGIN time).
+    """
     rows, errors, pending = [], [], []
     planned = {r["run_id"] for r in plan_rows}
     for run_id in sorted(set(marks) - planned):
@@ -77,7 +87,18 @@ def build(plan_rows: list[dict], marks: dict[str, dict[str, list[str]]]) -> tupl
         if start < plan["assigned_at_utc"]:
             errors.append(f"{plan['run_id']}: started {start}, before it was assigned at {plan['assigned_at_utc']}")
             continue
-        rows.append({**{c: plan.get(c, "") for c in check_labels.SPLITS_COLUMNS}, "start_utc": start, "end_utc": end})
+        row = {**{c: plan.get(c, "") for c in check_labels.SPLITS_COLUMNS}, "start_utc": start, "end_utc": end}
+        planned_host = PLANNED_HOST.search(plan.get("notes", ""))
+        actual_host = mark.get("HOST", {}).get(start)
+        if planned_host and actual_host and actual_host != planned_host.group(1):
+            if (plan["run_id"], start) not in host_changes:
+                errors.append(f"{plan['run_id']}: ran on {actual_host}, planned on {planned_host.group(1)}; "
+                              f"record a host_changed deviation first")
+                continue
+            row["notes"] = (PLANNED_HOST.sub(f"host={actual_host}", row["notes"])
+                            + f"; planned on {planned_host.group(1)} (holdout_deviations.csv)")
+            row["run_basis"] = row["run_basis"].replace(planned_host.group(1), actual_host)
+        rows.append(row)
     return rows, errors, pending
 
 
@@ -90,16 +111,20 @@ def main(argv: list[str] | None = None, root: Path = ROOT) -> int:
         plan_rows = list(csv.DictReader(handle))
     marks = read_logs([Path(a) for a in args])
     deviations = root / "evaluation" / DEVIATIONS
-    excluded = set()
+    excluded, host_changes = set(), set()
     if deviations.exists():
         with deviations.open(encoding="utf-8") as handle:
-            excluded = {(r["run_id"], r["begin_utc"]) for r in csv.DictReader(handle) if r["action"] == "exclude"}
+            for r in csv.DictReader(handle):
+                if r["action"] == "exclude":
+                    excluded.add((r["run_id"], r["begin_utc"]))
+                elif r["action"] == "host_changed":
+                    host_changes.add((r["run_id"], r["begin_utc"]))
     try:
         windows = drop_excluded(marks, excluded)
     except ValueError as exc:
         print(exc)
         return 1
-    rows, errors, pending = build(plan_rows, marks)
+    rows, errors, pending = build(plan_rows, marks, host_changes)
     if errors:
         print("\n".join(errors))
         return 1

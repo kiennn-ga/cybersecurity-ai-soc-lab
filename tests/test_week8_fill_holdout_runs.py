@@ -76,6 +76,31 @@ class ExclusionTests(unittest.TestCase):
             fill.drop_excluded({"h-1": {"BEGIN": ["2027-01-15T08:00:00Z"], "END": []}}, {("h-1", "2027-01-15T09:00:00Z")})
 
 
+class HostTests(unittest.TestCase):
+    MARKS = {"h-1": {"BEGIN": ["2027-01-15T08:00:00Z"], "END": ["2027-01-15T08:00:30Z"],
+                     "HOST": {"2027-01-15T08:00:00Z": "DC-SERVER"}}}
+
+    def plan(self):
+        return [{**plan_row("h-1"), "notes": "host=WIN10-CLIENT", "run_basis": "attacks.log on WIN10-CLIENT"}]
+
+    def test_a_host_other_than_planned_is_refused_without_a_deviation(self):
+        _, errors, _ = fill.build(self.plan(), self.MARKS)
+        self.assertTrue(any("ran on DC-SERVER, planned on WIN10-CLIENT" in e for e in errors))
+
+    def test_a_recorded_host_change_is_written_with_the_actual_host(self):
+        rows, errors, _ = fill.build(self.plan(), self.MARKS, {("h-1", "2027-01-15T08:00:00Z")})
+        self.assertEqual(errors, [])
+        self.assertTrue(rows[0]["notes"].startswith("host=DC-SERVER; planned on WIN10-CLIENT"))
+        self.assertEqual(rows[0]["run_basis"], "attacks.log on DC-SERVER")
+
+    def test_the_log_line_gives_the_host(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "a.log"
+            path.write_text("[2027-01-15T08:00:00Z] BEGIN benign x run_id=h-1 host=DC-SERVER user=A\n"
+                            "[2027-01-15T08:00:30Z] END benign x run_id=h-1\n", encoding="utf-8")
+            self.assertEqual(fill.read_logs([path])["h-1"]["HOST"], {"2027-01-15T08:00:00Z": "DC-SERVER"})
+
+
 class MainTests(unittest.TestCase):
     def test_writes_rows_that_pass_check_labels_and_is_repeatable(self):
         with tempfile.TemporaryDirectory() as tmp:

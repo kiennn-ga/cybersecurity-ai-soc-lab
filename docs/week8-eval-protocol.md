@@ -239,15 +239,18 @@ Không đổi prompt sau lượt `tuning-ds-4`, kể cả thêm ví dụ định
 
 | Run | Loại | Máy | Tài khoản | `Image` |
 |---|---|---|---|---|
-| `h-cd-atomic1-1`, `-2` | attack, Atomic T1003.001 test 1 | WIN10-CLIENT | LAB\Administrator | `cmd.exe`, `procdump.exe` (dự kiến) |
-| `h-cd-atomic2-1`, `-2` | attack, Atomic T1003.001 test 2 | WIN10-CLIENT | LAB\Administrator | `powershell.exe`, `rundll32.exe` (dự kiến) |
+| `h-cd-atomic1-1`, `-2` | attack, Atomic T1003.001 test 1 | WIN10-CLIENT | LAB\Administrator | `cmd.exe`, `procdump.exe` |
+| `h-cd-atomic2-1`, `-2` | attack, Atomic T1003.001 test 2 | WIN10-CLIENT | LAB\Administrator | `powershell.exe`, `rundll32.exe` |
 | `h-benign-cd-lsa-modules-1` | benign | WIN10-CLIENT | LAB\Administrator | `tasklist.exe` |
 | `h-benign-cd-lsa-modules-2` | benign | DC-SERVER | LAB\Administrator | `tasklist.exe` |
 | `h-benign-cd-system-hive-backup-1` | benign | WIN10-CLIENT | LAB\Administrator | `reg.exe` |
 | `h-benign-cd-system-hive-backup-2` | benign | DC-SERVER | LAB\Administrator | `reg.exe` |
 
-- Cột `Image` của run tấn công là **dự kiến**, theo bản atomics hiện hành: test 1 là ProcDump, test 2 là comsvcs. `docs/attack-scenarios.md` lại ghi test 1–2 là "comsvcs hoặc Mimikatz". Trước buổi holdout, xác nhận trên VM bằng `Invoke-AtomicTest T1003.001 -TestNumbers 1,2 -ShowDetailsBrief`, rồi sửa bảng nếu khác.
-- Dù test 1–2 là công cụ nào, chúng cũng không dùng `tasklist.exe` hay `reg.exe`, nên kết luận "không trùng" vẫn đúng.
+- Cột `Image` của run tấn công đã đối chiếu ngày 2026-12-05 với `C:\AtomicRedTeam\atomics\T1003.001\T1003.001.yaml` trên WIN10-CLIENT:
+  - test 1 là "Dump LSASS.exe Memory using ProcDump", executor `command_prompt`, nên sinh `cmd.exe` → `procdump.exe`;
+  - test 2 là "Dump LSASS.exe Memory using comsvcs.dll", executor `powershell`, nên sinh `powershell.exe` → `rundll32.exe`.
+  - `docs/attack-scenarios.md` từng ghi test 1–2 là "comsvcs hoặc Mimikatz"; ghi chép đó sai.
+- Hai test này không dùng `tasklist.exe` hay `reg.exe`, nên kết luận "không trùng" vẫn đúng.
 - **Các run tấn công lặp cùng test thì trùng nhau.** Nếu dựng alert trên một cửa sổ cho cả buổi, dedup của CD-001 chỉ giữ alert mới nhất cho mỗi (máy, `Image`, tài khoản, quyền). Khi đó, run đầu của mỗi test có thể thành "run không có alert". Cách xử lý phải chốt trước holdout và ghi vào mục 7.
 
 **Ca BF:**

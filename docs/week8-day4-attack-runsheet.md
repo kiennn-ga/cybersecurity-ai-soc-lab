@@ -205,7 +205,7 @@ mark END h-bf-rdp-2
 
 ## Sau buổi chạy
 
-1. Copy log về host (18 run đều ở WIN10/Kali): `attacks\logs\attacks.log` của WIN10 →
+1. Copy log về host (16 run đều ở WIN10/Kali): `attacks\logs\attacks.log` của WIN10 →
    `.local/vm-logs/win10-attacks.log`; `~/run-marks.log` của Kali → `.local/vm-logs/kali-run-marks.log`.
 2. Chạy `python -B evaluation/fill_holdout_runs.py .local/vm-logs/*.log` để điền giờ vào `splits.csv`.
    Trước đó gửi tôi dòng `BEGIN ... run_id=h-ps-base-1` để chốt giây chính xác trong deviation (exclude).

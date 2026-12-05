@@ -4,6 +4,6 @@ h-cd-atomic1-2,attack,T1003.001-1,WIN10-CLIENT,LAB\Administrator,cmd.exe;procdum
 h-cd-atomic2-1,attack,T1003.001-2,WIN10-CLIENT,LAB\Administrator,powershell.exe;rundll32.exe
 h-cd-atomic2-2,attack,T1003.001-2,WIN10-CLIENT,LAB\Administrator,powershell.exe;rundll32.exe
 h-benign-cd-lsa-modules-1,benign,cd-lsa-modules,WIN10-CLIENT,LAB\Administrator,tasklist.exe
-h-benign-cd-lsa-modules-2,benign,cd-lsa-modules,DC-SERVER,LAB\Administrator,tasklist.exe
+h-benign-cd-lsa-modules-2,benign,cd-lsa-modules,WIN10-CLIENT,LAB\Administrator,tasklist.exe
 h-benign-cd-system-hive-backup-1,benign,cd-system-hive-backup,WIN10-CLIENT,LAB\Administrator,reg.exe
 h-benign-cd-system-hive-backup-2,benign,cd-system-hive-backup,DC-SERVER,LAB\Administrator,reg.exe

@@ -30,19 +30,22 @@ class CdRunTableTests(unittest.TestCase):
     def triples(self, row):
         return {(row["host"].lower(), row["account"].lower(), image.lower()) for image in row["images"].split(";")}
 
-    def test_no_benign_run_shares_host_account_and_image_with_another_run(self):
-        # CD-001 dedups on host, Image and User (and GrantedAccess) over the whole search window.
-        for n, row in enumerate(self.runs):
-            if row["run_kind"] != "benign":
-                continue
-            for other in self.runs[:n] + self.runs[n + 1:]:
-                self.assertFalse(self.triples(row) & self.triples(other), (row["run_id"], other["run_id"]))
+    def test_no_benign_run_shares_host_account_and_image_with_an_attack_run(self):
+        # CD-001 dedups on host, Image and User (and GrantedAccess) within one search. Holdout
+        # is searched in 5-minute slices and CD runs start >= 5 minutes apart, so repeats of
+        # one case cannot merge; a benign run must still never look like an attack run.
+        attacks = [r for r in self.runs if r["run_kind"] == "attack"]
+        for row in self.runs:
+            if row["run_kind"] == "benign":
+                for other in attacks:
+                    self.assertFalse(self.triples(row) & self.triples(other), (row["run_id"], other["run_id"]))
 
     def test_launcher_allows_exactly_the_benign_rows(self):
         text = RUN_PS1.read_text(encoding="utf-8")
         pairs = re.findall(r"@\{ Case = '([^']+)';\s*Host = '([^']+)';\s*User = '([^']+)' \}", text)
         expected = [(r["case"], r["host"], r["account"].split("\\")[-1]) for r in self.runs if r["run_kind"] == "benign"]
-        self.assertEqual(sorted(pairs), sorted(expected))
+        self.assertEqual(len(pairs), len(set(pairs)))
+        self.assertEqual(set(pairs), set(expected))
 
 
 if __name__ == "__main__":

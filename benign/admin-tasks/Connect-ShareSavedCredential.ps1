@@ -3,7 +3,7 @@
 param(
     [Parameter(Mandatory)][string]$Server,
     [Parameter(Mandatory)][string]$UserName,
-    [string]$Share = 'SYSVOL',
+    [string]$Share = 'Dept',
     [int]$Attempts = 6,
     [int]$DelaySeconds = 5
 )

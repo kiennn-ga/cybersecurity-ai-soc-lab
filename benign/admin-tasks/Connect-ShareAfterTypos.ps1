@@ -3,7 +3,7 @@
 param(
     [Parameter(Mandatory)][string]$Server,
     [Parameter(Mandatory)][string]$UserName,
-    [string]$Share = 'SYSVOL',
+    [string]$Share = 'Dept',
     [string[]]$Typos = @('Winter2026', 'winter2026!', 'Wintre2026!', 'Winter2062!', 'Wniter2026!'),
     [int]$DelaySeconds = 4
 )

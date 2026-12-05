@@ -46,7 +46,6 @@ $files = @{
 # (protocol 5.8). tests/test_week8_benign_cases.py checks that the two lists agree.
 $CdPairs = @(
     @{ Case = 'cd-lsa-modules';        Host = 'WIN10-CLIENT'; User = 'Administrator' }
-    @{ Case = 'cd-lsa-modules';        Host = 'DC-SERVER';    User = 'Administrator' }
     @{ Case = 'cd-system-hive-backup'; Host = 'WIN10-CLIENT'; User = 'Administrator' }
     @{ Case = 'cd-system-hive-backup'; Host = 'DC-SERVER';    User = 'Administrator' }
 )
@@ -77,13 +76,13 @@ if ($Case -like 'bf-*') {
     if (-not $CaseArgs.ContainsKey('UserName')) { throw "bf cases need -CaseArgs @{ Server = ...; UserName = ... }." }
     if (Get-AccountLocked $CaseArgs.UserName) { throw "Account $($CaseArgs.UserName) is locked; unlock it and note that in the run notes first." }
     $extra = " target=$($CaseArgs.UserName) lockout_threshold=$LockoutThreshold"
-    # BF-001 counts per fixed 5-minute bucket. Start early in a bucket so all failures land in one.
+    # BF-001 counts per fixed 5-minute bucket and per source and account. Always start at the
+    # beginning of a fresh bucket: all failures of this run land in one bucket, and never in
+    # the bucket of an earlier run against the same account (which would merge the two).
     $intoBucket = [int]((Get-Date).ToUniversalTime().TimeOfDay.TotalSeconds) % 300
-    if ($intoBucket -gt 180) {
-        $wait = 305 - $intoBucket
-        Write-Host "Waiting $wait s for the next 5-minute bucket"
-        Start-Sleep -Seconds $wait
-    }
+    $wait = 305 - $intoBucket
+    Write-Host "Waiting $wait s for the start of the next 5-minute bucket"
+    Start-Sleep -Seconds $wait
 }
 
 Show-LabBanner "Admin task: $Case"

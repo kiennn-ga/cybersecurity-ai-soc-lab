@@ -36,5 +36,10 @@ cd <repo>\benign\admin-tasks
 - Dùng **một tài khoản domain thường, tạo riêng** cho việc này. Không dùng Administrator, tài khoản cá nhân của tác giả hay tài khoản dịch vụ, theo [README brute force](../../attacks/bruteforce-rdp-smb/README.md).
   - Mật khẩu thật phải khác `Autumn2026!` và mọi chuỗi trong `-Typos`.
   - Mật khẩu thật không được ghi vào script, lệnh hay file nào.
+- Trên DC phải có share thường tên `Dept`, cho `Domain Users` quyền đọc. Không dùng `SYSVOL`/`NETLOGON`: Windows bắt hai share này xác thực lẫn nhau (UNC hardening), nên khi gọi theo IP bằng NTLM, lần nhập mật khẩu đúng vẫn bị `Access is denied`, dù DC đã ghi 4624. Tạo một lần trên DC:
+  ```powershell
+  New-Item C:\Shares\Dept -ItemType Directory -Force | Out-Null
+  New-SmbShare -Name Dept -Path C:\Shares\Dept -ReadAccess 'LAB\Domain Users'
+  ```
 - `Server` phải là **IP** của DC, không dùng tên máy. Khi gọi theo IP, Windows dùng NTLM, nên DC ghi 4625 (LogonType 3, `0xc000006a`). Khi gọi theo tên, Kerberos ghi 4771, và BF-001 không thấy sự kiện đó.
 - Nếu VM đang có kết nối SMB tới DC bằng tài khoản khác, lần thử có thể bị từ chối tại máy với lỗi 1219 mà không sinh 4625. Chạy thử sẽ cho biết điều này.

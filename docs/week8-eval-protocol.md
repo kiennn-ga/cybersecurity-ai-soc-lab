@@ -204,11 +204,11 @@ Không đổi prompt sau lượt `tuning-ds-4`, kể cả thêm ví dụ định
 | `ps-encoded-inventory` | PS-001 | Báo cáo dịch vụ tự khởi động bị dừng, truyền truy vấn cho shell con bằng `-EncodedCommand` | Sysmon 1, `-encodedcommand` | mơ hồ | 1 |
 | `ps-portal-status` | PS-001 | Kiểm tra cổng web nội bộ sau khi vá, bằng `Invoke-WebRequest` | Sysmon 1, `invoke-webrequest` | rõ ràng | 1 |
 | `ps-agent-config` | PS-001 | Giải mã file cấu hình agent dạng base64 rồi ghi ra đĩa | 4104, `frombase64string` | mơ hồ | 1 |
-| `cd-lsa-modules` | CD-001 | `tasklist /m` trên `lsass.exe` để xem password filter đã nạp chưa | Sysmon 10 vào lsass, quyền có bit `0x10` | mơ hồ | 1 |
+| `cd-lsa-modules` | CD-001 | `tasklist /m` trên `lsass.exe` để xem password filter đã nạp chưa | Sysmon 10 vào lsass, quyền có bit `0x10` | mơ hồ | 2 (`tasklist.exe` mở lsass hai lần, quyền `0x1410` và `0x1fffff`) |
 | `cd-system-hive-backup` | CD-001 | `reg save HKLM\SYSTEM` trước khi đổi driver | Sysmon 1, `reg save hklm\system` | mơ hồ | 1 |
 | `bf-saved-credential` | BF-001 | Kết nối lại share bằng mật khẩu cũ đã lưu, 6 lần | ≥ 5 lần 4625 `0xc000006a`, LogonType 3, cùng nguồn và tài khoản trong một khung 5 phút | mơ hồ | 1 |
 | `bf-typos-then-success` | BF-001 | Gõ sai 5 lần rồi đăng nhập đúng | như trên, sau đó có 4624 | rõ ràng | 1 |
-| `pr-inventory-task` | PERSIST-REVIEW | Bộ cài agent tạo task chạy hằng đêm bằng `schtasks /create` | Sysmon 1 `schtasks /create` và 4698 | mơ hồ | 2 |
+| `pr-inventory-task` | PERSIST-REVIEW | Bộ cài agent tạo task chạy hằng đêm bằng `schtasks /create` | Sysmon 1 `schtasks /create` và 4698 | mơ hồ | 2 (cần audit 4698 trên WIN10, xem kết quả chạy thử) |
 | `pr-securityhealth-run` | PERSIST-REVIEW | Khôi phục giá trị Run mặc định `SecurityHealth` | Sysmon 1 `reg add …\currentversion\run` và Sysmon 13 | rõ ràng | 2 |
 
 **Ca đã bỏ: `cd-app-hang-dump`** (dump bộ nhớ notepad bằng `comsvcs.dll MiniDump`). Có hai lý do:
@@ -222,10 +222,10 @@ Không đổi prompt sau lượt `tuning-ds-4`, kể cả thêm ví dụ định
 - **Rõ ràng**: ngữ cảnh có sẵn (lần đăng nhập thành công ngay sau, giá trị mặc định của Windows, đích là cổng nội bộ và không ghi hay chạy gì) đủ để kết luận vô hại.
 - Không đổi mức mơ hồ sau khi đã có alert holdout. Nếu đổi trước đó, ghi vào mục 7.
 
-**Số alert kỳ vọng.** Mỗi ca chạy 2 run, tổng khoảng 22 alert:
+**Số alert kỳ vọng.** Mỗi ca chạy 2 run, tổng khoảng 24 alert:
 
-- Theo luật: PS-001 6, CD-001 4, BF-001 4, PERSIST-REVIEW 8.
-- Theo mức mơ hồ: mơ hồ 14, rõ ràng 8.
+- Theo luật: PS-001 6, CD-001 6, BF-001 4, PERSIST-REVIEW 8.
+- Theo mức mơ hồ: mơ hồ 16, rõ ràng 8.
 - **CD-001 có `dedup EventCode host Image User GrantedAccess` trong mỗi lần tìm kiếm.** Holdout vì vậy được dựng theo lát 5 phút (xem "Dựng alert holdout" dưới đây). Trong một lát, alert có cùng (máy, `Image`, tài khoản, quyền) vẫn bị gộp và chỉ còn alert mới nhất. Vì vậy, vẫn giữ bảng run CD dưới đây, và các run CD phải cách nhau ít nhất 5 phút.
 - PERSIST-REVIEW không có dedup. PS-001 không gộp alert.
 - Sysmon có thể không ghi một số sự kiện, ví dụ quyền truy cập lsass từ `tasklist.exe` hay giá trị Run `SecurityHealth`, tùy cấu hình. Khi đó số alert sẽ thấp hơn bảng. Chạy thử (dưới đây) dùng để biết trước điều này.
@@ -242,7 +242,7 @@ Không đổi prompt sau lượt `tuning-ds-4`, kể cả thêm ví dụ định
 | `h-cd-atomic1-1`, `-2` | attack, Atomic T1003.001 test 1 | WIN10-CLIENT | LAB\Administrator | `cmd.exe`, `procdump.exe` |
 | `h-cd-atomic2-1`, `-2` | attack, Atomic T1003.001 test 2 | WIN10-CLIENT | LAB\Administrator | `powershell.exe`, `rundll32.exe` |
 | `h-benign-cd-lsa-modules-1` | benign | WIN10-CLIENT | LAB\Administrator | `tasklist.exe` |
-| `h-benign-cd-lsa-modules-2` | benign | DC-SERVER | LAB\Administrator | `tasklist.exe` |
+| `h-benign-cd-lsa-modules-2` | benign | WIN10-CLIENT | LAB\Administrator | `tasklist.exe` |
 | `h-benign-cd-system-hive-backup-1` | benign | WIN10-CLIENT | LAB\Administrator | `reg.exe` |
 | `h-benign-cd-system-hive-backup-2` | benign | DC-SERVER | LAB\Administrator | `reg.exe` |
 
@@ -268,6 +268,8 @@ Không đổi prompt sau lượt `tuning-ds-4`, kể cả thêm ví dụ định
 
 - Dùng một tài khoản domain thường, tạo riêng cho việc này.
 - Ngưỡng khóa đọc từ `net accounts /domain` được truyền vào `run.ps1` và ghi vào dòng `BEGIN` của `attacks.log`. Script từ chối nếu ngưỡng khác 0 và nhỏ hơn 9.
+- Share đích là `\\<IP DC>\Dept`, một share thường. Lần chạy thử đầu dùng `SYSVOL`: DC vẫn ghi 4624 cho lần nhập đúng, nhưng Windows chặn kết nối (`Access is denied`) vì UNC hardening trên SYSVOL không chấp nhận NTLM. Sửa ngày 2026-12-06, trong lúc chạy thử.
+- `run.ps1` luôn chờ tới đầu khung 5 phút kế tiếp rồi mới bắt đầu. Nhờ vậy mọi lần sai của một run nằm trong một khung, và hai run BF cùng tài khoản không bao giờ chung khung (nếu chung, BF-001 gộp thành 1 alert). Sửa ngày 2026-12-06, trong lúc chạy thử.
 - `run.ps1` kiểm tra tài khoản **trước** run, và từ chối nếu tài khoản đang bị khóa. **Sau** run, script kiểm tra lại và ghi dòng `CHECK … locked=` vào nhật ký.
   - Nếu tài khoản bị khóa, không chạy run kế tiếp.
   - Ghi sự việc vào ghi chép ngày 4. Alert 4740 nếu có là sự kiện ngoài thiết kế và được báo riêng.
@@ -279,12 +281,21 @@ Không đổi prompt sau lượt `tuning-ds-4`, kể cả thêm ví dụ định
 - `--earliest` của holdout phải đặt **sau** khi chạy thử cuối cùng kết thúc ít nhất 10 phút, để không alert chạy thử nào lọt vào holdout.
 - Nếu chạy thử cho thấy một ca không sinh alert, được sửa script hoặc bỏ ca đó **trước** holdout và ghi vào mục 7. Sau khi đã có alert holdout thì không sửa nữa.
 
+**Kết quả chạy thử (2026-12-05, 17:20–18:25Z; chi tiết ở [week8-day4](week8-day4.md)).** 19 alert. Không chạy nhánh nào trên các alert này. Các thay đổi rút ra:
+
+- `cd-lsa-modules` trên DC **không sinh alert**: Sysmon trên DC không ghi event 10 nào. Run 2 của ca này chuyển sang WIN10-CLIENT. Với lát 5 phút và các run CD cách nhau ≥ 5 phút, hai run cùng máy không bị gộp. Bảng run CD và `run.ps1` đã sửa theo.
+- `cd-lsa-modules` trên WIN10 sinh **2 alert**: `tasklist.exe` mở lsass hai lần, với quyền khác nhau.
+- `pr-inventory-task` chỉ sinh Sysmon 1, **không có 4698**: trong lúc chạy thử, WIN10 không gửi event 4698 nào, dù tuning có 20 event. Cách xử lý ở mục 7.
+- Hai ca BF ban đầu dùng share `SYSVOL`; đã đổi sang `Dept` (xem phần Ca BF).
+- Ngoài thiết kế, có alert nền: `MsMpEng.exe` (Defender) và `wmiprvse.exe` mở lsass, và hai alert PS-001 từ 4104 của mã nội bộ một module PowerShell. Alert `wmiprvse.exe` cùng giây với `tasklist.exe`, vì `tasklist /m` lấy dữ liệu qua WMI. Cách gán nhãn alert này ở mục 7.
+
 **Gán nhãn.** Giống mọi run khác, theo mục 1–2:
 
 - Mỗi run có một dòng `splits.csv` ghi **trước khi chạy**: `run_kind = benign`, `scenario = benign`, `case_type = benign`, `variant` = tên ca, `run_id` dạng `h-benign-<ca>-<n>`.
 - `run.ps1` ghi dòng `BEGIN`/`END` kèm `run_id` vào `attacks/logs/attacks.log`. Đó là `start_utc`/`end_utc` và `run_basis`.
 - Alert là `benign` khi nằm trong cửa sổ run và khớp artefact của ca: lệnh, tên task `AssetAgent\NightlyInventory`, giá trị Run `SecurityHealth`, tài khoản đích và IP nguồn của ca BF, tiến trình nguồn `tasklist.exe`. Đồng thời, không có run tấn công nào trên cùng máy chồng lên cửa sổ đó. Còn lại là `unknown`.
 - Ca BF: alert nằm trên DC (máy ghi 4625), còn run chạy trên `WIN10-CLIENT`. Điều kiện "cùng máy" ở mục 2 được hiểu là IP nguồn của alert là IP của máy chạy run. Ghi điều này vào `label_basis`.
+- **Ca BF: so cửa sổ bằng `first_seen`/`last_seen`, không bằng `_time`.** `_time` của alert BF-001 là **đầu khung 5 phút**, có thể sớm hơn `BEGIN` tới gần 5 phút. Ở chạy thử, run bắt đầu `17:41:37Z` nhưng alert mang `_time` `17:40:00Z`, nằm ngoài biên −1 phút. Alert BF khớp run khi `[first_seen, last_seen]` nằm trong `[start_utc − 1 phút, end_utc + 2 phút]`. Quy tắc này áp dụng cho cả run BF tấn công.
 
 **Cách đếm và báo cáo alert benign** (đặt trước holdout; đối xứng với nhóm "payload vô hại theo thiết kế" ở mục 5.4):
 
@@ -326,4 +337,5 @@ Không đổi prompt sau lượt `tuning-ds-4`, kể cả thêm ví dụ định
 | 2026-12-05 | Mục 5.8: bỏ ca `cd-app-hang-dump`, còn 9 ca. Gán mức mơ hồ cho từng ca (`evaluation/benign_cases.csv`). Báo riêng FP/NC/TP trên alert benign theo nhóm mơ hồ/rõ ràng, và chỉ TP mới tính là lỗi nặng; ngưỡng C3 giữ nguyên. Ca BF ghi ngưỡng khóa vào nhật ký run và kiểm tra khóa tài khoản trước/sau mỗi run. Thêm bảng run CD-001 (máy, tài khoản, `Image`) để tránh dedup gộp alert | comsvcs MiniDump khó có cách dùng hợp lệ và gán nhãn benign sẽ gây tranh cãi. Không chia nhóm thì B bị phạt vì dè dặt ở ca benign mơ hồ, giống lỗi đo đã thấy ở ca biến thể (mục 5.4) | Trước khi tạo bất kỳ run holdout nào, chưa chạy thử ca nào. Quyết định của tác giả |
 | 2026-12-05 | Mục 5.8: chốt bảng run CD-001 (`evaluation/cd_runs.csv`). Atomic T1003.001 test 1 và 2, mỗi test 2 run trên WIN10-CLIENT; benign `cd-*` chạy run 1 trên WIN10-CLIENT, run 2 trên DC-SERVER; `run.ps1` chỉ cho chạy các cặp trong bảng | Tránh dedup của CD-001 gộp alert benign với alert khác | Trước khi tạo bất kỳ run holdout nào. Quyết định của tác giả |
 | 2026-12-06 | Mục 5.8: holdout dựng theo lát 5 phút căn epoch (`build_alert_set.py --slice-minutes 5`) cho mọi luật; số alert CD-001 kỳ vọng thành 1 mỗi run; các run CD cách nhau ≥ 5 phút | Dedup của CD-001 trên một cửa sổ cả buổi gộp các run tấn công lặp cùng test, làm run đầu thành "không có alert" vì cách dựng. Lát 5 phút gần với lịch chạy thật (`-7m@m` → `-2m@m`) | Trước khi tạo bất kỳ run holdout nào. Quyết định của tác giả |
+| 2026-12-06 | Mục 5.8, sau chạy thử: run 2 của `cd-lsa-modules` chuyển sang WIN10-CLIENT (Sysmon DC không ghi event 10); `cd-lsa-modules` kỳ vọng 2 alert mỗi run; ca BF luôn chờ đầu khung 5 phút và dùng share `Dept`; alert BF khớp run theo `first_seen`/`last_seen`. Bật lại audit 4698 trên WIN10 bằng Local Group Policy (lab trở về điều kiện lúc dựng tuning). Chưa quyết: nhãn alert `wmiprvse.exe` | Kết quả chạy thử ([week8-day4](week8-day4.md), mục 1). Không chạy nhánh nào trên alert chạy thử | Trước khi tạo bất kỳ run holdout nào. Quyết định của tác giả |
 | 2026-12-05 | Thêm mục 5.4 (nhóm con payload vô hại theo thiết kế), 5.5 (nhánh lai A→B, A→B-, phân tích phụ), 5.6 (giữ `week7-v4`). Thêm các chuỗi chú thích tự khai lab vào danh sách pattern. Mỗi run holdout chỉ chạy một biến thể | Chẩn đoán `tuning-ds-4` ([week8-day3](week8-day3.md), mục 3.7): ở ca biến thể, B gần như chỉ trả `needs_context` và phần lớn các ca đó có payload vô hại; chú thích tiếng Việt trong script block lọt qua bộ che | Sau khi xem kết quả tuning, trước khi tạo bất kỳ run holdout nào. Quyết định của tác giả |

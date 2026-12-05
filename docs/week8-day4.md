@@ -52,4 +52,4 @@ build_alert_set.py --name trial-benign --slice-minutes 5 --earliest 2026-12-05T1
   - Kiểm tra: task `OpsAuditCheck` tạo rồi xóa lúc `18:51:41Z`. Splunk có 4698 và 4699 của task này, cùng 4719 (đổi chính sách audit) lúc `18:50:31Z`.
   - Như vậy lab trở về điều kiện lúc dựng tuning, khi có 20 event 4698.
 - **Mốc holdout:** `--earliest` từ `2026-12-05T19:05:00Z` trở đi, sau lần kiểm tra cuối ít nhất 10 phút.
-- **Chờ quyết định:** cách gán nhãn alert `wmiprvse.exe`.
+- **Alert `wmiprvse.exe` (quyết định 2026-12-06):** gán `benign` khi nằm trong `[BEGIN, END]` của run `cd-lsa-modules`; ngoài khoảng đó là `unknown`. `cd-lsa-modules` kỳ vọng 3 alert mỗi run.

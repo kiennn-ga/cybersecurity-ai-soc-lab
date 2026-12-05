@@ -17,3 +17,4 @@ h-benign-pr-inventory-task-1,holdout,week8-vm,benign,benign,pr-inventory-task,be
 h-benign-pr-inventory-task-2,holdout,week8-vm,benign,benign,pr-inventory-task,benign,attacks/logs/attacks.log on WIN10-CLIENT (BEGIN/END run_id),2026-12-05T19:16:34Z,host=WIN10-CLIENT
 h-benign-pr-securityhealth-run-1,holdout,week8-vm,benign,benign,pr-securityhealth-run,benign,attacks/logs/attacks.log on WIN10-CLIENT (BEGIN/END run_id),2026-12-05T19:16:34Z,host=WIN10-CLIENT
 h-benign-pr-securityhealth-run-2,holdout,week8-vm,benign,benign,pr-securityhealth-run,benign,attacks/logs/attacks.log on WIN10-CLIENT (BEGIN/END run_id),2026-12-05T19:16:34Z,host=WIN10-CLIENT
+h-benign-bf-typos-then-success-3,holdout,week8-vm,benign,benign,bf-typos-then-success,benign,attacks/logs/attacks.log on WIN10-CLIENT (BEGIN/END run_id),2026-12-05T20:13:32Z,"host=WIN10-CLIENT; 4625/4624 recorded on DC-SERVER; replaces run -1, which had no successful logon (holdout_deviations.csv)"

@@ -9,7 +9,9 @@ are replaced, so it can be run again).
     python -B evaluation/fill_holdout_runs.py .local/vm-logs/win10-attacks.log .local/vm-logs/dc-attacks.log
 
 Refuses when a run started before it was assigned, when BEGIN or END is missing or
-repeated, or when a log names a run_id that is not in the plan.
+repeated, or when a log names a run_id that is not in the plan. A repeated execution can be
+left out only through evaluation/holdout_deviations.csv (action exclude, keyed by its BEGIN
+time); the excluded windows are printed so their alerts can be left out of the holdout set.
 """
 
 import csv
@@ -23,6 +25,7 @@ sys.path.insert(0, str(ROOT / "evaluation"))
 import check_labels  # noqa: E402
 
 PLAN = ROOT / "evaluation" / "holdout_plan.csv"
+DEVIATIONS = "holdout_deviations.csv"
 LINE = re.compile(r"^\[(?P<time>\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ)\] (?P<mark>BEGIN|END) .*?\brun_id=(?P<run>h-[A-Za-z0-9_.-]+)")
 
 
@@ -34,6 +37,25 @@ def read_logs(paths: list[Path]) -> dict[str, dict[str, list[str]]]:
             if m:
                 marks.setdefault(m["run"], {"BEGIN": [], "END": []})[m["mark"]].append(m["time"])
     return marks
+
+
+def drop_excluded(marks: dict[str, dict[str, list[str]]], excluded: set[tuple[str, str]]) -> list[str]:
+    """Remove excluded executions in place: (run_id, BEGIN time) and the END that follows it.
+
+    Returns the excluded windows as text. An exclusion that matches no BEGIN is an error.
+    """
+    windows = []
+    for run_id, begin in sorted(excluded):
+        mark = marks.get(run_id)
+        if mark is None or begin not in mark["BEGIN"]:
+            raise ValueError(f"{run_id}: excluded BEGIN {begin} is not in the run log")
+        ends = sorted(e for e in mark["END"] if e >= begin)
+        end = ends[0] if ends else "?"
+        mark["BEGIN"].remove(begin)
+        if ends:
+            mark["END"].remove(end)
+        windows.append(f"{run_id} {begin}..{end}")
+    return windows
 
 
 def build(plan_rows: list[dict], marks: dict[str, dict[str, list[str]]]) -> tuple[list[dict], list[str], list[str]]:
@@ -67,6 +89,16 @@ def main(argv: list[str] | None = None, root: Path = ROOT) -> int:
     with (root / "evaluation" / "holdout_plan.csv").open(encoding="utf-8") as handle:
         plan_rows = list(csv.DictReader(handle))
     marks = read_logs([Path(a) for a in args])
+    deviations = root / "evaluation" / DEVIATIONS
+    excluded = set()
+    if deviations.exists():
+        with deviations.open(encoding="utf-8") as handle:
+            excluded = {(r["run_id"], r["begin_utc"]) for r in csv.DictReader(handle) if r["action"] == "exclude"}
+    try:
+        windows = drop_excluded(marks, excluded)
+    except ValueError as exc:
+        print(exc)
+        return 1
     rows, errors, pending = build(plan_rows, marks)
     if errors:
         print("\n".join(errors))
@@ -80,6 +112,8 @@ def main(argv: list[str] | None = None, root: Path = ROOT) -> int:
         writer.writeheader()
         writer.writerows(kept + rows)
     print(f"{len(rows)} holdout runs written to splits.csv; {len(pending)} planned runs have no log yet")
+    for window in windows:
+        print(f"  excluded execution (leave its alerts out of the holdout set): {window}")
     for run_id in pending:
         print(f"  pending: {run_id}")
     return 0

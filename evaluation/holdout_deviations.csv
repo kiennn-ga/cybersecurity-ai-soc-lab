@@ -1,0 +1,3 @@
+run_id,begin_utc,action,reason,decided_at_utc
+h-benign-bf-typos-then-success-1,2026-12-05T20:11:13Z,exclude,second execution under the same run_id (operator error); not registered before it ran. Its alerts are left out of the holdout set and reported separately,2026-12-05T20:13:32Z
+h-benign-bf-typos-then-success-1,2026-12-05T19:45:05Z,report_as_ambiguous,"the correct password was refused (4625 0xc000006a at 19:54:32), so there is no 4624 after the typos; the run no longer matches the clear-case design",2026-12-05T20:13:32Z

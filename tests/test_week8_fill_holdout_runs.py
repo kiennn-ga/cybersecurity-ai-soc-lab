@@ -61,6 +61,21 @@ class BuildTests(unittest.TestCase):
         self.assertTrue(any("exactly one BEGIN" in e for e in errors))
 
 
+class ExclusionTests(unittest.TestCase):
+    def test_an_excluded_repeat_is_dropped_and_the_first_execution_kept(self):
+        marks = {"h-1": {"BEGIN": ["2027-01-15T08:00:00Z", "2027-01-15T09:00:00Z"],
+                         "END": ["2027-01-15T08:00:30Z", "2027-01-15T09:00:40Z"]}}
+        windows = fill.drop_excluded(marks, {("h-1", "2027-01-15T09:00:00Z")})
+        self.assertEqual(windows, ["h-1 2027-01-15T09:00:00Z..2027-01-15T09:00:40Z"])
+        rows, errors, _ = fill.build([plan_row("h-1")], marks)
+        self.assertEqual(errors, [])
+        self.assertEqual((rows[0]["start_utc"], rows[0]["end_utc"]), ("2027-01-15T08:00:00Z", "2027-01-15T08:00:30Z"))
+
+    def test_an_exclusion_that_matches_nothing_is_an_error(self):
+        with self.assertRaises(ValueError):
+            fill.drop_excluded({"h-1": {"BEGIN": ["2027-01-15T08:00:00Z"], "END": []}}, {("h-1", "2027-01-15T09:00:00Z")})
+
+
 class MainTests(unittest.TestCase):
     def test_writes_rows_that_pass_check_labels_and_is_repeatable(self):
         with tempfile.TemporaryDirectory() as tmp:

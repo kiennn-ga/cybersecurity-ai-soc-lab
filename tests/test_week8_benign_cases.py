@@ -27,7 +27,11 @@ class HoldoutPlanTests(unittest.TestCase):
     def test_every_case_has_two_planned_benign_runs_and_cd_hosts_match_the_table(self):
         plan = [r for r in read_csv("holdout_plan.csv") if r["run_kind"] == "benign"]
         cases = [r["variant"] for r in read_csv("benign_cases.csv")]
-        self.assertEqual(sorted(r["run_id"] for r in plan), sorted(f"h-benign-{c}-{n}" for c in cases for n in (1, 2)))
+        # Two runs per case, plus a replacement run for each run reported as deviating from its design.
+        replaced = {r["run_id"] for r in read_csv("holdout_deviations.csv") if r["action"] == "report_as_ambiguous"}
+        extra = {f"{run_id.rsplit('-', 1)[0]}-3" for run_id in replaced}
+        self.assertEqual(sorted(r["run_id"] for r in plan),
+                         sorted([f"h-benign-{c}-{n}" for c in cases for n in (1, 2)] + list(extra)))
         self.assertTrue(all(r["variant"] in cases and r["split"] == "holdout" and r["case_type"] == "benign" for r in plan))
         cd_hosts = {r["run_id"]: r["host"] for r in read_csv("cd_runs.csv") if r["run_kind"] == "benign"}
         for row in plan:

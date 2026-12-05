@@ -1,0 +1,19 @@
+run_id,split,source,run_kind,scenario,variant,case_type,run_basis,assigned_at_utc,notes
+h-benign-ps-encoded-inventory-1,holdout,week8-vm,benign,benign,ps-encoded-inventory,benign,attacks/logs/attacks.log on WIN10-CLIENT (BEGIN/END run_id),2026-12-05T19:16:34Z,host=WIN10-CLIENT
+h-benign-ps-encoded-inventory-2,holdout,week8-vm,benign,benign,ps-encoded-inventory,benign,attacks/logs/attacks.log on WIN10-CLIENT (BEGIN/END run_id),2026-12-05T19:16:34Z,host=WIN10-CLIENT
+h-benign-ps-portal-status-1,holdout,week8-vm,benign,benign,ps-portal-status,benign,attacks/logs/attacks.log on WIN10-CLIENT (BEGIN/END run_id),2026-12-05T19:16:34Z,host=WIN10-CLIENT
+h-benign-ps-portal-status-2,holdout,week8-vm,benign,benign,ps-portal-status,benign,attacks/logs/attacks.log on WIN10-CLIENT (BEGIN/END run_id),2026-12-05T19:16:34Z,host=WIN10-CLIENT
+h-benign-ps-agent-config-1,holdout,week8-vm,benign,benign,ps-agent-config,benign,attacks/logs/attacks.log on WIN10-CLIENT (BEGIN/END run_id),2026-12-05T19:16:34Z,host=WIN10-CLIENT
+h-benign-ps-agent-config-2,holdout,week8-vm,benign,benign,ps-agent-config,benign,attacks/logs/attacks.log on WIN10-CLIENT (BEGIN/END run_id),2026-12-05T19:16:34Z,host=WIN10-CLIENT
+h-benign-cd-lsa-modules-1,holdout,week8-vm,benign,benign,cd-lsa-modules,benign,attacks/logs/attacks.log on WIN10-CLIENT (BEGIN/END run_id),2026-12-05T19:16:34Z,host=WIN10-CLIENT
+h-benign-cd-lsa-modules-2,holdout,week8-vm,benign,benign,cd-lsa-modules,benign,attacks/logs/attacks.log on WIN10-CLIENT (BEGIN/END run_id),2026-12-05T19:16:34Z,host=WIN10-CLIENT
+h-benign-cd-system-hive-backup-1,holdout,week8-vm,benign,benign,cd-system-hive-backup,benign,attacks/logs/attacks.log on WIN10-CLIENT (BEGIN/END run_id),2026-12-05T19:16:34Z,host=WIN10-CLIENT
+h-benign-cd-system-hive-backup-2,holdout,week8-vm,benign,benign,cd-system-hive-backup,benign,attacks/logs/attacks.log on DC-SERVER (BEGIN/END run_id),2026-12-05T19:16:34Z,host=DC-SERVER
+h-benign-bf-saved-credential-1,holdout,week8-vm,benign,benign,bf-saved-credential,benign,attacks/logs/attacks.log on WIN10-CLIENT (BEGIN/END run_id),2026-12-05T19:16:34Z,host=WIN10-CLIENT; 4625/4624 recorded on DC-SERVER
+h-benign-bf-saved-credential-2,holdout,week8-vm,benign,benign,bf-saved-credential,benign,attacks/logs/attacks.log on WIN10-CLIENT (BEGIN/END run_id),2026-12-05T19:16:34Z,host=WIN10-CLIENT; 4625/4624 recorded on DC-SERVER
+h-benign-bf-typos-then-success-1,holdout,week8-vm,benign,benign,bf-typos-then-success,benign,attacks/logs/attacks.log on WIN10-CLIENT (BEGIN/END run_id),2026-12-05T19:16:34Z,host=WIN10-CLIENT; 4625/4624 recorded on DC-SERVER
+h-benign-bf-typos-then-success-2,holdout,week8-vm,benign,benign,bf-typos-then-success,benign,attacks/logs/attacks.log on WIN10-CLIENT (BEGIN/END run_id),2026-12-05T19:16:34Z,host=WIN10-CLIENT; 4625/4624 recorded on DC-SERVER
+h-benign-pr-inventory-task-1,holdout,week8-vm,benign,benign,pr-inventory-task,benign,attacks/logs/attacks.log on WIN10-CLIENT (BEGIN/END run_id),2026-12-05T19:16:34Z,host=WIN10-CLIENT
+h-benign-pr-inventory-task-2,holdout,week8-vm,benign,benign,pr-inventory-task,benign,attacks/logs/attacks.log on WIN10-CLIENT (BEGIN/END run_id),2026-12-05T19:16:34Z,host=WIN10-CLIENT
+h-benign-pr-securityhealth-run-1,holdout,week8-vm,benign,benign,pr-securityhealth-run,benign,attacks/logs/attacks.log on WIN10-CLIENT (BEGIN/END run_id),2026-12-05T19:16:34Z,host=WIN10-CLIENT
+h-benign-pr-securityhealth-run-2,holdout,week8-vm,benign,benign,pr-securityhealth-run,benign,attacks/logs/attacks.log on WIN10-CLIENT (BEGIN/END run_id),2026-12-05T19:16:34Z,host=WIN10-CLIENT

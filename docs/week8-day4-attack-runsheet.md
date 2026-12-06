@@ -21,7 +21,7 @@ cụ thể lấy từ README của từng kịch bản; brute-force theo
 | h-persist-registry_run_key-1/2 | WIN10 | `powershell -ExecutionPolicy Bypass -File run.ps1 -Variant registry_run_key` | `Remove-ItemProperty HKCU:\...\Run -Name LabT1547Marker` |
 | h-cd-atomic1-1/2 | WIN10 | `Invoke-AtomicTest T1003.001 -TestNumbers 1` (ProcDump) | `... -TestNumbers 1 -Cleanup` |
 | h-cd-atomic2-1/2 | WIN10 | `Invoke-AtomicTest T1003.001 -TestNumbers 2` (comsvcs.dll) | `... -TestNumbers 2 -Cleanup` |
-| h-bf-rdp-1/2 | Kali | theo RDP-VALIDATION.md | Unlock-ADAccount + hoàn nguyên (xem file đó) |
+| h-bf-rdp-1/2 | Ubuntu (máy Linux tấn công / WSL) | theo RDP-VALIDATION.md | Unlock-ADAccount + hoàn nguyên (xem file đó) |
 
 > **SMB đã bỏ** (2026-12-05): [README brute-force](../attacks/bruteforce-rdp-smb/README.md) ghi *"nhánh smb cũ… không dùng cho bài B1/B2 mới"*. `h-bf-smb-1/2` đã gỡ khỏi plan → còn 16 attack run; BF chỉ còn RDP.
 
@@ -39,7 +39,7 @@ $log = "$env:USERPROFILE\Desktop\attacks\logs\attacks.log"
 function Write-RunMark($mark,$runId){ $t=(Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ'); Add-Content $log "[$t] $mark attack run_id=$runId host=$($env:COMPUTERNAME)" }
 ```
 
-**Kali** (chạy một lần):
+**Ubuntu** (máy Linux tấn công — chạy một lần; NetExec `nxc rdp`, Python thuần, không cần Kali):
 ```bash
 mark(){ printf '[%s] %s attack run_id=%s host=%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$1" "$2" "$(hostname)" >> ~/run-marks.log; }
 ```
@@ -189,7 +189,7 @@ Write-RunMark END h-cd-atomic2-2
 
 ---
 
-## Pha C — Kali, brute force RDP (mỗi run một bucket 5 phút khác nhau)
+## Pha C — Ubuntu (máy Linux), brute force RDP (mỗi run một bucket 5 phút khác nhau)
 
 **Luật:** BF-001 = `bin _time span=5m | stats ... | where failed_events>=5`, nhận logon_type 3 **hoặc** 10,
 mã lỗi `0xc000006a` (sai mật khẩu). Nên **mỗi run phải sinh ≥ 5 lần 4625 (sai mật khẩu) gọn trong một
@@ -197,6 +197,12 @@ bucket 5 phút**, và hai run cùng nguồn+đích phải ở **bucket khác nha
 gộp thành một dòng). Trước mỗi `mark BEGIN`, chờ tới mốc :00/:05/:10 rồi chạy nhanh để không tràn
 bucket. Lệnh chạy và dọn theo [RDP-VALIDATION.md](../attacks/bruteforce-rdp-smb/RDP-VALIDATION.md)
 — kiểm số lần thử ở đó phải ≥ 5. (SMB đã bỏ — xem ghi chú trên.)
+
+> **Đích = DC-SERVER (192.168.53.10), không phải WIN10.** `holdout_plan.csv` đăng ký BF nhắm DC và
+> benign BF holdout cũng ghi 4625 trên DC → cùng host/cùng index để so A/B/B- không bị nhiễu. RDP-VALIDATION.md
+> nêu ví dụ nhắm WIN10 (192.168.53.20) vì là tài liệu B1/B2 cũ; cho holdout đổi `TARGET_IP=192.168.53.10`.
+> Kiểm trên **DC**: 3389 reachable từ Ubuntu, audit "Logon failure" đang bật (để có 4625). WIN10 **không**
+> cần bật RDP cho pha này.
 
 ### 15. h-bf-rdp-1
 ```bash
@@ -216,8 +222,8 @@ mark END h-bf-rdp-2
 
 ## Sau buổi chạy
 
-1. Copy log về host (16 run đều ở WIN10/Kali): `attacks\logs\attacks.log` của WIN10 →
-   `.local/vm-logs/win10-attacks.log`; `~/run-marks.log` của Kali → `.local/vm-logs/kali-run-marks.log`.
+1. Copy log về host (16 run đều ở WIN10/Ubuntu): `attacks\logs\attacks.log` của WIN10 →
+   `.local/vm-logs/win10-attacks.log`; `~/run-marks.log` của Ubuntu → `.local/vm-logs/ubuntu-run-marks.log`.
 2. Chạy `python -B evaluation/fill_holdout_runs.py .local/vm-logs/*.log` để điền giờ vào `splits.csv`.
    Trước đó gửi tôi dòng `BEGIN ... run_id=h-ps-base-1` để chốt giây chính xác trong deviation (exclude).
 3. Báo giờ END cuối cùng để dựng tập alert holdout (`build_alert_set.py --slice-minutes 5`); cửa sổ

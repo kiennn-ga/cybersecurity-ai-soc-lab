@@ -364,7 +364,13 @@ Lượt chính `holdout-ds-masked`, ngày 06/12/2026, 18:49–18:54 UTC. Mỗi n
 
 - **Độ ổn định:** chạy lại 20 alert, mỗi alert 3 lần. Verdict đổi ở 0/20 alert với cả B và B-.
 - **Không có timeout nào.** Trên tuning, tỷ lệ lỗi kết nối là khoảng 7%.
-- **Chi phí bằng USD:** chưa quy đổi. Cần bảng giá DeepSeek tại ngày chạy.
+- **Chi phí bằng USD** (lượt chính, giá off-peak của `deepseek-flash`):
+  - B-: $0,0185 cho 68 alert, khoảng **$0,00027 mỗi alert**;
+  - B: $0,0275 cho 68 alert, khoảng **$0,00040 mỗi alert**;
+  - A: không tốn chi phí model.
+
+  Tính từ token trong `calls.csv` với giá mỗi 1 triệu token: đầu vào trúng cache $0,003, đầu vào không trúng cache $0,15, đầu ra $0,6. B dùng nhiều token đầu vào hơn vì có dòng ngữ cảnh. Giá peak gấp đôi.
+- **Đối chiếu với trang billing của DeepSeek** (ngày 07/12/2026 theo giờ UTC+7, tức tối 06/12 theo UTC). Ba lượt holdout gồm 392 lượt gọi và 537.920 token, khớp đúng tổng trên trang billing. Chi phí tính theo giá off-peak là $0,1253, khớp với số hiển thị $0,12. Chi phí theo từng giờ trên biểu đồ cũng khớp, nên các lượt chạy được tính giá off-peak.
 - **Thời gian phát hiện** (từ sự kiện tới alert): chưa đo, vì holdout dựng alert bằng SPL chạy lại, không qua saved search.
 
 ## 4. Kiểm chứng ngoài lab (External Validation)

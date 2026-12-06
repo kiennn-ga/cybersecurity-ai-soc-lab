@@ -78,7 +78,6 @@ Pilot OTRF đã QC/query trên 6026 events, không đổi detection; nhãn cấp
   - Hệ quả: `freeze_run_config.py --check` báo lệch ở file này.
 - **Tuần 8, chưa đo:**
   - Độ khớp kỹ thuật MITRE: đầu ra LLM không có trường technique.
-  - Chi phí bằng USD: mới có token.
   - Thời gian phát hiện.
   - Trạng thái lạnh hay ấm của Splunk lúc đo độ trễ.
 

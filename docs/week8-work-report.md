@@ -202,13 +202,14 @@ Chi tiết ở [ngày 5](week8-day5.md), mục 5.3.
   - Không alert nào chuyển từ đúng thành sai, và không alert benign nào được loại.
 - **Hiệu năng** (lượt chính):
 
-  | Nhánh | Thời gian xử lý, trung vị / p95 | REST, trung vị / p95 | Token vào / ra mỗi alert |
-  |---|---|---|---|
-  | A | khoảng 4 ms | – | – |
-  | B- | 1661 / 2205 ms | – | khoảng 677 / 346 |
-  | B | 2224 / 2927 ms | 184 / 303 ms | khoảng 1219 / 518 |
+  | Nhánh | Thời gian xử lý, trung vị / p95 | REST, trung vị / p95 | Token vào / ra mỗi alert | Chi phí mỗi alert |
+  |---|---|---|---|---|
+  | A | khoảng 4 ms | – | – | 0 |
+  | B- | 1661 / 2205 ms | – | khoảng 677 / 346 | khoảng $0,00027 |
+  | B | 2224 / 2927 ms | 184 / 303 ms | khoảng 1219 / 518 | khoảng $0,00040 |
 
-  Lỗi: 1/68 lời gọi B (`LLM_SCHEMA_MISMATCH`). Không có timeout.
+  - Lỗi: 1/68 lời gọi B (`LLM_SCHEMA_MISMATCH`). Không có timeout.
+  - Chi phí tính theo giá off-peak của `deepseek-flash`. Tổng 392 lượt gọi của ba lượt holdout là $0,125, khớp với trang billing của DeepSeek cả về số lượt gọi lẫn số token ([evaluation.md](evaluation.md), mục 3).
 
 ## 2. Kết luận theo tiêu chí đặt trước (protocol §5.2)
 
@@ -243,7 +244,6 @@ Chi tiết ở [ngày 5](week8-day5.md), mục 5.3.
 
 - **OTRF (CD-001 trên log ngoài lab): chưa làm.** Đây là mục cắt số 1, chuyển sang tuần 9.
 - **Độ khớp kỹ thuật MITRE: chưa đo.** Đầu ra của LLM chưa có trường technique (mục cắt số 2).
-- **Chi phí bằng USD: chưa quy đổi.** Mới có token mỗi alert. Cần lấy giá DeepSeek tại ngày chạy (06/12) để quy đổi.
 - **Mẫu nhỏ, một người làm tất cả.** 30 alert attack và 23 benign, từ 35 run trên 2 máy. Tác giả vừa thiết kế kịch bản, vừa gán nhãn, vừa chấm điểm.
 - **Dữ liệu model thấy khác log thật.** Marker bị che; chuỗi nằm trong base64 không che được.
 - **`summarize_results.py` được sửa sau tag** để áp quy tắc nhóm benign đã đăng ký trước. Thay đổi chỉ đổi cách đếm, không đổi nhãn hay đầu ra ([ngày 5](week8-day5.md), mục 2.3).
@@ -254,8 +254,7 @@ Danh sách đầy đủ ở [limitations.md](limitations.md).
 ## 5. Chuyển sang tuần 9
 
 1. Nạp lại OTRF có thời gian gốc, rồi chạy CD-001 qua A và B. Kết quả chỉ là sơ bộ.
-2. Quy đổi chi phí mỗi alert sang USD từ token và bảng giá tại ngày chạy.
-3. Khi viết báo cáo cuối, giữ tách bạch kết luận theo tiêu chí với số liệu phụ. Hai số liệu phụ cần nêu rõ:
+2. Khi viết báo cáo cuối, giữ tách bạch kết luận theo tiêu chí với số liệu phụ. Hai số liệu phụ cần nêu rõ:
    - B có nhiều kết luận đúng hơn trên ca base;
    - tính theo hoạt động, B chỉ kết luận đúng 6/13.
 

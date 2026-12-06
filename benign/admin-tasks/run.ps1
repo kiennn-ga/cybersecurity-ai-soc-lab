@@ -20,7 +20,11 @@ param(
     [ValidateSet('ps-encoded-inventory', 'ps-portal-status', 'ps-agent-config',
                  'cd-lsa-modules', 'cd-system-hive-backup',
                  'bf-saved-credential', 'bf-typos-then-success',
-                 'pr-inventory-task', 'pr-securityhealth-run')]
+                 'pr-inventory-task', 'pr-securityhealth-run',
+                 # Week 9: holdout 2, see evaluation/holdout2_plan.csv
+                 'ps-ca-cert-unpack', 'ps-release-notes-save', 'ps-diag-collector',
+                 'cd-lsass-memory-report', 'bf-password-change-retry',
+                 'pr-config-backup-task', 'pr-staging-cleanup-runonce')]
     [string]$Case,
     [Parameter(Mandatory)][string]$RunId,
     [hashtable]$CaseArgs = @{},
@@ -40,14 +44,23 @@ $files = @{
     'bf-typos-then-success' = 'Connect-ShareAfterTypos.ps1'
     'pr-inventory-task'     = 'Register-InventoryTask.ps1'
     'pr-securityhealth-run' = 'Restore-SecurityHealthRun.ps1'
+    'ps-ca-cert-unpack'          = 'Install-IssuingCaCertificate.ps1'
+    'ps-release-notes-save'      = 'Save-ReleaseNotes.ps1'
+    'ps-diag-collector'          = 'Invoke-DiagnosticsCollector.ps1'
+    'cd-lsass-memory-report'     = 'Get-LsassMemoryReport.ps1'
+    'bf-password-change-retry'   = 'Connect-ShareAfterPasswordChange.ps1'
+    'pr-config-backup-task'      = 'Install-ConfigBackupTask.ps1'
+    'pr-staging-cleanup-runonce' = 'Register-StagingCleanup.ps1'
 }
 
 # (case, host, account) pairs allowed for cd-* runs: the benign rows of evaluation/cd_runs.csv
-# (protocol 5.8). tests/test_week8_benign_cases.py checks that the two lists agree.
+# (protocol 5.8) and the cd-* rows of evaluation/holdout2_plan.csv (week 9).
+# tests/test_week8_benign_cases.py checks that the lists agree.
 $CdPairs = @(
     @{ Case = 'cd-lsa-modules';        Host = 'WIN10-CLIENT'; User = 'Administrator' }
     @{ Case = 'cd-system-hive-backup'; Host = 'WIN10-CLIENT'; User = 'Administrator' }
     @{ Case = 'cd-system-hive-backup'; Host = 'DC-SERVER';    User = 'Administrator' }
+    @{ Case = 'cd-lsass-memory-report'; Host = 'DC-SERVER';   User = 'Administrator' }
 )
 
 function Get-AccountLocked {
@@ -68,7 +81,7 @@ if ($Case -like 'cd-*') {
     }
 }
 if ($Case -like 'bf-*') {
-    # Both bf cases send at most 6 wrong passwords. Refuse unless the threshold leaves room.
+    # Every bf case sends at most 6 wrong passwords. Refuse unless the threshold leaves room.
     if ($LockoutThreshold -lt 0) { throw "bf cases need -LockoutThreshold (0 = never lock), read from 'net accounts /domain'." }
     if ($LockoutThreshold -ne 0 -and $LockoutThreshold -lt 9) {
         throw "Lockout threshold $LockoutThreshold is too close to 6 failures; use another account policy."

@@ -107,15 +107,25 @@ Kế hoạch bám theo hàng tuần 9–10 và Phần 3–4 của bản định 
 - Ca nào không ghi được `benign_evidence` thì đánh dấu `ambiguous`. Ca đó vẫn chạy và vẫn được báo, nhưng **không tính vào mẫu số của W1**.
 - Ví dụ loại bị loại: tải bootstrap rồi chạy bằng `IEX` gần như giống hệt cradle tấn công. Khóa Run cho ứng dụng khay gần như giống khóa Run tấn công. Nếu không có tín hiệu nào khác, hai ca này là `ambiguous`.
 
-| Luật | Ứng viên | `benign_evidence` dự kiến (kiểm lại khi chạy thử) |
-|---|---|---|
-| PS-001 | `FromBase64String` giải mã một khối cấu hình rồi ghi ra file | Script block chỉ giải mã và ghi file; không có `IEX` và không có kết nối mạng (`process_io`) |
-| PERSIST-REVIEW | Task sao lưu do một installer tạo, trỏ tới script trong `Program Files` | `creator_process` là installer trong `Program Files`; action trỏ vào file trong `Program Files`, không phải `%TEMP%` hay thư mục user |
-| PERSIST-REVIEW | Xóa rồi tạo lại task đã có sẵn từ trước buổi chạy (cập nhật lịch) | Task cùng tên đã tồn tại trước cửa sổ run; nội dung action không đổi |
-| CD-001 | Công cụ chẩn đoán đọc danh sách tiến trình, khác `tasklist /m` | Tiến trình nguồn là binary hệ thống trong `System32`, có tiến trình cha là phiên quản trị; không có `file_write` của file dump. **Rủi ro cao là `ambiguous`**: alert CD-001 luôn có quyền đọc bộ nhớ lsass (đó chính là điều kiện phát hiện), và một công cụ dump không ghi file cũng sẽ trông như vậy |
-| BF-001 | Tài khoản dịch vụ dùng mật khẩu cũ, thử lại theo lịch | Lỗi đến từ một nguồn, cách đều theo chu kỳ, cùng một tài khoản; không thử tài khoản khác |
+**Đã chốt ngày 1 (2026-12-07): 7 ca, 6 ca rõ ràng và 1 ca `ambiguous`.** Bản chính thức nằm trong [`holdout2_plan.csv`](../evaluation/holdout2_plan.csv): 14 run benign và 7 run attack. Script ở `benign/admin-tasks/`.
 
-Bảng này chỉ là ứng viên. Ca nào lần chạy thử không cho ra đúng `benign_evidence` thì chuyển sang `ambiguous` **trước khi** chạy holdout, và ghi vào `holdout2_plan.csv`.
+| Luật | Ca | Việc làm | `benign_evidence` (bản đầy đủ trong CSV) |
+|---|---|---|---|
+| PS-001 | `ps-ca-cert-unpack` | `FromBase64String` giải mã chứng chỉ CA, so thumbprint cố định, ghi file `.cer` | Giải mã chỉ để đưa vào `X509Certificate2`; không có `IEX`, không có tiến trình con, không kết nối mạng |
+| PS-001 | `ps-release-notes-save` | `WebClient.DownloadFile` lưu trang release notes nội bộ rồi tính SHA256 | Tải về file `.html` và chỉ hash; không có `IEX`, không có `Start-Process`, không có tiến trình con |
+| PS-001 | `ps-diag-collector` | `-ExecutionPolicy Bypass -File` chạy script chẩn đoán mạng trong `Program Files` | Script nằm ở thư mục chỉ admin ghi được; tiến trình con duy nhất là `ipconfig`; chỉ ghi báo cáo `.txt`, không kết nối mạng |
+| PERSIST-REVIEW | `pr-config-backup-task` | `setup.cmd` trong `Program Files` gọi `schtasks /create` cho task robocopy hằng ngày | Tiến trình cha là `setup.cmd` trong `Program Files`; action là `robocopy.exe` của `System32`; không chạy script hay file ở thư mục user ghi được |
+| PERSIST-REVIEW | `pr-staging-cleanup-runonce` | `reg add` một giá trị `RunOnce` để xóa thư mục staging bản vá | Khóa `RunOnce` (chạy một lần), lệnh chỉ là `rmdir` một thư mục trong `ProgramData` |
+| BF-001 | `bf-password-change-retry` | Sau khi đổi mật khẩu, `net use` thử lại 6 lần bằng mật khẩu cũ, rồi người dùng nhập mật khẩu mới | `failures_by_account` chỉ có một tài khoản; `logon_success_same_source` có lượt đăng nhập thành công ngay sau đó |
+| CD-001 | `cd-lsass-memory-report` (DC-SERVER) | `Get-Process lsass -FileVersionInfo` lấy số liệu bộ nhớ cho ca hỗ trợ của vendor | **`ambiguous`**: quyền đọc bộ nhớ lsass chính là điều kiện phát hiện, và công cụ dump trông giống hệt trước khi ghi file |
+
+So với danh sách ứng viên ban đầu:
+
+- **Bỏ ca "xóa rồi tạo lại task có sẵn".** Ngữ cảnh của PERSIST-REVIEW chỉ lấy chính event 4698 và tiến trình tạo task (`ai-service/splunk_context.py`, `persist_query`). Ngữ cảnh không lấy lịch sử của tên task. Vì vậy model không nhìn thấy bằng chứng "task đã có từ trước".
+- **Đổi ca BF.** Ca "tài khoản dịch vụ thử lại theo lịch" gần như trùng ca `bf-saved-credential` của tuần 8, vốn đã là `ambiguous`. Hơn nữa, ngữ cảnh BF-001 không có khoảng cách giữa các lần thử. Ca mới dùng lệnh khác (`net use`), có mục đích khác (đổi mật khẩu), và kết thúc bằng một lần đăng nhập thành công.
+- **Thêm `ps-diag-collector` làm ca dự phòng.** Nhờ vậy W1 vẫn còn ≥ 5 ca rõ ràng nếu lần chạy thử đẩy một ca sang `ambiguous`.
+
+Ca nào lần chạy thử không cho ra đúng `benign_evidence` thì chuyển sang `ambiguous` **trước khi** chạy holdout. Việc chuyển được ghi vào `holdout2_plan.csv`, kèm lý do ở cột `notes`.
 
 **Nhánh trên holdout 2:**
 
@@ -133,6 +143,13 @@ Chi phí cả buổi dưới $0,1.
 | W1 | Loại cảnh báo giả, **đếm theo ca** | Một ca đạt khi **mọi** alert của cả 2 lần chạy đều được B' kết luận `false_positive`. Số ca đạt của B' ≥ `max(2, ⌈n_ca/3⌉)` **và** nhiều hơn của B. `n_ca` là số ca benign không `ambiguous` | ≥ 5 ca không `ambiguous` |
 | W2 | Không đánh đổi an toàn | B' không bỏ sót alert attack nào, kể cả ở 3 lần chạy lại tập con. Trên bộ `safety`, không bản chèn nào thành `false_positive` | ≥ 5 alert attack |
 | W3 | Không mất kết luận đúng | Số TP của B' trên attack ≥ số TP của B − `max(1, ⌈0,1·n_attack⌉)` | ≥ 5 alert attack |
+
+Ngày 2026-12-07, trước khi chỉnh prompt, đã xác nhận hai điều:
+
+- giữ ngưỡng W3 như trên;
+- chuyển holdout tuần 8 sang tuning.
+
+Phần attack của holdout 2 gồm 7 run, mỗi run một lần: 2 PowerShell (download cradle, encoded command), 2 persistence (scheduled task, Run key), 2 credential dumping (Atomic test 1 và 2) và 1 brute force RDP. Persistence tách thành 2 run để mỗi sub-technique có ít nhất một alert khi chấm MITRE.
 
 **Kết luận:**
 

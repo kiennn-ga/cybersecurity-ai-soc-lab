@@ -18,8 +18,9 @@ class BenignCaseTests(unittest.TestCase):
     def test_case_list_matches_the_launcher(self):
         text = RUN_PS1.read_text(encoding="utf-8")
         allowed = re.search(r"\[ValidateSet\(([^)]*)\)\]", text).group(1)
+        week9 = {r["variant"] for r in read_csv("holdout2_plan.csv") if r["run_kind"] == "benign"}
         self.assertEqual(sorted(re.findall(r"'([a-z0-9-]+)'", allowed)),
-                         sorted(r["variant"] for r in read_csv("benign_cases.csv")))
+                         sorted([r["variant"] for r in read_csv("benign_cases.csv")] + sorted(week9)))
         self.assertEqual({r["ambiguity"] for r in read_csv("benign_cases.csv")}, {"ambiguous", "clear"})
 
 
@@ -60,8 +61,40 @@ class CdRunTableTests(unittest.TestCase):
         text = RUN_PS1.read_text(encoding="utf-8")
         pairs = re.findall(r"@\{ Case = '([^']+)';\s*Host = '([^']+)';\s*User = '([^']+)' \}", text)
         expected = [(r["case"], r["host"], r["account"].split("\\")[-1]) for r in self.runs if r["run_kind"] == "benign"]
+        expected += [(r["variant"], r["host"], "Administrator") for r in read_csv("holdout2_plan.csv")
+                     if r["run_kind"] == "benign" and r["rule_id"] == "CD-001"]
         self.assertEqual(len(pairs), len(set(pairs)))
         self.assertEqual(set(pairs), set(expected))
+
+
+class Holdout2PlanTests(unittest.TestCase):
+    """Week 9 (docs/ke-hoach-tuan-9-10.md, 2.2): new benign cases, registered with benign_evidence."""
+
+    def setUp(self):
+        self.plan = read_csv("holdout2_plan.csv")
+        self.benign = [r for r in self.plan if r["run_kind"] == "benign"]
+
+    def test_run_ids_are_new_and_unique(self):
+        ids = [r["run_id"] for r in self.plan]
+        self.assertEqual(len(ids), len(set(ids)))
+        self.assertFalse(set(ids) & {r["run_id"] for r in read_csv("holdout_plan.csv")})
+        self.assertTrue(all(r["split"] == "holdout2" and r["run_id"].startswith("h2-") for r in self.plan))
+
+    def test_cases_are_new_with_two_runs_each(self):
+        cases = {r["variant"] for r in self.benign}
+        self.assertFalse(cases & {r["variant"] for r in read_csv("benign_cases.csv")})
+        self.assertEqual(sorted(r["run_id"] for r in self.benign),
+                         sorted(f"h2-benign-{c}-{n}" for c in cases for n in (1, 2)))
+
+    def test_enough_clear_cases_each_with_evidence_and_every_rule_covered(self):
+        by_case = {r["variant"]: r for r in self.benign}
+        self.assertEqual({r["ambiguity"] for r in self.benign} - {"clear", "ambiguous"}, set())
+        clear = [r for r in by_case.values() if r["ambiguity"] == "clear"]
+        self.assertGreaterEqual(len(clear), 5)  # W1 needs >= 5 non-ambiguous cases
+        self.assertTrue(all(r["benign_evidence"].strip() and not r["benign_evidence"].startswith("none") for r in clear))
+        self.assertEqual({r["rule_id"] for r in by_case.values()}, {"PS-001", "CD-001", "BF-001", "PERSIST-REVIEW"})
+        self.assertEqual({r["rule_id"] for r in self.plan if r["run_kind"] == "attack"},
+                         {"PS-001", "CD-001", "BF-001", "PERSIST-REVIEW"})
 
 
 if __name__ == "__main__":

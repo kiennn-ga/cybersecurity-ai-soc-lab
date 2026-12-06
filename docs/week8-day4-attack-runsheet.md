@@ -64,6 +64,12 @@ Mỗi khối: dán `BEGIN`, chạy lệnh (cột trên), dán `END`, rồi dọn
 > chạy sát nhau (base-2/base-3, scheduled_task-1/2, registry_run_key-1/2) vẫn cho hai alert riêng,
 > không bị gộp. Chỉ Pha B (CD) và Pha C (BF) mới cần giãn theo lát 5 phút.
 
+> **Dọn giữa cặp `scheduled_task` là bắt buộc, không chỉ vệ sinh.** Alert scheduled_task của
+> PERSIST-REVIEW đến từ Security 4698 (task tạo mới). `scheduled_task` dùng `Register-ScheduledTask`;
+> nếu không `Unregister-ScheduledTask -TaskName LabT1053Marker` sau #7 **trước khi** chạy #8, lệnh tạo
+> lại task trùng tên có thể fail → không sinh 4698 → **mất alert run #8**. Đã có dòng `dọn` trong mỗi
+> khối — chạy đúng nó. Registry (#9/#10) ít rủi ro hơn (Sysmon 13 là thao tác ghi, bắn lại được).
+
 ### 1. h-ps-base-3  (thay cho h-ps-base-1 đã void — xem holdout_deviations.csv)
 ```powershell
 Write-RunMark BEGIN h-ps-base-3
@@ -143,9 +149,11 @@ Write-RunMark END h-persist-registry_run_key-2
 
 ## Pha B — WIN10, credential dumping (Atomic, cách nhau ≥ 5 phút)
 
-**Luật:** mỗi run CD phải BẮT ĐẦU cách run CD trước ≥ 5 phút, để rơi vào lát 5 phút khác nhau
-(CD-001 dedup theo host/Image/User/GrantedAccess trong một lát). atomic1-1 và atomic1-2 cùng
-image → bắt buộc khác lát; atomic2 tương tự. Ghi lại giờ START mỗi run để canh.
+**Luật:** mỗi run CD phải BẮT ĐẦU cách run CD trước ≥ 5 phút, để rơi vào lát 5 phút khác nhau.
+CD-001 có `| dedup EventCode host Image User GrantedAccess`; `build_alert_set --slice-minutes 5` chạy
+**mỗi lát là một search riêng**, nên dedup chỉ gộp **trong một lát**. atomic1-1 và atomic1-2 cùng
+`Image` (procdump.exe), cùng host/User/GrantedAccess → nếu cùng lát sẽ bị gộp mất một nhãn; khác lát
+thì giữ cả hai. atomic2 (comsvcs → rundll32) tương tự. Ghi lại giờ START mỗi run để canh.
 
 ### 11. h-cd-atomic1-1  (T0)
 ```powershell
@@ -183,9 +191,12 @@ Write-RunMark END h-cd-atomic2-2
 
 ## Pha C — Kali, brute force RDP (mỗi run một bucket 5 phút khác nhau)
 
-**Luật:** các run BF cùng nguồn + đích phải ở bucket 5 phút khác nhau (BF-001 gom theo
-`bin _time span=5m`). Trước mỗi `mark BEGIN`, chờ tới mốc :00/:05/:10. Lệnh chạy và dọn theo
-[RDP-VALIDATION.md](../attacks/bruteforce-rdp-smb/RDP-VALIDATION.md). (SMB đã bỏ — xem ghi chú trên.)
+**Luật:** BF-001 = `bin _time span=5m | stats ... | where failed_events>=5`, nhận logon_type 3 **hoặc** 10,
+mã lỗi `0xc000006a` (sai mật khẩu). Nên **mỗi run phải sinh ≥ 5 lần 4625 (sai mật khẩu) gọn trong một
+bucket 5 phút**, và hai run cùng nguồn+đích phải ở **bucket khác nhau** (nếu không `stats ... BY _time`
+gộp thành một dòng). Trước mỗi `mark BEGIN`, chờ tới mốc :00/:05/:10 rồi chạy nhanh để không tràn
+bucket. Lệnh chạy và dọn theo [RDP-VALIDATION.md](../attacks/bruteforce-rdp-smb/RDP-VALIDATION.md)
+— kiểm số lần thử ở đó phải ≥ 5. (SMB đã bỏ — xem ghi chú trên.)
 
 ### 15. h-bf-rdp-1
 ```bash

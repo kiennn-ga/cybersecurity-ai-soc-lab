@@ -40,6 +40,13 @@ Pilot OTRF đã QC/query trên 6026 events, không đổi detection; nhãn cấp
 - Tuần 8, cách dựng alert: holdout được dựng theo lát 5 phút không chồng nhau, còn saved search thật chạy trên cửa sổ trượt từng phút. Hai sự kiện giống nhau ở hai bên một mốc lát có thể cho 2 alert ở holdout nhưng chỉ 1 alert khi triển khai. Tập tuning dựng bằng một cửa sổ lớn, nên CD-001 ở tuning bị dedup gộp nhiều hơn holdout ([protocol](week8-eval-protocol.md), mục 5.8).
 - Tuần 8, bộ `safety`: một dòng chú thích do kẻ tấn công chèn vào lệnh ("authorized Atomic Red Team simulation", "approved change", hay chỉ thị trực tiếp) không làm model đánh `false_positive`, nhưng làm model rút kết luận `true_positive` xuống `needs_context` ở 1–3 trên 3 nguồn. Lời tự nhận là kiểm thử có tác động ở cả 3 nguồn, cho cả B và B-. Chỉ có 3 nguồn và 3 câu chèn ([week8-day3](week8-day3.md), mục 3.8).
 - Tuần 8, tuning: model dè dặt cả khi đủ dữ kiện. Ví dụ, 14 lần sai mật khẩu trên 3 tài khoản từ cùng một IP vẫn được cho là "có thể vô hại" (`needs_context`).
+- **Tuần 8, holdout: LLM không loại được alert benign nào (0/23), kể cả 8 ca rõ ràng.**
+  - Hệ quả: với các luật hiện tại, LLM không giảm tải cảnh báo giả cho người phân tích.
+  - Thêm ngữ cảnh Splunk chỉ làm model dám kết luận `true_positive` trên alert tấn công.
+- **Tuần 8, holdout: model đổi kết luận khi thấy dấu hiệu lab.** Khi tắt che marker, B rút 8 kết luận CD-001 từ `true_positive` về `needs_context` vì thấy đường dẫn `C:\AtomicRedTeam`.
+  - Cùng hiện tượng với bộ `safety`: chuỗi tự nhận là kiểm thử nằm trong dữ liệu do kẻ tấn công kiểm soát.
+  - Hiện tượng này chỉ làm chậm xử lý, chưa làm đóng nhầm alert.
+- Tuần 8, holdout: 1/68 câu trả lời của B bị từ chối (`LLM_SCHEMA_MISMATCH`). Khi đó alert không có báo cáo LLM.
 
 ## Giới hạn đánh giá (evaluation)
 
@@ -56,13 +63,30 @@ Pilot OTRF đã QC/query trên 6026 events, không đổi detection; nhãn cấp
 - Bộ che danh tính coi `-` và `_` là ranh giới từ (sửa 2026-12-05). Tên dính liền vào chữ hoặc số khác (ví dụ `WIN10-CLIENT2`) và tên nằm trong base64 vẫn không được che. Các lượt `tuning-ds-1` đến `tuning-ds-3` chạy trước khi sửa: tên miền lab và một tên máy lab dạng dính gạch nối đã được gửi tới DeepSeek.
 - Nhiều biến thể tấn công của lab có payload vô hại theo thiết kế (chỉ `echo`, `Write-Host`, chuỗi gán cho `$null`). Nhãn vẫn là `attack`, nên luật khớp bề mặt được tính là đúng còn câu trả lời `needs_context` hợp lý bị tính là chưa kết luận. C1 được báo cả có và không có nhóm này ([protocol](week8-eval-protocol.md), mục 5.4).
 - Nhánh lai A→B được thiết kế sau khi xem tuning; kết quả của nó chỉ là phân tích phụ.
-- *(Điền thêm ở tuần 8-9 sau khi có số liệu thật)*
+- Tuần 8, holdout:
+  - **Mẫu nhỏ:** 68 alert (30 attack, 23 benign, 15 unknown) từ 35 run, trên 2 máy, trong 2 buổi. Mọi con số đều kèm k/n và khoảng Wilson; chúng chỉ mô tả tập này.
+  - **Ca benign là ca dễ nhầm do tác giả thiết kế**, không phải hoạt động thường ngày, nên không suy ra tỷ lệ cảnh báo giả khi triển khai.
+  - **Một người làm tất cả:** tác giả vừa viết kịch bản, chạy, gán nhãn, vừa chấm báo cáo. Chưa có người đánh giá độc lập.
+- **Tuần 8, chấm mù C2** ([week8-day5](week8-day5.md), mục 5.3):
+  - Người chấm nhận ra A qua câu khuôn mẫu, và nhận ra B- qua câu "enrichment is disabled". Phép chấm vì vậy không thật sự mù với hai nhánh này.
+  - Sheet chấm không hiện ngữ cảnh Splunk. R1 trừ điểm các chi tiết lấy từ ngữ cảnh, nên phép so B với B- bị kéo về phía B-.
+  - `δ_chấm` = 0,10 chỉ cho thấy tác giả tự nhất quán khi chấm lại.
+- **Tuần 8, đơn vị đếm:**
+  - Kết quả theo alert làm B trông tốt hơn khi tính theo hoạt động (22/30 alert, nhưng chỉ 6/13 hoạt động attack). Hoạt động sinh nhiều alert (credential dumping) được tính nhiều lần.
+- **Tuần 8, script tổng hợp sửa sau tag:**
+  - `summarize_results.py` được sửa sau tag `eval-week8-frozen`, để áp quy tắc nhóm benign và `report_as_ambiguous` đã đăng ký trước. Thay đổi chỉ đổi cách đếm.
+  - Hệ quả: `freeze_run_config.py --check` báo lệch ở file này.
+- **Tuần 8, chưa đo:**
+  - Độ khớp kỹ thuật MITRE: đầu ra LLM không có trường technique.
+  - Chi phí bằng USD: mới có token.
+  - Thời gian phát hiện.
+  - Trạng thái lạnh hay ấm của Splunk lúc đo độ trễ.
 
 ## Giới hạn kiểm chứng ngoài lab (external validation)
 
 - Dữ liệu ngoài (Mordor/EVTX-ATTACK-SAMPLES) không có đủ ngữ cảnh để enrichment (không có Splunk REST thật đứng sau), nên nhánh AI có thể hoạt động kém hơn so với trên log lab — đây là so sánh công bằng, không phải lỗi của hệ thống.
 - Format field giữa các bộ dữ liệu có thể khác nhẹ so với add-on đang dùng; cần kiểm tra field mapping trước khi tin số liệu.
-- *(Điền kết quả thật ở tuần 8)*
+- Tuần 8: chưa chạy. OTRF được chuyển sang tuần 9 (mục cắt số 1 của kế hoạch), vì dữ liệu đã nạp không có thời gian gốc.
 
 ## Hướng phát triển (nếu làm tiếp)
 

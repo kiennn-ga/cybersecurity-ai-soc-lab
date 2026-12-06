@@ -54,6 +54,56 @@ def c1_lines(rs: list[dict], inert: set[str] | None) -> list[str]:
             f"{wilson(ok(kept), len(kept))}; inert-by-design only {wilson(ok(flagged), len(flagged))}"]
 
 
+BENIGN_OUTCOMES = ("false_positive", "needs_context", "true_positive", "error")
+
+
+def benign_lines(rs: list[dict], groups: dict[str, tuple[str, str]] | None) -> list[str]:
+    """Benign alerts as false_positive / needs_context / true_positive / error, by ambiguity
+    group and by rule (protocol 5.8). Only true_positive on a benign alert is a serious error."""
+    if not groups:
+        return []
+    sub = [r for r in rs if r["label"] == "benign" and r["sample_id"] in groups]
+
+    def line(name: str, xs: list[dict]) -> str:
+        counts = Counter(outcome(r) for r in xs)
+        return f"  - {name} (n={len(xs)}): " + " / ".join(str(counts[v]) for v in BENIGN_OUTCOMES)
+
+    out = ["- benign by ambiguity, " + " / ".join(BENIGN_OUTCOMES) + ":"]
+    for group in ("ambiguous", "clear", "plain"):
+        members = [r for r in sub if groups[r["sample_id"]][0] == group]
+        if members:
+            out.append(line(group, members))
+    for rule, group in sorted({groups[r["sample_id"]][::-1] for r in sub}):
+        out.append(line(f"{rule} {group}", [r for r in sub if groups[r["sample_id"]] == (group, rule)]))
+    return out
+
+
+def benign_groups(root: Path = ROOT) -> dict[str, tuple[str, str]] | None:
+    """sample_id -> (group, rule_id) for benign alerts. group is the ambiguity of the hard
+    benign case (evaluation/benign_cases.csv), 'ambiguous' for runs marked
+    report_as_ambiguous in evaluation/holdout_deviations.csv, and 'plain' for ordinary benign
+    scripts. None when no alert comes from a hard benign case."""
+    ev = root / "evaluation"
+    with (ev / "benign_cases.csv").open(encoding="utf-8") as handle:
+        ambiguity = {r["variant"]: r["ambiguity"] for r in csv.DictReader(handle)}
+    as_ambiguous = set()
+    if (ev / "holdout_deviations.csv").is_file():
+        with (ev / "holdout_deviations.csv").open(encoding="utf-8") as handle:
+            as_ambiguous = {r["run_id"] for r in csv.DictReader(handle) if r["action"] == "report_as_ambiguous"}
+    with (ev / "splits.csv").open(encoding="utf-8") as handle:
+        runs = {r["run_id"]: r for r in csv.DictReader(handle)}
+    with (ev / "ground_truth.csv").open(encoding="utf-8") as handle:
+        truth = [r for r in csv.DictReader(handle) if r["label"] == "benign"]
+    groups, hard = {}, False
+    for row in truth:
+        group = ambiguity.get(runs[row["run_id"]]["variant"], "plain")
+        hard = hard or group != "plain"
+        if row["run_id"] in as_ambiguous:
+            group = "ambiguous"
+        groups[row["sample_id"]] = (group, row["rule_id"])
+    return groups if hard else None
+
+
 def hybrid(rows: list[dict], llm: str, a_rows: list[dict] | None = None) -> list[str]:
     """Secondary analysis, designed after the tuning run: A decides when it concludes,
     otherwise the LLM branch answers. Not one of C1-C3."""
@@ -80,7 +130,8 @@ def hybrid(rows: list[dict], llm: str, a_rows: list[dict] | None = None) -> list
     return out
 
 
-def summarise(rows: list[dict], inert: set[str] | None = None, a_rows: list[dict] | None = None) -> list[str]:
+def summarise(rows: list[dict], inert: set[str] | None = None, a_rows: list[dict] | None = None,
+              benign: dict[str, tuple[str, str]] | None = None) -> list[str]:
     out = []
     for branch in [b for b in ("A", "B-", "B") if any(r["branch"] == b for r in rows)]:
         rs = [r for r in rows if r["branch"] == branch]
@@ -105,6 +156,7 @@ def summarise(rows: list[dict], inert: set[str] | None = None, a_rows: list[dict
             if sub:
                 out.append(f"- correct conclusions, case_type={case}: {wilson(ok, len(sub))}")
         out += c1_lines(rs, inert)
+        out += benign_lines(rs, benign)
         errors = Counter(r["error_code"] or f"http_{r['http_status']}" for r in rs if r["http_status"] != "200")
         out.append(f"- errors: {dict(errors) or 0}; provider errors: "
                    f"{dict(Counter(r['provider_error'] for r in rs if r.get('provider_error'))) or 0}")
@@ -166,7 +218,7 @@ def main(argv: list[str] | None = None) -> int:
     print(f"# {args.name}: {len(rows)} calls" + (f"; branch A for the hybrid from {args.a_run}" if args.a_run else ""))
     if inert is None:
         print("Inert-by-design flags: none of these runs is in evaluation/inert_variants.csv")
-    print("\n".join(summarise(rows, inert, a_rows)))
+    print("\n".join(summarise(rows, inert, a_rows, benign_groups())))
     return 0
 
 

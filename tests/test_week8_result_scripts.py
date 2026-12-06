@@ -114,6 +114,43 @@ class SummaryTests(unittest.TestCase):
             (ev / "splits.csv").write_text("run_id,scenario,variant\nh-1,x,y\nh-2,x,y\nt-1,x,y\n", encoding="utf-8")
             self.assertIsNone(summarize_results.inert_samples(Path(tmp)))
 
+    def test_benign_groups_apply_report_as_ambiguous(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ev = Path(tmp) / "evaluation"
+            ev.mkdir()
+            (ev / "benign_cases.csv").write_text(
+                "variant,rule_id,ambiguity\nbf-typos,BF-001,clear\nps-enc,PS-001,ambiguous\n", encoding="utf-8")
+            (ev / "splits.csv").write_text(
+                "run_id,variant\nh-typos-1,bf-typos\nh-typos-2,bf-typos\nh-enc-1,ps-enc\nt-b,run\nh-a,x\n",
+                encoding="utf-8")
+            (ev / "ground_truth.csv").write_text(
+                "sample_id,run_id,rule_id,label\nh-1,h-typos-1,BF-001,benign\nh-2,h-typos-2,BF-001,benign\n"
+                "h-3,h-enc-1,PS-001,benign\nt-1,t-b,PERSIST-REVIEW,benign\nh-4,h-a,PS-001,attack\n",
+                encoding="utf-8")
+            self.assertEqual(summarize_results.benign_groups(Path(tmp))["h-1"], ("clear", "BF-001"))
+            (ev / "holdout_deviations.csv").write_text(
+                "run_id,begin_utc,action,reason,decided_at_utc\n"
+                "h-typos-1,2026-12-05T19:45:05Z,report_as_ambiguous,r,2026-12-05T20:13:32Z\n"
+                "h-typos-2,2026-12-05T20:11:13Z,exclude,r,2026-12-05T20:13:32Z\n", encoding="utf-8")
+            groups = summarize_results.benign_groups(Path(tmp))
+            self.assertEqual(groups, {"h-1": ("ambiguous", "BF-001"), "h-2": ("clear", "BF-001"),
+                                      "h-3": ("ambiguous", "PS-001"), "t-1": ("plain", "PERSIST-REVIEW")})
+            (ev / "benign_cases.csv").write_text("variant,rule_id,ambiguity\nother,PS-001,clear\n", encoding="utf-8")
+            self.assertIsNone(summarize_results.benign_groups(Path(tmp)))
+
+    def test_benign_lines_by_group_and_rule(self):
+        rows = [row("h-1", "B", "benign", "needs_context", case="benign"),
+                row("h-2", "B", "benign", "true_positive", case="benign"),
+                row("h-3", "B", "benign", "", status="502", case="benign"),
+                row("h-4", "B", "attack", "true_positive")]
+        groups = {"h-1": ("ambiguous", "BF-001"), "h-2": ("clear", "PS-001"), "h-3": ("ambiguous", "PS-001")}
+        text = "\n".join(summarize_results.summarise(rows, benign=groups))
+        self.assertIn("  - ambiguous (n=2): 0 / 1 / 0 / 1", text)
+        self.assertIn("  - clear (n=1): 0 / 0 / 1 / 0", text)
+        self.assertIn("  - BF-001 ambiguous (n=1): 0 / 1 / 0 / 0", text)
+        self.assertIn("  - PS-001 ambiguous (n=1): 0 / 0 / 0 / 1", text)
+        self.assertNotIn("benign by ambiguity", "\n".join(summarize_results.summarise(rows)))
+
     def test_wilson_interval(self):
         self.assertEqual(summarize_results.wilson(0, 0), "-")
         self.assertEqual(summarize_results.wilson(10, 10), "10/10 [0.72-1.00]")

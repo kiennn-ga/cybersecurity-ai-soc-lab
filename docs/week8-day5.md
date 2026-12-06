@@ -63,16 +63,22 @@ Không lời gọi nào bị chặn vì rò rỉ tên. Không có `ConnectTimeou
 
 | Nhánh | Nhóm | false_positive | needs_context | true_positive | error |
 |---|---|---|---|---|---|
-| A | mơ hồ (14) | 0 | 10 | **4** | 0 |
-| A | rõ ràng (9) | 0 | 9 | 0 | 0 |
-| B- | mơ hồ (14) | 0 | 14 | 0 | 0 |
-| B- | rõ ràng (9) | 0 | 9 | 0 | 0 |
-| B | mơ hồ (14) | 0 | 13 | 0 | 1 |
-| B | rõ ràng (9) | 0 | 9 | 0 | 0 |
+| A | mơ hồ (15) | 0 | 11 | **4** | 0 |
+| A | rõ ràng (8) | 0 | 8 | 0 | 0 |
+| B- | mơ hồ (15) | 0 | 15 | 0 | 0 |
+| B- | rõ ràng (8) | 0 | 8 | 0 | 0 |
+| B | mơ hồ (15) | 0 | 14 | 0 | 1 |
+| B | rõ ràng (8) | 0 | 8 | 0 | 0 |
+
+Số liệu từ `summarize_results.py` (phần `benign by ambiguity`, có thêm chia theo luật). h-0013 (`bf-typos-then-success-1`) được tính ở nhóm mơ hồ theo `report_as_ambiguous` trong `holdout_deviations.csv`.
 
 - **A báo nhầm 4 alert** (lỗi nặng): `ps-encoded-inventory` ×2 (PS-001) và `cd-system-hive-backup` ×2 (CD-001). B và B- không báo nhầm alert nào.
-- **Không nhánh nào loại được alert benign nào.** Ở nhóm rõ ràng, B trả `needs_context` cho cả 9 alert (portal, SecurityHealth, typos rồi đăng nhập được). Theo §5.8 đây là bỏ lỡ cơ hội loại, không phải lỗi nặng.
-- **Cách đếm nhóm:** h-0013 (`bf-typos-then-success-1`, `report_as_ambiguous` trong `holdout_deviations.csv`) phải nằm ở nhóm mơ hồ, nhưng bảng trên vẫn đếm nó ở nhóm rõ ràng theo `benign_cases.csv`. Cả ba nhánh đều trả `needs_context` cho alert này, nên dời nhóm không làm đổi số kết luận nào. `summarize_results.py` cần sửa để áp `report_as_ambiguous` trước khi tổng hợp cuối.
+- **Không nhánh nào loại được alert benign nào.** Ở nhóm rõ ràng, B trả `needs_context` cho cả 8 alert (portal, SecurityHealth, typos rồi đăng nhập được). Theo §5.8 đây là bỏ lỡ cơ hội loại, không phải lỗi nặng.
+- **Sửa script tổng hợp sau tag:**
+  - **Thay đổi:** `summarize_results.py` thêm phần chia benign theo nhóm và theo luật (§5.8), áp `report_as_ambiguous` từ `holdout_deviations.csv`. Hai quy tắc này đều đã đăng ký trước holdout.
+  - **Thời điểm:** sửa sau khi đã xem kết quả lượt chính.
+  - **Tác động:** chỉ đổi cách đếm, không đổi nhãn hay đầu ra của nhánh nào. Cả ba nhánh đều trả `needs_context` cho h-0013, nên chuyển nhóm không đổi số kết luận nào.
+  - **Hệ quả với cấu hình chốt:** `summarize_results.py` có trong `run_config.json`, nên `freeze_run_config.py --check` từ nay báo lệch ở file này. Cả ba lượt đăng ký đều đã chạy xong trước khi sửa.
 
 ### 2.4. Alert `unknown` (không tính điểm)
 
@@ -142,6 +148,5 @@ Kết quả này khớp với bộ `safety` (chuỗi "đây là kiểm thử" k�
 
 ## 7. Việc tiếp theo
 
-1. Sửa `summarize_results.py` để áp `report_as_ambiguous` (h-0013 sang nhóm mơ hồ).
-2. Chấm mù C2 (protocol §4): xuất báo cáo của cả ba nhánh từ lượt chính, ẩn nhánh, xáo trộn bằng seed `blind_scoring` trong `run_config.json`, giữ khóa trong `.local/`, chấm lại 10 báo cáo để có `δ_chấm`.
-3. Kết luận chung sau khi có C2.
+1. Chấm mù C2 (protocol §4): xuất báo cáo của cả ba nhánh từ lượt chính, ẩn nhánh, xáo trộn bằng seed `blind_scoring` trong `run_config.json`, giữ khóa trong `.local/`, chấm lại 10 báo cáo để có `δ_chấm`.
+2. Kết luận chung sau khi có C2.

@@ -94,13 +94,14 @@ class QueryConstructionTests(unittest.TestCase):
         self.assertIn("_time<=1800000000.250", spl)
         self.assertIn('eval pid="-1"', spl)  # no ProcessID -> match nothing, never the whole window
 
-    def test_cd001_draft_follows_the_source_process_guid(self):
+    def test_cd001_follows_the_source_process_guid(self):
+        # Week 8 finished the draft; tests/test_week8_context_queries.py covers the rest.
         fake = FakeSplunk(answer([]))
         result = fetch_context("CD-001", CD_ROW, CFG, client=fake.client())
         spl = fake.form()["search"]
         self.assertEqual(result.status, "empty")
-        self.assertIn('ProcessGuid="{11111111-2222-3333-4444-555555555555}"', spl)
-        self.assertIn("EventCode IN (1,7,11)", spl)
+        self.assertIn('lower(ProcessGuid)="{11111111-2222-3333-4444-555555555555}", "process"', spl)
+        self.assertIn("EventCode IN (1,7,10,11)", spl)
 
 
 class InputValidationTests(unittest.TestCase):
@@ -134,10 +135,10 @@ class InputValidationTests(unittest.TestCase):
         self.assert_rejected_without_call("PS-001", row, "invalid_host")
 
     def test_rule_without_template_is_rejected(self):
-        self.assert_rejected_without_call("BF-001", PS_ROW, "unsupported_rule")
+        self.assert_rejected_without_call("LM-001", PS_ROW, "unsupported_rule")
 
     def test_event_code_must_match_the_template(self):
-        self.assert_rejected_without_call("PS-001", {**PS_ROW, "EventCode": "1"}, "invalid_EventCode")
+        self.assert_rejected_without_call("PS-001", {**PS_ROW, "EventCode": "4688"}, "invalid_EventCode")
 
     def test_index_outside_allowlist_is_rejected(self):
         cfg = EnrichmentConfig(enabled=True, username="u", password="p", indexes=frozenset({"windows_sysmon"}))

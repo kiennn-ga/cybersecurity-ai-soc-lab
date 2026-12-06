@@ -10,7 +10,8 @@ admin credentials in .env (SPLUNK_USERNAME/SPLUNK_PASSWORD) to create:
 
 The user's password is generated locally and written to .env as
 SPLUNK_TRIAGE_PASSWORD. It is never printed. An existing role is re-hardened
-(idempotent); an existing user and its password are left unchanged.
+and its index list reset to ENRICHMENT_INDEXES (idempotent; week 8 adds windows_security);
+an existing user and its password are left unchanged.
 
 Usage (from the repo root):
   python -B tools/week7_create_readonly_role.py --insecure-lab            # dry run
@@ -85,6 +86,9 @@ def main() -> int:
     tls = parser.add_mutually_exclusive_group(required=True)
     tls.add_argument("--ca-file")
     tls.add_argument("--insecure-lab", action="store_true")
+    parser.add_argument("--pinned-cert", action="store_true",
+                        help="with --ca-file: trust that exact certificate (like the triage service) and skip "
+                             "the hostname check; Splunk's default certificate has no SAN for 127.0.0.1")
     parser.add_argument("--apply", action="store_true", help="actually create the role and user")
     args = parser.parse_args()
 
@@ -115,7 +119,14 @@ def main() -> int:
         print("Admin SPLUNK_USERNAME/SPLUNK_PASSWORD are missing in .env", file=sys.stderr)
         return 2
     base = f"https://127.0.0.1:{env.get('SPLUNK_MGMT_PORT', '8089')}"
-    context = ssl._create_unverified_context() if args.insecure_lab else ssl.create_default_context(cafile=args.ca_file)
+    if args.insecure_lab:
+        context = ssl._create_unverified_context()
+    else:
+        context = ssl.create_default_context(cafile=args.ca_file)
+        if args.pinned_cert:
+            # Same verification as splunk_context.EnrichmentConfig.ssl_context().
+            context.verify_flags |= ssl.VERIFY_X509_PARTIAL_CHAIN
+            context.check_hostname = False
     headers = {"Authorization": "Basic " + base64.b64encode(f"{admin}:{password}".encode()).decode()}
 
     if call(base, headers, context, "GET", f"/services/authorization/roles/{ROLE}")[0] == 200:
@@ -134,8 +145,12 @@ def main() -> int:
     #    handler rejects. srchMaxTime takes effect only after a Splunk restart.
     # The role lives in etc/system/local, which outranks apps/*/local for authorize.conf,
     # so the conf write must target the system namespace, not the admin's default app.
+    # Week 8: the index list is re-applied too, so an existing role follows
+    # ENRICHMENT_INDEXES (windows_security for PERSIST-REVIEW and BF-001 context).
     status, text = call(base, headers, context, "POST", f"/services/authorization/roles/{ROLE}",
-                        [("capabilities", "search"), ("srchTimeWin", dict(HARDENING)["srchTimeWin"])])
+                        [("capabilities", "search"), ("srchTimeWin", dict(HARDENING)["srchTimeWin"])]
+                        + [("srchIndexesAllowed", i) for i in indexes]
+                        + [("srchIndexesDefault", i) for i in indexes])
     if status == 200:
         status, text = call(base, headers, context, "POST",
                             f"/servicesNS/nobody/system/configs/conf-authorize/role_{ROLE}", HARDENING)

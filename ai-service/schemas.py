@@ -16,6 +16,19 @@ REQUIRED_CONTEXT = {
     "CD-001": ("EventCode", "TargetImage", "GrantedAccess"),
     "BF-001": ("EventCode", "src_ip", "failed_events"),
 }
+# Week 8: some rules alert on more than one event type, and the defaults above fit only
+# one of them. CD-001 Sysmon 1 alerts are dump commands: the command line is the
+# evidence, and TargetImage/GrantedAccess (Sysmon 10 fields) never exist on them, so
+# with the default every such alert was "missing context" in every branch
+# (29/47 CD-001 alerts in the tuning set, docs/week8-day3.md, section 5).
+REQUIRED_CONTEXT_BY_EVENT: dict[tuple[str, str], tuple[str, ...]] = {
+    ("CD-001", "1"): ("EventCode", "CommandLine"),
+}
+
+
+def required_context(rule_id: str, event_code: JsonValue) -> tuple[str, ...]:
+    """Fields an alert must carry in its payload before any branch may conclude."""
+    return REQUIRED_CONTEXT_BY_EVENT.get((rule_id, str(event_code)), REQUIRED_CONTEXT.get(rule_id, ()))
 CONTEXT_FIELDS = (
     "_time", "host", "User", "Image", "CommandLine", "ParentImage",
     "ParentCommandLine", "EventCode", "activity_type", "TaskName",
@@ -72,7 +85,7 @@ class TriageInput(BaseModel):
     def missing_context(self) -> tuple[str, ...]:
         """List missing fields for a known rule. Check supports_rule() first."""
         return tuple(
-            field for field in REQUIRED_CONTEXT.get(self.rule_id, ())
+            field for field in required_context(self.rule_id, self.context.get("EventCode"))
             if is_missing(self.context.get(field))
         )
 

@@ -1,0 +1,69 @@
+{
+  "run_name": "tuning-ds-1",
+  "split": "tuning",
+  "branches": [
+    "B-",
+    "B"
+  ],
+  "repeat": 1,
+  "seed": 8,
+  "alerts": 189,
+  "started_utc": "2026-12-02T20:56:21Z",
+  "git_commit": "738b9849fd2e5005d767b546ecd9d1b1b6fe8a4b",
+  "git_dirty": false,
+  "prompt_version": "week7-v3",
+  "files_sha256": {
+    "ai-service/baseline_triage.py": "d1e02fcca610f8aed4d473793970517e7fd38051c964b31fe5496402ecf86aea",
+    "ai-service/llm_client.py": "7a9ecda4e06884ac55a8028fa5a2d67b12a04ede2cb3826f1502138db5afc317",
+    "ai-service/redaction.py": "e04cd3590a696e04948e07921f684c5f0c28406aa273a3b8a42afb9985395409",
+    "ai-service/splunk_context.py": "cb3447cf755bebb7c52fca69fc50a509e232d54dfbc0ab62e290354d7ac30801",
+    "ai-service/schemas.py": "ffa3ae5805d17778def0d4c006db58c2001bb25f940a364b4a013aec37ea0470",
+    "ai-service/main.py": "2cb66c9a7e802b90c3d547cee3a2d7dfb400ca904b96a22942b8dd96fed8ff44",
+    "splunk-config/apps/soc_lab/searches/PS-001.spl": "6ef17acebfd96cd840f86eef58bad382c2298455b67019c9e632dd3322e0292d",
+    "splunk-config/apps/soc_lab/searches/PERSIST-REVIEW.spl": "fb9a17c546f74c4c10c940d228b8552934740777b9716290c0ba710694646c4a",
+    "splunk-config/apps/soc_lab/searches/CD-001.spl": "68e9d66fb1759c3967d4dd1b3769669922c2d7836cae4ad7a97b301c59f0e963",
+    "splunk-config/apps/soc_lab/searches/BF-001.spl": "2008e1d3170d554a9d188513f618d95f835c0e2951d651063a2791c5904c4183",
+    "evaluation/splits.csv": "d0eae279e7a02e81803c54f3e6a4b3a269105a23a966af1a5989f022a2d987f7",
+    "evaluation/ground_truth.csv": "cc227bf3232d4c7e919d27696301bf5d4a338402406f7c15d54cf1901541407e"
+  },
+  "alert_set": {
+    "file": ".local\\eval\\alerts-tuning.jsonl",
+    "sha256": "1dd90087e3ea8648922448a2337430f7a8811e44b37e0495c9acc4d4b652a0d2",
+    "built": {
+      "name": "tuning",
+      "earliest": "2026-10-01T00:00:00Z",
+      "latest": "2026-12-03T00:00:00Z",
+      "built_at": "2026-12-02T19:33:25Z",
+      "spl_sha256": {
+        "PS-001": "6ef17acebfd96cd840f86eef58bad382c2298455b67019c9e632dd3322e0292d",
+        "PERSIST-REVIEW": "fb9a17c546f74c4c10c940d228b8552934740777b9716290c0ba710694646c4a",
+        "CD-001": "68e9d66fb1759c3967d4dd1b3769669922c2d7836cae4ad7a97b301c59f0e963",
+        "BF-001": "2008e1d3170d554a9d188513f618d95f835c0e2951d651063a2791c5904c4183"
+      },
+      "alerts": 189
+    }
+  },
+  "settings": {
+    "LLM_PROVIDER": "deepseek",
+    "LLM_MODEL": "deepseek-flash",
+    "LLM_TEMPERATURE": "0",
+    "LLM_MAX_TOKENS": "2000",
+    "LLM_TIMEOUT_SECONDS": "30",
+    "LLM_REASONING_EFFORT": "none",
+    "LLM_REDACT": "",
+    "BASELINE_PROFILE": "week8",
+    "TRIAGE_DEADLINE_SECONDS": "40",
+    "ENRICHMENT_WINDOW_MINUTES": "5",
+    "ENRICHMENT_MAX_ROWS": "30",
+    "ENRICHMENT_MAX_FIELD_CHARS": "512",
+    "ENRICHMENT_TIMEOUT_SECONDS": "5",
+    "ENRICHMENT_INDEXES": "windows_sysmon,windows_powershell,windows_security,external_validation",
+    "SPLUNK_TLS_CHECK_HOSTNAME": "false"
+  },
+  "names_file": {
+    "present": true,
+    "entries": 12
+  },
+  "warmup_lookups": 3,
+  "finished_utc": "2026-12-02T21:25:18Z"
+}

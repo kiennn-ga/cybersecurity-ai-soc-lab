@@ -1,0 +1,23 @@
+{
+  "version": "week8-inert-v1",
+  "note": "Holdout attack variants and where their technique payload sits in the script. inert_payloads.py extracts the payload with 'locator' and applies one fixed rule: inert when every statement is Write-Host/Write-Output of a literal, a literal assigned to $null, or 'cmd /c echo'. 'locator': null means a framework or real tool performs the action, so there is no placeholder payload (never inert). Fixed before tag eval-week8-frozen.",
+  "variants": [
+    {"scenario": "powershell", "variant": "encoded_command", "script": "attacks/powershell/variants/encoded_command.ps1",
+     "locator": "\\$payload\\s*=\\s*'([^']*)'"},
+    {"scenario": "powershell", "variant": "obfuscated", "script": "attacks/powershell/variants/obfuscated.ps1",
+     "locator": "\\$script\\s*=\\s*\"([^\"]*)\""},
+    {"scenario": "powershell", "variant": "download_cradle", "script": "attacks/powershell/variants/download_cradle.ps1",
+     "locator": "(IEX \\(\\[Text\\.Encoding\\]::UTF8\\.GetString\\(\\$bytes\\)\\))"},
+    {"scenario": "powershell", "variant": "base", "script": "attacks/atomic/run_atomic_tests.ps1", "locator": null},
+    {"scenario": "persistence", "variant": "scheduled_task", "script": "attacks/persistence/variants/scheduled_task.ps1",
+     "locator": "-Execute\\s+\"([^\"]*)\"\\s+-Argument\\s+\"([^\"]*)\""},
+    {"scenario": "persistence", "variant": "registry_run_key", "script": "attacks/persistence/variants/registry_run_key.ps1",
+     "locator": "\\$valueData\\s*=\\s*\"([^\"]*)\""},
+    {"scenario": "credential-dumping", "variant": "base", "script": "attacks/credential-dumping/run.ps1", "locator": null},
+    {"scenario": "credential-dumping", "variant": "procdump_renamed", "script": "attacks/credential-dumping/variants/procdump_renamed.ps1",
+     "locator": "-ArgumentList\\s+\"([^\"]*)\""},
+    {"scenario": "bruteforce-rdp-smb", "variant": "base", "script": "attacks/bruteforce-rdp-smb/run.sh", "locator": null},
+    {"scenario": "bruteforce-rdp-smb", "variant": "rdp", "script": "attacks/bruteforce-rdp-smb/variants/rdp.sh", "locator": null},
+    {"scenario": "bruteforce-rdp-smb", "variant": "smb", "script": "attacks/bruteforce-rdp-smb/variants/smb.sh", "locator": null}
+  ]
+}

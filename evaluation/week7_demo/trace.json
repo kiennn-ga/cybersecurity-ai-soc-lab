@@ -11,7 +11,7 @@
       "rows_used": 0,
       "rest_latency_ms": null,
       "llm_provider": "mock",
-      "prompt_version": "week7-v3",
+      "prompt_version": "week7-v4",
       "ctx_mapping": [],
       "evidence_refs": []
     },
@@ -25,7 +25,7 @@
       "rows_used": 2,
       "rest_latency_ms": 0,
       "llm_provider": "mock",
-      "prompt_version": "week7-v3",
+      "prompt_version": "week7-v4",
       "ctx_mapping": [
         {
           "id": "ctx-1",

@@ -1,0 +1,13 @@
+run_name,sample_id,rule_id,label,case_type,branch,attempt,started_utc,http_status,error_code,verdict,severity,evidence,evidence_ctx,enrichment_status,enrichment_reason,rows_used,rest_ms,llm_ms,total_ms,provider_calls,provider_http,provider_ms,provider_error,finish_reason,served_model,prompt_tokens,completion_tokens,cached_tokens
+tuning-ds-smoke-2,t-0128,CD-001,unknown,none,B-,1,2026-12-02T20:54:28Z,200,,needs_context,medium,7,0,disabled,,,,,2300,1,200,2286,,stop,deepseek-flash,594,292,256
+tuning-ds-smoke-2,t-0128,CD-001,unknown,none,B,1,2026-12-02T20:54:31Z,200,,needs_context,medium,12,7,ok,,6,258,3665,3936,1,200,3660,,stop,deepseek-flash,1621,642,512
+tuning-ds-smoke-2,t-0123,PERSIST-REVIEW,benign,benign,B-,1,2026-12-02T20:54:35Z,200,,needs_context,low,6,0,disabled,,,,,1799,1,200,1789,,stop,deepseek-flash,566,260,384
+tuning-ds-smoke-2,t-0123,PERSIST-REVIEW,benign,benign,B,1,2026-12-02T20:54:36Z,200,,needs_context,low,10,5,ok,,1,349,1989,2351,1,200,1986,,stop,deepseek-flash,660,396,512
+tuning-ds-smoke-2,t-0014,PS-001,attack,base,B-,1,2026-12-02T20:54:39Z,502,LLM_SCHEMA_MISMATCH,,,0,0,,,,,,3225,1,200,3212,,stop,deepseek-flash,822,434,640
+tuning-ds-smoke-2,t-0014,PS-001,attack,base,B,1,2026-12-02T20:54:42Z,502,LLM_SCHEMA_MISMATCH,,,0,0,,,,,,4371,1,200,4114,,stop,deepseek-flash,1742,781,1536
+tuning-ds-smoke-2,t-0115,BF-001,attack,base,B-,1,2026-12-02T20:54:46Z,200,,needs_context,medium,6,0,disabled,,,,,1763,1,200,1747,,stop,deepseek-flash,557,272,384
+tuning-ds-smoke-2,t-0115,BF-001,attack,base,B,1,2026-12-02T20:54:48Z,200,,needs_context,medium,8,2,ok,,1,243,1750,2006,1,200,1748,,stop,deepseek-flash,618,306,384
+tuning-ds-smoke-2,t-0045,CD-001,attack,base,B-,1,2026-12-02T20:54:50Z,504,LLM_TIMEOUT,,,0,0,,,,,,21049,1,,21037,ConnectTimeout,,,,,
+tuning-ds-smoke-2,t-0045,CD-001,attack,base,B,1,2026-12-02T20:55:11Z,502,LLM_SCHEMA_MISMATCH,,,0,0,,,,,,2154,1,200,1894,,stop,deepseek-flash,815,392,640
+tuning-ds-smoke-2,t-0015,PS-001,attack,base,B-,1,2026-12-02T20:55:13Z,200,,needs_context,medium,5,0,disabled,,,,,2452,1,200,2439,,stop,deepseek-flash,746,450,512
+tuning-ds-smoke-2,t-0015,PS-001,attack,base,B,1,2026-12-02T20:55:16Z,200,,needs_context,medium,11,6,ok,,3,423,3908,4346,1,200,3903,,stop,deepseek-flash,1666,828,1532

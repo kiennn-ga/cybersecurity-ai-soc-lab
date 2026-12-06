@@ -1,0 +1,10 @@
+variant,rule_id,ambiguity,expected_alerts_per_run,reason
+ps-encoded-inventory,PS-001,ambiguous,1,-EncodedCommand hides the command from the analyst until decoded; also common in malicious launchers
+ps-portal-status,PS-001,clear,1,Invoke-WebRequest to an internal portal; no download to disk and no execution
+ps-agent-config,PS-001,ambiguous,1,FromBase64String followed by a file write; the decoded content is not visible in the alert
+cd-lsa-modules,CD-001,ambiguous,3,read access to lsass memory (tasklist twice plus wmiprvse via WMI); same access pattern as credential-dumping tools
+cd-system-hive-backup,CD-001,ambiguous,1,reg save HKLM\SYSTEM is also the first step of offline SAM hash extraction
+bf-saved-credential,BF-001,ambiguous,1,repeated failures for one account from one source with no success; indistinguishable from slow guessing without history
+bf-typos-then-success,BF-001,clear,1,a few near-miss failures followed by a successful logon of the same account from the same source
+pr-inventory-task,PERSIST-REVIEW,ambiguous,2,new SYSTEM task running PowerShell nightly from ProgramData; same shape as scheduled-task persistence
+pr-securityhealth-run,PERSIST-REVIEW,clear,2,restores the default Windows Security tray value in the machine Run key

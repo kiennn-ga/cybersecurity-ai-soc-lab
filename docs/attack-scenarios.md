@@ -59,7 +59,7 @@
 
 | Mục | Nội dung |
 |---|---|
-| Atomic Test | #1 hoặc #2 "Dump LSASS.exe Memory" (bản `rundll32`/`comsvcs.dll` hoặc bản Mimikatz) |
+| Atomic Test | #1 "Dump LSASS.exe Memory using ProcDump" (`cmd.exe` → `procdump.exe`) hoặc #2 "… using comsvcs.dll" (`powershell.exe` → `rundll32.exe`). Đối chiếu với file atomics trên VM ngày 2026-12-05 |
 | EventCode kỳ vọng | Sysmon 10 (ProcessAccess, `TargetImage` = lsass.exe) — độc lập với Defender, Sysmon vẫn ghi log dù Defender bật hay tắt |
 | Field đặc trưng | `SourceImage`, `TargetImage`, `GrantedAccess` |
 | Dọn dẹp | Xóa file dump tạo ra (ví dụ file `.dmp`) |

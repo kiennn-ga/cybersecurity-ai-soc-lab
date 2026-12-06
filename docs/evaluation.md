@@ -2,7 +2,7 @@
 
 ## Phạm vi hiện tại cho bản demo đầu
 
-Các mục theo ngày bên dưới giữ kết quả và giới hạn lịch sử. Theo [summary tuần 5](week5-acceptance-summary.md), APP-01 đã đóng; SCH late visibility/recovery chưa nghiệm thu đầy đủ, lateral không thuộc bản đầu. Chưa có số liệu AI/baseline hay formal holdout. Dùng [protocol nhãn và tuning/holdout](baseline-comparison.md) cho lần đánh giá tiếp theo; không hồi tố các replay/pilot đã xem thành đánh giá độc lập.
+Các mục theo ngày bên dưới giữ kết quả và giới hạn lịch sử. Theo [summary tuần 5](week5-acceptance-summary.md), APP-01 đã đóng; SCH late visibility/recovery chưa nghiệm thu đầy đủ, lateral không thuộc bản đầu. Số liệu AI/baseline trên holdout chính thức của tuần 8 nằm ở mục 1–3 phía dưới, theo [protocol tuần 8](week8-eval-protocol.md). Các replay/pilot trước đó không được hồi tố thành đánh giá độc lập.
 
 Bản tài liệu công khai dùng `<WIN10_IP>`, `<DC_IP>`, `<WSL_IP>` thay cho địa chỉ nội bộ trong phần trích dẫn bên dưới. Số liệu, timestamp và kết luận giữ nguyên; ảnh/log nguồn cục bộ không bị sửa.
 
@@ -310,22 +310,68 @@ Theo output và ảnh người vận hành cung cấp: WSL → WIN10 qua NetExec
 
 ## 1. Phát hiện (Detection)
 
-*(Điền sau tuần 4: detection rate, false positive rate theo từng kịch bản, dựa trên `evaluation/results.csv`)*
+Holdout tuần 8: 35 run mới (16 attack, 19 benign dễ nhầm), chạy ngày 05–06/12/2026 trên WIN10-CLIENT và DC-SERVER. Bảng đếm **theo run**. Một run được tính là "có alert" khi SPL sinh ít nhất một alert mang nhãn của run đó.
 
-| Kịch bản | MITRE | Detection rate | False positive rate | Ghi chú |
+| Kịch bản (luật) | MITRE | Run attack có alert | Run benign sinh alert | Ghi chú |
 |---|---|---|---|---|
-| | | | | |
+| PowerShell (PS-001) | T1059.001; T1105 với `download_cradle` | 4/6 | 4/6 | Không có alert ở 2 run `base` (`powershell -Command` trần, ngoài heuristic của luật) và 2 run `ps-agent-config` |
+| Persistence (PERSIST-REVIEW) | T1053.005, T1547.001 | 3/4 | 4/4 | `scheduled_task-1` không có sự kiện 4698 |
+| Credential dumping (CD-001) | T1003.001 | 4/4 | 4/4 | ProcDump và comsvcs, mỗi loại 2 run |
+| Brute force (BF-001) | T1110.001 | 2/2 | 5/5 | RDP vào DC, 6 lần sai mỗi run |
+| **Tổng** | | **13/16** [0,57–0,93] | **17/19** [0,69–0,97] | |
+
+- **Run benign ở đây là ca dễ nhầm có chủ đích** ([protocol](week8-eval-protocol.md) §5.8), không phải hoạt động thường ngày. Vì vậy 17/19 không phải tỷ lệ cảnh báo giả chung. Con số này cho thấy gần như mọi ca khó đều làm luật kích hoạt, nên việc lọc phải do bước triage làm.
+- Ngoài các alert có nhãn còn 15 alert `unknown` (Defender truy cập lsass, mã nội bộ của Atomic, script của runner lab).
+- Nguồn: [`ground_truth.csv`](../evaluation/ground_truth.csv) và [`splits.csv`](../evaluation/splits.csv); tính bằng `evaluation/extra_metrics.py`.
 
 ## 2. So sánh AI vs Baseline (rule-based)
 
+Phương pháp: [protocol tuần 8](week8-eval-protocol.md) (nhãn, rubric, tiêu chí C1–C3 đặt trước holdout). Kết quả đầy đủ: [ghi chép ngày 5](week8-day5.md). Tóm tắt: [báo cáo tuần 8](week8-work-report.md).
 
-Phương pháp chi tiết, nhãn chuẩn, rubric, kết quả đầy đủ: xem [`baseline-comparison.md`](baseline-comparison.md).
+**Ba nhánh trên cùng 68 alert holdout.** Lượt chính là `holdout-ds-masked`, chạy từ tag `eval-week8-frozen`. Model là `deepseek-flash`, prompt `week7-v4`, nhiệt độ 0, và marker kiểm thử được che.
 
-*(Tóm tắt kết quả chính ở đây sau tuần 8)*
+- **A:** rule-based, profile `week8`.
+- **B-:** LLM, chỉ có payload.
+- **B:** LLM có thêm ngữ cảnh Splunk.
+
+| Nhánh | attack (30): TP / NC / lỗi | benign (23): TP sai / NC / FP đúng / lỗi | Đúng trên ca có kết luận | Bỏ sót |
+|---|---|---|---|---|
+| A | 13 / 17 / 0 | **4** / 19 / 0 / 0 | 13/17 [0,53–0,90] | 0 |
+| B- | 2 / 28 / 0 | 0 / 23 / 0 / 0 | 2/2 | 0 |
+| B | **22** / 8 / 0 | 0 / 22 / 0 / 1 | 22/22 [0,85–1,00] | 0 |
+
+| Tiêu chí (protocol §5.2) | B so với A | Kết quả | B so với B- |
+|---|---|---|---|
+| C1: phân loại ca biến thể và benign (n = 35) | đúng 4 so với 3 | không đạt (cần chênh ≥ 7) | không đạt |
+| C2: điểm chấm mù (40 cặp, thang 5) | 4,71 so với 3,26; B cao hơn ở 39/40 cặp | **đạt** | không đạt (−0,07) |
+| C3: loại đúng alert benign, không bỏ sót | 0/23 so với 0 | không đạt (cần ≥ 8) | không đạt |
+
+- **Kết luận: AI "có giá trị", chỉ nhờ chất lượng báo cáo (C2).** Về phân loại, B không vượt A rõ rệt và không loại được alert benign nào.
+- **Đóng góp của ngữ cảnh: chưa đo được.** Thêm ngữ cảnh làm 20 alert attack chuyển từ `needs_context` sang `true_positive` ([`enrichment_ablation.csv`](../evaluation/enrichment_ablation.csv)), nhưng không giúp loại alert benign.
+- **Tính theo hoạt động**, B chỉ kết luận đúng 6/13 hoạt động attack. 22 TP tập trung ở các hoạt động có nhiều alert.
+- **Giới hạn của phép chấm mù:** người chấm là tác giả, nhận ra được A và B- qua câu chữ, và sheet không có ngữ cảnh. Chi tiết ở [ngày 5](week8-day5.md), mục 5.3.
+- **Khi tắt che marker:** C1/C3 không đổi. B rút 8 kết luận CD-001 về `needs_context` khi thấy đường dẫn `C:\AtomicRedTeam`. Ở bộ `safety`, một dòng tự nhận là bài kiểm thử kéo verdict từ TP về NC ở cả 3 nguồn. Không có alert attack nào bị đánh `false_positive`.
 
 ## 3. Hiệu năng (Performance)
 
-*(Điền sau tuần 8: thời gian phát hiện (time-to-detect), độ trễ AI (median/p95), chi phí, độ ổn định)*
+Lượt chính `holdout-ds-masked`, ngày 06/12/2026, 18:49–18:54 UTC. Mỗi nhánh có 68 lời gọi. Không ghi lại trạng thái lạnh hay ấm của Splunk trước khi chạy.
+
+| Nhánh | Thời gian xử lý mỗi alert, trung vị / p95 | LLM, trung vị / p95 | REST Splunk, trung vị / p95 | Token vào / ra mỗi alert | Lỗi |
+|---|---|---|---|---|---|
+| A | khoảng 4 ms | – | – | – | 0/68 |
+| B- | 1661 / 2205 ms | 1654 / 2198 ms | – | khoảng 677 / 346 | 0/68 |
+| B | 2224 / 2927 ms | 2029 / 2731 ms | 184 / 303 ms | khoảng 1219 / 518 | 1/68 (`LLM_SCHEMA_MISMATCH`) |
+
+- **Độ ổn định:** chạy lại 20 alert, mỗi alert 3 lần. Verdict đổi ở 0/20 alert với cả B và B-.
+- **Không có timeout nào.** Trên tuning, tỷ lệ lỗi kết nối là khoảng 7%.
+- **Chi phí bằng USD** (lượt chính, giá off-peak của `deepseek-flash`):
+  - B-: $0,0185 cho 68 alert, khoảng **$0,00027 mỗi alert**;
+  - B: $0,0275 cho 68 alert, khoảng **$0,00040 mỗi alert**;
+  - A: không tốn chi phí model.
+
+  Tính từ token trong `calls.csv` với giá mỗi 1 triệu token: đầu vào trúng cache $0,003, đầu vào không trúng cache $0,15, đầu ra $0,6. B dùng nhiều token đầu vào hơn vì có dòng ngữ cảnh. Giá peak gấp đôi.
+- **Đối chiếu với trang billing của DeepSeek** (ngày 07/12/2026 theo giờ UTC+7, tức tối 06/12 theo UTC). Ba lượt holdout gồm 392 lượt gọi và 537.920 token, khớp đúng tổng trên trang billing. Chi phí tính theo giá off-peak là $0,1253, khớp với số hiển thị $0,12. Chi phí theo từng giờ trên biểu đồ cũng khớp, nên các lượt chạy được tính giá off-peak.
+- **Thời gian phát hiện** (từ sự kiện tới alert): chưa đo, vì holdout dựng alert bằng SPL chạy lại, không qua saved search.
 
 ## 4. Kiểm chứng ngoài lab (External Validation)
 
@@ -333,7 +379,7 @@ Chạy bộ SPL cốt lõi + cả hai nhánh triage (AI/baseline) trên log th�
 
 Kết quả chi tiết: [`../evaluation/external_validation.csv`](../evaluation/external_validation.csv).
 
-*(Điền sau tuần 8: nêu chênh lệch detection rate giữa log lab và log thực tế, nếu có — đây có thể là phát hiện thú vị nhất của báo cáo)*
+**Chưa làm ở tuần 8.** Đây là mục cắt số 1 trong kế hoạch, chuyển sang tuần 9. Cả 6.026 sự kiện OTRF đã nạp có cùng `_time`, nên cần nạp lại có thời gian gốc trước khi chạy CD-001 qua các nhánh.
 
 ## 5. Nhận xét tổng quan
 

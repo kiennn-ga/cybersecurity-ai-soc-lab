@@ -6,6 +6,8 @@ inside the SPL text. Every outcome is an EnrichmentResult with a status, so the
 caller can always fall back to the original payload.
 """
 
+import html
+import ipaddress
 import os
 import re
 import ssl
@@ -24,15 +26,31 @@ EPOCH_RE = re.compile(r"^[0-9]{9,11}(\.[0-9]{1,6})?$")
 INDEX_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,79}$")
 CONTROL_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 
-# Only these fields can reach the prompt, per Sysmon event code.
+# Only these fields can reach the prompt, per event code (Sysmon 1-13, Security 46xx/47xx).
 FIELD_ALLOWLIST: dict[str, tuple[str, ...]] = {
     "1": ("Image", "CommandLine", "ParentImage", "ParentCommandLine", "User", "IntegrityLevel"),
     "3": ("Image", "DestinationIp", "DestinationPort", "Protocol"),
     "7": ("Image", "ImageLoaded"),
-    "10": ("SourceImage", "TargetImage", "GrantedAccess"),
+    # access_count: CD-001 folds repeated accesses with the same target and rights into one row.
+    "10": ("SourceImage", "TargetImage", "GrantedAccess", "access_count"),
     "11": ("Image", "TargetFilename"),
+    "13": ("Image", "EventType", "TargetObject", "Details"),
+    # TaskContent is ~2 KB of entity-escaped XML; 512 characters would cut off the action,
+    # so the query extracts the Exec command and arguments instead.
+    "4698": ("TaskName", "task_command", "task_arguments", "SubjectUserName", "SubjectDomainName"),
+    "4624": ("TargetUserName", "TargetDomainName", "LogonType", "IpAddress", "WorkstationName",
+             "AuthenticationPackageName"),
+    # Aggregated row: failed logons per target account from the alert's source address.
+    "4625": ("TargetUserName", "failure_count"),
+    # On a 4740, TargetDomainName holds the caller computer (Microsoft schema v0).
+    "4740": ("TargetUserName", "TargetDomainName"),
 }
+# Entity-escaped in TaskContent; unescaped before they reach the prompt.
+UNESCAPE_FIELDS = frozenset({"task_command", "task_arguments"})
 POWERSHELL = r'"(?i)\\\\(powershell|pwsh)\\.exe$"'
+RUN_KEY = r'"(?i)\\\\currentversion\\\\(run|runonce)\\\\"'
+PERSIST_CREATOR = r'"(?i)\\\\(schtasks|reg)\\.exe$"'
+USER_RE = re.compile(r"^[A-Za-z0-9._$@-]{1,64}$")
 # Without an explicit field list, oneshot returns only default fields plus _raw.
 # Ask for exactly what the allowlist needs and never pull the raw event.
 RESULT_FIELDS = " | fields " + " ".join(sorted(
@@ -56,7 +74,8 @@ class EnrichmentConfig:
     password: str = ""
     ca_file: str = ""
     check_hostname: bool = True
-    indexes: frozenset[str] = frozenset({"windows_sysmon", "windows_powershell", "external_validation"})
+    indexes: frozenset[str] = frozenset(
+        {"windows_sysmon", "windows_powershell", "windows_security", "external_validation"})
     window_seconds: int = 300
     max_rows: int = 30
     max_field_chars: int = 512
@@ -152,7 +171,42 @@ def _nearest(t: float, max_rows: int) -> str:
     return f" | eval soc_dist=abs(_time-{t:.3f}) | sort 0 soc_dist | head {max_rows}"
 
 
+def _window(t: float, cfg: EnrichmentConfig) -> tuple[float, float]:
+    return t - cfg.window_seconds, t + cfg.window_seconds
+
+
+def _process_relations(guid: str, *, file_rel: str = "process_io") -> str:
+    """case() arms for the Sysmon events of one process, joined on its GUID.
+    GUIDs are unique per boot, unlike PIDs, so no image or time guard is needed."""
+    g = guid.lower()
+    return (
+        f'EventCode=1 AND lower(ProcessGuid)="{g}", "process", '
+        f'EventCode=1 AND lower(ParentProcessGuid)="{g}", "child_process", '
+        f'EventCode=10 AND lower(SourceProcessGUID)="{g}", "process_access", '
+        f'EventCode IN (3,11) AND lower(ProcessGuid)="{g}", "{file_rel}"'
+    )
+
+
 def ps001_query(row: Mapping[str, Any], cfg: EnrichmentConfig) -> Query:
+    """PS-001 has two alert sources: 4104 script blocks and Sysmon 1 process creation."""
+    if str(row.get("EventCode")) == "1":
+        return ps001_process_query(row, cfg)
+    return ps001_script_block_query(row, cfg)
+
+
+def ps001_process_query(row: Mapping[str, Any], cfg: EnrichmentConfig) -> Query:
+    """Week 8: Sysmon 1 PowerShell alert -> events of that process by its own ProcessGuid."""
+    host, t, guid = _host(row), _time(row), _guid(row, "ProcessGuid")
+    spl = (
+        f'search index=windows_sysmon host="{host}" EventCode IN (1,3,10,11)'
+        f" | eval soc_rel=case({_process_relations(guid)})"
+        " | where isnotnull(soc_rel)"
+        + _nearest(t, cfg.max_rows)
+    )
+    return Query(spl, *_window(t, cfg), frozenset({"windows_sysmon"}))
+
+
+def ps001_script_block_query(row: Mapping[str, Any], cfg: EnrichmentConfig) -> Query:
     """PowerShell 4104 -> ProcessID (by ScriptBlockId) -> Sysmon events of that process.
 
     PIDs are reused, so the process itself must be PowerShell and created before the
@@ -184,27 +238,153 @@ def ps001_query(row: Mapping[str, Any], cfg: EnrichmentConfig) -> Query:
 
 
 def cd001_query(row: Mapping[str, Any], cfg: EnrichmentConfig) -> Query:
-    """Draft. Sysmon 10 on lsass -> the source process by GUID, its file writes and
-    debug-library loads. GUIDs are not reused, unlike PIDs."""
-    if str(row.get("EventCode")) != "10":
+    """CD-001 has two alert sources: Sysmon 10 on lsass (the accessing process is
+    SourceProcessGUID) and Sysmon 1 dump commands (the process is the event's own
+    ProcessGuid). Either way: that process, its children, its process accesses, file
+    writes and debug-library loads (the lab has no Sysmon 7 yet; the arm stays for OTRF).
+
+    A source process can open lsass thousands of times; repeated accesses with the same
+    target and rights are folded into one row with access_count, so they cannot crowd
+    the process and file rows out of the row budget."""
+    code = str(row.get("EventCode"))
+    if code == "10":
+        guid = _guid(row, "SourceProcessGUID", "SourceProcessGuid")
+    elif code == "1":
+        guid = _guid(row, "ProcessGuid")
+    else:
         raise InvalidInput("EventCode")
     host, t = _host(row), _time(row)
-    guid = _guid(row, "SourceProcessGUID", "SourceProcessGuid")
+    g = guid.lower()
     spl = (
-        f'search index=windows_sysmon host="{host}" EventCode IN (1,7,11) ProcessGuid="{guid}"'
+        f'search index=windows_sysmon host="{host}" EventCode IN (1,7,10,11)'
+        f" | eval soc_rel=case({_process_relations(guid, file_rel='file_write')}, "
+        f'EventCode=7 AND lower(ProcessGuid)="{g}" AND match(ImageLoaded, "(?i)\\\\\\\\(dbghelp|dbgcore)\\\\.dll$"), "debug_library")'
+        " | where isnotnull(soc_rel)"
+        ' | eval soc_fold=if(soc_rel="process_access", lower(TargetImage)."|".GrantedAccess, _cd)'
+        " | eventstats count AS soc_n min(_time) AS soc_first BY soc_fold"
+        ' | where _time=soc_first | dedup soc_fold'
+        ' | eval access_count=if(soc_rel="process_access", tostring(soc_n), null())'
+        + _nearest(t, cfg.max_rows)
+    )
+    return Query(spl, *_window(t, cfg), frozenset({"windows_sysmon"}))
+
+
+def persist_query(row: Mapping[str, Any], cfg: EnrichmentConfig) -> Query:
+    """PERSIST-REVIEW alerts come from Sysmon 1 (schtasks /create, reg add ...\\Run),
+    Sysmon 13 (Run key written) or Security 4698 (task registered). The payload has no
+    ProcessGuid, so the query first finds the alert's own event at its _time (the anchor)
+    with eventstats, then joins on the anchor's GUIDs and PID. No string taken from the
+    alert (task name, registry path) is ever placed in the SPL.
+
+    Relations by alert source:
+      Sysmon 1:  alert_event, parent_process, child_process, registry_set (reg add),
+                 task_created (4698 whose ClientProcessId is the alert's process; unverified
+                 in the lab, which only creates tasks through Register-ScheduledTask);
+      Sysmon 13: writer_process, registry_set (other Run key writes of that process);
+      4698:      task_created (the alert's own event, with the Exec command and arguments),
+                 creator_process (Sysmon 1 of ClientProcessId, latest before the alert since
+                 PIDs are reused; for Register-ScheduledTask this is WmiPrvSE.exe, not the
+                 PowerShell that called it).
+    """
+    code = str(row.get("EventCode"))
+    host, t = _host(row), _time(row)
+    at = f"abs(_time-{t:.3f})<=0.5"
+    run_key_write = f"EventCode=13 AND lower(ProcessGuid)=soc_guid AND match(TargetObject, {RUN_KEY})"
+    if code == "1":
+        anchor = f"EventCode=1 AND {at} AND match(Image, {PERSIST_CREATOR})"
+        arms = [
+            ("soc_anchor=1", "alert_event"),
+            ("EventCode=1 AND lower(ProcessGuid)=soc_pguid", "parent_process"),
+            ("EventCode=1 AND lower(ParentProcessGuid)=soc_guid", "child_process"),
+            (run_key_write, "registry_set"),
+            (f"EventCode=4698 AND ClientProcessId=soc_pid AND _time>={t - 1:.3f}", "task_created"),
+        ]
+    elif code == "13":
+        anchor = f"EventCode=13 AND {at} AND match(TargetObject, {RUN_KEY})"
+        arms = [
+            ("EventCode=1 AND lower(ProcessGuid)=soc_guid", "writer_process"),
+            (run_key_write, "registry_set"),
+        ]
+    elif code == "4698":
+        anchor = f"EventCode=4698 AND {at}"
+        arms = [
+            ("soc_anchor=1", "task_created"),
+            (f"EventCode=1 AND ProcessId=soc_pid AND _time<={t:.3f}", "creator_process"),
+        ]
+    else:
+        raise InvalidInput("EventCode")
+    case = ", ".join(f'{cond}, "{rel}"' for cond, rel in arms)
+    spl = (
+        f'search (index=windows_sysmon host="{host}" EventCode IN (1,13))'
+        f' OR (index=windows_security host="{host}" EventCode=4698)'
+        f" | eval soc_anchor=if({anchor}, 1, 0)"
+        " | eventstats max(eval(if(soc_anchor=1, lower(ProcessGuid), null()))) AS soc_guid"
+        " max(eval(if(soc_anchor=1, lower(ParentProcessGuid), null()))) AS soc_pguid"
+        " max(eval(if(soc_anchor=1, coalesce(ProcessId, ClientProcessId), null()))) AS soc_pid"
+        f" | eval soc_rel=case({case})"
+        " | where isnotnull(soc_rel)"
+        # PID reuse: keep only the latest creator_process before the alert.
+        ' | eventstats max(eval(if(soc_rel="creator_process", _time, null()))) AS soc_last'
+        ' | where soc_rel!="creator_process" OR _time=soc_last'
+        ' | rex field=TaskContent "(?s)(?:<|&lt;)Command(?:>|&gt;)(?<task_command>.*?)(?:<|&lt;)/Command"'
+        ' | rex field=TaskContent "(?s)(?:<|&lt;)Arguments(?:>|&gt;)(?<task_arguments>.*?)(?:<|&lt;)/Arguments"'
+        + _nearest(t, cfg.max_rows)
+    )
+    return Query(spl, *_window(t, cfg), frozenset({"windows_sysmon", "windows_security"}))
+
+
+def bf001_query(row: Mapping[str, Any], cfg: EnrichmentConfig) -> Query:
+    """BF-001 bucket -> what happened around it: successful 4624 logons from the same
+    source, 4740 lockouts of the targeted account (logged on the DC, so on any host),
+    and failed 4625 logons per target account from that source (password spraying shows
+    up as many accounts). src_ip and User go into the SPL, so both are validated strictly."""
+    if str(row.get("EventCode")) != "4625":
+        raise InvalidInput("EventCode")
+    host, t = _host(row), _time(row)
+    src = row.get("src_ip")
+    try:
+        ip = ipaddress.ip_address(src.strip()) if isinstance(src, str) else None
+    except ValueError:
+        ip = None
+    if ip is None:
+        raise InvalidInput("src_ip")
+    user = row.get("User")
+    if not isinstance(user, str) or not USER_RE.fullmatch(user.strip()):
+        raise InvalidInput("User")
+    user = user.strip().lower()
+    first, last = t, t
+    for name in ("first_seen", "last_seen"):
+        value = row.get(name)
+        if value is not None:
+            if not isinstance(value, str) or not EPOCH_RE.fullmatch(value.strip()):
+                raise InvalidInput(name)
+            first, last = min(first, float(value)), max(last, float(value))
+    # The role caps a search at one hour (srchTimeWin); a BF bucket spans five minutes.
+    if last - first + 2 * cfg.window_seconds > 3600:
+        raise InvalidInput("first_seen")
+    norm_ip = 'replace(lower(coalesce(IpAddress,"")),"^::ffff:","")'
+    spl = (
+        f'search index=windows_security ((host="{host}" EventCode IN (4624,4625)) OR EventCode=4740)'
+        f" | eval soc_ip={norm_ip}, soc_user=lower(coalesce(TargetUserName,\"\"))"
         " | eval soc_rel=case("
-        "EventCode=1, \"process\", "
-        "EventCode=11, \"file_write\", "
-        "EventCode=7 AND match(ImageLoaded, \"(?i)\\\\\\\\(dbghelp|dbgcore)\\\\.dll$\"), \"debug_library\")"
+        f'EventCode=4624 AND soc_ip="{ip}" AND (LogonType=3 OR LogonType=10), "logon_success_same_source", '
+        f'EventCode=4740 AND soc_user="{user}", "account_lockout")'
+        " | appendpipe ["
+        f' where EventCode=4625 AND soc_ip="{ip}"'
+        " | stats count AS failure_count min(_time) AS _time BY soc_user"
+        ' | eval EventCode="4625", soc_rel="failures_by_account", TargetUserName=soc_user,'
+        ' index="windows_security", failure_count=tostring(failure_count)]'
         " | where isnotnull(soc_rel)"
         + _nearest(t, cfg.max_rows)
     )
-    return Query(spl, t - cfg.window_seconds, t + cfg.window_seconds, frozenset({"windows_sysmon"}))
+    return Query(spl, first - cfg.window_seconds, last + cfg.window_seconds, frozenset({"windows_security"}))
 
 
 QUERIES: dict[str, Callable[[Mapping[str, Any], EnrichmentConfig], Query]] = {
     "PS-001": ps001_query,
     "CD-001": cd001_query,
+    "PERSIST-REVIEW": persist_query,
+    "BF-001": bf001_query,
 }
 
 
@@ -238,7 +418,10 @@ def to_rows(results: list[dict[str, Any]], cfg: EnrichmentConfig) -> tuple[list[
             continue
         fields = {}
         for name in allowed:
-            value = clean_value(raw.get(name), cfg.max_field_chars)
+            value = raw.get(name)
+            if name in UNESCAPE_FIELDS and isinstance(value, str):
+                value = html.unescape(value)
+            value = clean_value(value, cfg.max_field_chars)
             if value is not None:
                 fields[name] = value
         parsed.append((str(epoch), str(raw.get("_cd", "")), str(raw.get("index", "")), code,

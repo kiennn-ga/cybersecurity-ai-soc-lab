@@ -140,11 +140,10 @@ Gộp (bỏ alert rơi vào cửa sổ loại; BF-001 xét theo bucket 5 phút v
 
 **Kiểm inert** (`inert_payloads.py --check`): `INERT_CHECK_PASS`, `inert_variants.csv` khớp hash script. Mọi cặp (scenario, variant) của run tấn công holdout đều có trong file, kể cả `powershell/base` (không vô hại). Nhóm con "vô hại theo thiết kế" (protocol §5.4) gồm **6/30 alert attack**: `encoded_command` 1, `obfuscated` 2, `scheduled_task` 1, `registry_run_key` 2.
 
+**Chốt cấu hình** (`freeze_run_config.py` → `evaluation/run_config.json`, protocol §7 dòng 2026-12-07): hash 30 file, tập alert holdout, model/enrichment, marker; seed triage 8, seed tập con ổn định và chấm mù lấy ngẫu nhiên; tập con ổn định 20 alert chia tầng (luật, nhãn); ba lượt holdout đăng ký trước kèm lệnh. `--check`: `PASS_RUN_CONFIG`.
+
 ## 6. Việc tiếp theo
 
-Thứ tự theo protocol §6 (ngày 4–5): khóa nhãn và danh sách marker bằng tag **trước** lần chạy triage đầu tiên.
-
-1. Commit nhãn, danh sách marker, ghi chép.
-2. Ghi seed xáo trộn vào `run_config.json`, commit, tạo tag `eval-week8-frozen`.
-3. `run_triage_eval --split holdout` (A/B/B-), `--mask-markers on` (chính) và `off`. Không sửa hai file nhãn nữa, trừ trường hợp ở protocol mục 2.
-4. Tổng hợp, chấm mù (protocol mục 4).
+1. Commit nhãn, danh sách marker, `run_config.json`, ghi chép; tạo tag `eval-week8-frozen`.
+2. Trước mỗi lượt: `freeze_run_config.py --check`. Rồi chạy ba lượt trong `run_config.json` → `planned_runs`. Không sửa hai file nhãn nữa, trừ trường hợp ở protocol mục 2.
+3. Tổng hợp, chấm mù (protocol mục 4) với seed `blind_scoring`.

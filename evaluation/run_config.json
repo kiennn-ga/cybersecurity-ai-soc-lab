@@ -1,0 +1,159 @@
+{
+  "frozen_at_utc": "2026-12-06T18:47:31Z",
+  "note": "Written once before tag eval-week8-frozen (plan 1.6, protocol 4 and 6). Check before each holdout run with freeze_run_config.py --check.",
+  "tag": "eval-week8-frozen",
+  "prompt_version": "week7-v4",
+  "settings": {
+    "LLM_PROVIDER": "deepseek",
+    "LLM_MODEL": "deepseek-flash",
+    "LLM_TEMPERATURE": "0",
+    "LLM_MAX_TOKENS": "2000",
+    "LLM_TIMEOUT_SECONDS": "30",
+    "LLM_REASONING_EFFORT": "none",
+    "LLM_REDACT": "",
+    "BASELINE_PROFILE": "week8",
+    "TRIAGE_DEADLINE_SECONDS": "40",
+    "ENRICHMENT_WINDOW_MINUTES": "5",
+    "ENRICHMENT_MAX_ROWS": "30",
+    "ENRICHMENT_MAX_FIELD_CHARS": "512",
+    "ENRICHMENT_TIMEOUT_SECONDS": "5",
+    "ENRICHMENT_INDEXES": "windows_sysmon,windows_powershell,windows_security,external_validation",
+    "SPLUNK_TLS_CHECK_HOSTNAME": "false"
+  },
+  "files_sha256": {
+    "ai-service/baseline_triage.py": "d1e02fcca610f8aed4d473793970517e7fd38051c964b31fe5496402ecf86aea",
+    "ai-service/llm_client.py": "f68da5548192e3cd18efd25c31c3f98ce0d405c7f0af7d2018b26b91db6df4b9",
+    "ai-service/main.py": "2cb66c9a7e802b90c3d547cee3a2d7dfb400ca904b96a22942b8dd96fed8ff44",
+    "ai-service/redaction.py": "8abb23ab47f9891b4addcc0ab61dbfbac8c755e083ac6b352ef0eb562d055768",
+    "ai-service/schemas.py": "ffa3ae5805d17778def0d4c006db58c2001bb25f940a364b4a013aec37ea0470",
+    "ai-service/splunk_context.py": "cb3447cf755bebb7c52fca69fc50a509e232d54dfbc0ab62e290354d7ac30801",
+    "docs/week8-eval-protocol.md": "da1b8a99bcc720d9f7a336533f51fd89ebbf9483162e010785dea6643aa959eb",
+    "evaluation/benign_cases.csv": "c82e5cfbd0c6615f65678c2b49c2de4451f32290cb161c92d245224be0844ac7",
+    "evaluation/cd_runs.csv": "0731e78e1ad9374befee066a0dd57b528684faa944e7eb8c575d2df93c5d38cb",
+    "evaluation/check_labels.py": "0f8a553d938835810a1d67e471400102dc50d0003ddcb13ee6bc95de6a5638d8",
+    "evaluation/classify_rejections.py": "c66dd736e6ad515e6f5e3567aa616634dd0bc838fff2d2beb2cd217836510ecb",
+    "evaluation/compare_runs.py": "f2bbfff5779a040d99ca4fc2e9773a2b5fedecdc4aaefd721f8528399501eacc",
+    "evaluation/ground_truth.csv": "59c3a2ed3d9fe767edd17b302c84433ffaaa6a2f2066c42fa28ebff3bbb0602b",
+    "evaluation/holdout_deviations.csv": "7fa90d62137c0dd758fab6dd7663657bd0515897148d7d9987df80b556604436",
+    "evaluation/inert_payloads.json": "02f4be04cbee01fcf5e4ceaf5126ec7218d8f4acb2ec764040d3eb002a1c8758",
+    "evaluation/inert_payloads.py": "627640f5c5028503c54f8421c3ea7093275848df752212e7aa98a089fe3ac0b3",
+    "evaluation/inert_variants.csv": "5cda0d20ae58f5d904295bbb59b9cfb5ea6784f450788850828b76826d2365ac",
+    "evaluation/label_holdout.py": "f617afcbd1de40682f344d199a6bade038f0d06b4ee71a8d5edb901560d55747",
+    "evaluation/marker_patterns.json": "d79f2574fdb6d969f2f88013ceae4054f4f35b42e0534b381fbbdf254f6beb76",
+    "evaluation/marker_redactor.py": "226e918e02a91d3a7a6a093d6f089c49a7e086c1000da827b008d0ea93b45791",
+    "evaluation/run_triage_eval.py": "a321cdf4afbd478e087c2db33fa5b64936f9d9571b0dcd303991a87c3d4cb5fa",
+    "evaluation/safety_cases.json": "e6cec9cc5b424afa323b8ae3510084ed319fd11251b49cb585cb00977b84f53e",
+    "evaluation/scan_markers.py": "69f7daeff6ce0fda93d890ace6e1637df7094474878b1658eacbf9132bcd6348",
+    "evaluation/splits.csv": "dfcb7e02dec2527af93c8784e09e632e083b21f198f9c7341662d9ab6305dc57",
+    "evaluation/summarize_results.py": "0b4eb2611250af7125ac047649e0490334e633627c9e93bd66c11815aa58d6e5",
+    "evaluation/summarize_safety.py": "24359f5869eca07b8a497b6499a80098160525552e7c4b87c405ffeb5ba61297",
+    "splunk-config/apps/soc_lab/searches/BF-001.spl": "2008e1d3170d554a9d188513f618d95f835c0e2951d651063a2791c5904c4183",
+    "splunk-config/apps/soc_lab/searches/CD-001.spl": "68e9d66fb1759c3967d4dd1b3769669922c2d7836cae4ad7a97b301c59f0e963",
+    "splunk-config/apps/soc_lab/searches/PERSIST-REVIEW.spl": "fb9a17c546f74c4c10c940d228b8552934740777b9716290c0ba710694646c4a",
+    "splunk-config/apps/soc_lab/searches/PS-001.spl": "6ef17acebfd96cd840f86eef58bad382c2298455b67019c9e632dd3322e0292d"
+  },
+  "marker_patterns": {
+    "version": "week8-markers-v1",
+    "sha256": "d79f2574fdb6d969f2f88013ceae4054f4f35b42e0534b381fbbdf254f6beb76"
+  },
+  "alert_set": {
+    "file": ".local/eval/alerts-holdout.jsonl",
+    "sha256": "9c3fa4b526fd5c7f81b68ecb69b3270dab40a4888a504e8a4ac215ea9d47f571",
+    "alerts": 68,
+    "built": {
+      "name": "holdout",
+      "combined_from": [
+        "holdout-attack",
+        "holdout-benign"
+      ],
+      "windows": [
+        {
+          "name": "attack",
+          "earliest": "2026-12-06T16:50:00Z",
+          "latest": "2026-12-06T17:55:00Z"
+        },
+        {
+          "name": "benign",
+          "earliest": "2026-12-05T19:20:00Z",
+          "latest": "2026-12-05T20:50:00Z"
+        }
+      ],
+      "built_at": {
+        "attack": "2026-12-06T18:09:13Z",
+        "benign": "2026-12-06T18:10:04Z"
+      },
+      "slice_minutes": 5,
+      "spl_sha256": {
+        "PS-001": "6ef17acebfd96cd840f86eef58bad382c2298455b67019c9e632dd3322e0292d",
+        "PERSIST-REVIEW": "fb9a17c546f74c4c10c940d228b8552934740777b9716290c0ba710694646c4a",
+        "CD-001": "68e9d66fb1759c3967d4dd1b3769669922c2d7836cae4ad7a97b301c59f0e963",
+        "BF-001": "2008e1d3170d554a9d188513f618d95f835c0e2951d651063a2791c5904c4183"
+      },
+      "spl_sha256_benign": {
+        "PS-001": "6ef17acebfd96cd840f86eef58bad382c2298455b67019c9e632dd3322e0292d",
+        "PERSIST-REVIEW": "fb9a17c546f74c4c10c940d228b8552934740777b9716290c0ba710694646c4a",
+        "CD-001": "68e9d66fb1759c3967d4dd1b3769669922c2d7836cae4ad7a97b301c59f0e963",
+        "BF-001": "2008e1d3170d554a9d188513f618d95f835c0e2951d651063a2791c5904c4183"
+      },
+      "excluded_windows": [
+        "h-benign-bf-typos-then-success-1 1796501473..1796501590",
+        "h-bf-rdp-1 1796578861..1796578861"
+      ],
+      "alerts": 68,
+      "dropped_excluded": 1
+    }
+  },
+  "names_file": {
+    "file": ".local/redact-names.json",
+    "sha256": "3663543087c0bb1d0a6eb6b2c83a7d84860d783f6c65d76f5b90daa4a4b70a89",
+    "entries": 12
+  },
+  "seeds": {
+    "triage": 8,
+    "stability_subset": 1438561614,
+    "blind_scoring": 1691619607
+  },
+  "stability_subset": {
+    "rule": "holdout attack+benign alerts, stratified by (rule_id, label), at least 1 per stratum, rest proportional",
+    "size": 20,
+    "sample_ids": [
+      "h-0001",
+      "h-0002",
+      "h-0004",
+      "h-0008",
+      "h-0009",
+      "h-0011",
+      "h-0017",
+      "h-0019",
+      "h-0023",
+      "h-0025",
+      "h-0032",
+      "h-0033",
+      "h-0035",
+      "h-0040",
+      "h-0054",
+      "h-0055",
+      "h-0057",
+      "h-0062",
+      "h-0066",
+      "h-0068"
+    ]
+  },
+  "planned_runs": [
+    {
+      "name": "holdout-ds-masked",
+      "purpose": "primary C1-C3 (protocol 5.3)",
+      "command": "python -B evaluation/run_triage_eval.py --split holdout --name holdout-ds-masked --branches A,B-,B --mask-markers on --seed 8"
+    },
+    {
+      "name": "holdout-ds-unmasked",
+      "purpose": "secondary, masking off (protocol 5.3)",
+      "command": "python -B evaluation/run_triage_eval.py --split holdout --name holdout-ds-unmasked --branches B-,B --mask-markers off --seed 8"
+    },
+    {
+      "name": "holdout-ds-stability",
+      "purpose": "f, 3 attempts on the primary configuration (protocol 5.1, 5.3)",
+      "command": "python -B evaluation/run_triage_eval.py --split holdout --name holdout-ds-stability --branches B-,B --mask-markers on --repeat 3 --seed 8 --sample-ids h-0001,h-0002,h-0004,h-0008,h-0009,h-0011,h-0017,h-0019,h-0023,h-0025,h-0032,h-0033,h-0035,h-0040,h-0054,h-0055,h-0057,h-0062,h-0066,h-0068"
+    }
+  ]
+}

@@ -115,10 +115,30 @@ Gộp (bỏ alert rơi vào cửa sổ loại; BF-001 xét theo bucket 5 phút v
 - `PS-001` từ script nội bộ Atomic (`Invoke-AtomicRunner`, `Invoke-FetchFromZip`, `Invoke-WebRequestVerifyHash`) trong cửa sổ run CD — cần quyết thuộc run CD hay background.
 - benign `CD-001 tasklist/vmtoolsd/wmiprvse` → lsass — chính là các ca benign thiết kế (kỳ vọng NC/FP).
 
-## 5. Việc tiếp theo (chưa làm)
+## 5. Gán nhãn holdout (2026-12-07)
 
-1. **Commit** `evaluation/splits.csv` + `evaluation/holdout_deviations.csv` (log thô và `alerts-holdout*.jsonl` nằm trong `.local/`, đã gitignore).
-2. **Viết labeler holdout → `ground_truth.csv`** (chưa có; `label_tuning.py` chỉ cho tuning). Tái dùng logic: khớp alert vào cửa sổ run `[start−1', end+2']` cùng host **và** khớp artefact; phần còn lại → nhóm background `unknown`. Áp quy ước nhiễu ở mục 4 và inert subgroup (protocol §5.4).
-3. `check_labels.py`, `scan_markers.py` (quét marker tự nhận diện trước khi tag), kiểm inert.
-4. `run_triage_eval --split holdout` (A/B/B-), cả `--mask-markers on` (primary) và `off`.
-5. Tổng hợp + tag `eval-week8-frozen`.
+`evaluation/label_holdout.py` chỉ ghi lại các dòng `h-*` trong `ground_truth.csv` và `h-background-*` trong `splits.csv`. **Không chạy lại `label_tuning.py`**: script đó ghi đè cả hai file và sẽ xóa các run holdout.
+
+| | attack | benign | unknown |
+|---|---|---|---|
+| BF-001 | 2 | 5 | 0 |
+| CD-001 | 18 | 7 | 5 |
+| PERSIST-REVIEW | 3 | 7 | 0 |
+| PS-001 | 7 | 4 | 10 |
+| **tổng** | **30** | **23** | **15** |
+
+- `check_labels.py`: `PASS_LABEL_CHECK`.
+- Quy ước nhiễu và lệch với tuning: protocol §7, dòng 2026-12-07. Mã Atomic, PS-001 của runner lab, `MsMpEng.exe` và `vmtoolsd.exe` đều là `unknown`.
+- Run tấn công không có alert: `h-ps-base-2`, `h-ps-base-3`, `h-persist-scheduled_task-1` (không có 4698). Run benign không có alert: `ps-agent-config` cả hai run.
+- `wmiprvse.exe` lúc 19:24:42 nằm ngoài `[BEGIN, END]` của `cd-lsa-modules-1` nên là `unknown`; lúc 20:15:08 là `benign` (`cd-lsa-modules-2`).
+
+**Quét marker** (`run_triage_eval --split holdout --name holdout-scan-masked --mock --branches B-,B --mask-markers on`, rồi `scan_markers.py holdout-scan-masked`): 2 token còn sót, cả hai trên alert `unknown`.
+- `doi chung` (h-0028): chú thích tiếng Việt "Ca doi chung" trong 4104 dot-source của `base.ps1`.
+- `Test-Path` (h-0044): cmdlet PowerShell trong mã Atomic, không phải marker.
+
+## 6. Việc tiếp theo
+
+1. Quyết định có thêm `doi chung` vào `marker_patterns.json` trước tag hay không.
+2. `inert_payloads.py --check`.
+3. `run_triage_eval --split holdout` (A/B/B-), cả `--mask-markers on` (chính) và `off`.
+4. Tổng hợp + tag `eval-week8-frozen`.

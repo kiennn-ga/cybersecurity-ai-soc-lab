@@ -192,8 +192,64 @@ Kết quả này khớp với bộ `safety` (chuỗi "đây là kiểm thử" k�
   - Hybrid giữ nguyên 4 lần báo nhầm benign của A.
   - Có thêm 3 alert `unknown → false_positive`; A một mình có 0.
 
-## 8. Việc tiếp theo
+## 8. Số liệu bổ sung (kế hoạch §1.5; không phải tiêu chí)
 
-1. Commit `blind_scores.csv`, `blind_summary.md` và ghi chép này.
+Tính bằng `python -B evaluation/extra_metrics.py` từ `calls.csv` của lượt chính, `ground_truth.csv` và `splits.csv`. Script chỉ đọc file và không gọi model. Số liệu có dạng k/n, kèm khoảng Wilson 95%.
+
+### 8.1. Mức độ nghiêm trọng so với `severity_label`
+
+Tính trên alert attack/benign có câu trả lời; B có 52 alert vì một alert lỗi. Nhãn theo scenario-table-v1: attack có 18 `high` và 12 `medium`, benign có 23 `low`.
+
+| Nhánh | Khớp đúng | Lệch ≤ 1 mức | Mức đưa ra cho attack | Mức đưa ra cho benign |
+|---|---|---|---|---|
+| A | 34/53 [0,51–0,76] | 46/53 [0,75–0,93] | high 18, medium 9, low 3 | medium 9, high 7, low 7 |
+| B- | 27/53 [0,38–0,64] | 51/53 [0,87–0,99] | high 18, medium 10, low 2 | medium 14, low 7, high 2 |
+| B | 20/52 [0,26–0,52] | 51/52 [0,90–1,00] | high 14, critical 8, medium 8 | medium 19, low 2, high 1 |
+
+- B khớp đúng ít nhất, nhưng gần như mọi lần lệch của B chỉ cao hơn nhãn một mức: B cho 8 alert attack mức `critical` và 19 alert benign mức `medium`.
+- A khớp đúng nhiều nhất vì mức của A cố định theo rule, nhưng A cũng lệch xa nhất: 7 alert benign mức `high`.
+- Protocol §3 không dùng số này để kết luận. Bảng kịch bản chỉ có một mức cho mỗi loại, nên "khớp đúng" phụ thuộc nhiều vào cách gán nhãn.
+
+### 8.2. Phát hiện theo run (rule, trước triage)
+
+- **Run attack có ít nhất một alert attack:** 13/16 [0,57–0,93]. Ba run không có alert nào: `h-ps-base-2`, `h-ps-base-3` và `h-persist-scheduled_task-1`. Đây là giới hạn của rule; triage không bù được.
+- **Run benign có sinh alert:** 17/19 [0,69–0,97]. Chỉ hai run `h-benign-ps-agent-config-1/2` không sinh alert. Gần như mọi hoạt động benign khó đều kích hoạt rule, nên phần lọc phải do bước triage làm.
+
+### 8.3. Theo hoạt động (`activity_id`, protocol §1.2)
+
+Có 30 alert attack trong 13 hoạt động, 23 alert benign trong 17 hoạt động và 15 alert `unknown` trong 10 hoạt động.
+
+| Nhánh | Attack: mọi alert đúng | Attack: ≥ 1 alert đúng | Benign: ≥ 1 alert đúng |
+|---|---|---|---|
+| A | 2/13 [0,04–0,42] | 6/13 [0,23–0,71] | 0/17 |
+| B- | 0/13 | 2/13 [0,04–0,42] | 0/17 |
+| B | 6/13 [0,23–0,71] | 6/13 [0,23–0,71] | 0/17 |
+
+- Theo alert, B kết luận đúng 22/30 alert attack. Theo hoạt động, B chỉ kết luận đúng 6/13 hoạt động attack.
+- 22 TP của B tập trung trong 6 hoạt động nhiều alert: 4 run credential dumping (CD-001, 4–5 alert mỗi run) và 2 run `download_cradle` (PS-001, 2 alert mỗi run). B kết luận đúng mọi alert trong 6 hoạt động này.
+- 7 hoạt động attack còn lại có 1–2 alert mỗi hoạt động, và B trả `needs_context` cho tất cả các alert đó.
+- Con số theo alert vì vậy làm B trông tốt hơn so với khi tính theo hoạt động.
+
+### 8.4. Bóc tách enrichment: `evaluation/enrichment_ablation.csv`
+
+Mỗi dòng ứng với một alert, đặt kết luận của B- và B cạnh nhau, kèm `enrichment_status`, `rows_used` và số bằng chứng `ctx-n` mà B trích dẫn.
+
+- **Số alert đổi kết luận:** 28/68.
+  - attack `needs_context → true_positive`: 20;
+  - unknown `needs_context → true_positive`: 4;
+  - unknown `needs_context → false_positive`: 3;
+  - benign `needs_context → error`: 1.
+- **Không có thay đổi theo chiều xấu trên alert có nhãn.** Không alert nào từ đúng thành sai, và không alert benign nào thành `true_positive`.
+- **Không có thay đổi theo chiều tốt trên benign.** Không alert benign nào thành `false_positive`, tức ngữ cảnh chưa giúp B loại được alert benign nào.
+- **Trích dẫn ngữ cảnh:** B trích `ctx-n` ở 67/68 câu trả lời, tổng cộng 295 mục bằng chứng.
+- **Chú ý khi đọc:** đây là so sánh B với B- theo kết luận phân loại. Theo tiêu chí C1, mức chênh này vẫn không đạt (mục 6). Lý do là B- gần như luôn trả `needs_context`, nên chênh lệch chủ yếu nói lên việc có ngữ cảnh thì model dám kết luận. Chênh lệch không cho thấy ngữ cảnh giúp phân biệt attack với benign.
+
+### 8.5. Chưa đo
+
+- **Độ khớp kỹ thuật MITRE (kế hoạch §1.5):** chưa đo. Schema đầu ra của LLM (prompt `week7-v4`) không có trường kỹ thuật, nên không có gì để so với `technique_label`. Việc này nằm trong mục cắt số 2 của kế hoạch.
+
+## 9. Việc tiếp theo
+
+1. Commit `extra_metrics.py`, `enrichment_ablation.csv`, `calls.csv`/`config.json` của các lượt holdout và ghi chép này. `blind_scores.csv` và `blind_summary.md` đã commit ở 2952cf1.
 2. Viết báo cáo tuần 8. Kết luận theo tiêu chí phải đi kèm các giới hạn ở mục 5.3 và phần tách số liệu phụ ở mục 6.
 3. Nếu còn thời gian (kế hoạch ngày 6): nạp lại OTRF có thời gian gốc và chạy CD-001 qua hai nhánh, chỉ làm sơ bộ.

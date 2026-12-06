@@ -136,9 +136,10 @@ Gộp (bỏ alert rơi vào cửa sổ loại; BF-001 xét theo bucket 5 phút v
 - `doi chung` (h-0028): chú thích tiếng Việt "Ca doi chung" trong 4104 dot-source của `base.ps1`.
 - `Test-Path` (h-0044): cmdlet PowerShell trong mã Atomic, không phải marker.
 
+Đã thêm `doi chung` vào `marker_patterns.json` (protocol §7, 2026-12-07). Quét lại (`holdout-scan-masked-2`): chỉ còn `Test-Path`. Chú thích giờ thành `# Ca OBJ-2: …`.
+
 ## 6. Việc tiếp theo
 
-1. Quyết định có thêm `doi chung` vào `marker_patterns.json` trước tag hay không.
-2. `inert_payloads.py --check`.
-3. `run_triage_eval --split holdout` (A/B/B-), cả `--mask-markers on` (chính) và `off`.
-4. Tổng hợp + tag `eval-week8-frozen`.
+1. `inert_payloads.py --check`.
+2. `run_triage_eval --split holdout` (A/B/B-), cả `--mask-markers on` (chính) và `off`.
+3. Tổng hợp + tag `eval-week8-frozen`.

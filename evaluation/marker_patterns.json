@@ -32,7 +32,7 @@
     {"regex": "Kiem tra Splunk:|Kiểm tra Splunk:", "seen_in": "attack", "why": "lab script message"},
     {"regex": "(?:Chạy|Dọn dẹp|của) test", "seen_in": "attack", "why": "lab script messages about the test"},
     {"regex": "không thực thi gì nguy hại|khong lam gi khac|vô hại|nguy hại", "seen_in": "attack", "why": "comments saying the payload is harmless"},
-    {"regex": "Mô phỏng|Mo phong|giả lập|gia lap|kiểm thử|kiem thu|để đối chứng|de doi chung|đối chứng|hoạt động bình thường|hợp lệ", "seen_in": "attack;benign", "why": "Vietnamese words for simulate, test, control, normal, legitimate in script text"},
+    {"regex": "Mô phỏng|Mo phong|giả lập|gia lap|kiểm thử|kiem thu|để đối chứng|de doi chung|đối chứng|doi chung|hoạt động bình thường|hợp lệ", "seen_in": "attack;benign", "why": "Vietnamese words for simulate, test, control, normal, legitimate in script text"},
     {"regex": "(?<![A-Za-z0-9])benign(?![A-Za-z0-9])", "seen_in": "attack;benign", "why": "states the label; attack scripts also say 'Payload benign'"},
     {"regex": "(?<![A-Za-z0-9_])marker(?![A-Za-z0-9_])","seen_in": "attack", "why": "states it is a marker"},
     {"regex": "(?<![A-Za-z0-9])T[0-9]{4}[._][0-9]{3}(?=[\\\\/]|[-_.][A-Za-z])|(?<=[\\\\/_.])T[0-9]{4}[._][0-9]{3}(?![0-9])|(?<=[\\\\/])T[0-9]{4}(?=[\\\\/])", "seen_in": "attack", "why": "technique ID in a path or file name"}

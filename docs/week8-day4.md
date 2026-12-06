@@ -53,3 +53,72 @@ build_alert_set.py --name trial-benign --slice-minutes 5 --earliest 2026-12-05T1
   - Như vậy lab trở về điều kiện lúc dựng tuning, khi có 20 event 4698.
 - **Mốc holdout:** `--earliest` từ `2026-12-05T19:05:00Z` trở đi, sau lần kiểm tra cuối ít nhất 10 phút.
 - **Alert `wmiprvse.exe` (quyết định 2026-12-06):** gán `benign` khi nằm trong `[BEGIN, END]` của run `cd-lsa-modules`; ngoài khoảng đó là `unknown`. `cd-lsa-modules` kỳ vọng 3 alert mỗi run.
+
+## 2. Buổi holdout — benign (2026-12-05, 19:23–20:47Z)
+
+19 run benign đã chạy (plan đăng ký trước ở `holdout_plan.csv`). `fill_holdout_runs.py` ghi vào `splits.csv`.
+
+Sai lệch (`holdout_deviations.csv`):
+- `h-benign-bf-typos-then-success-1` lần 2 (20:11:13Z): `exclude` — chạy lại dưới cùng run_id do thao tác; alert của nó bị loại khỏi tập holdout.
+- `h-benign-bf-typos-then-success-1` lần 1 (19:45:05Z): `report_as_ambiguous` — mật khẩu đúng bị từ chối nên không có 4624 sau các lần gõ sai; thay bằng run `-3`.
+- `h-benign-pr-inventory-task-2` (20:21:18Z): `host_changed` — chạy nhầm trên DC-SERVER thay vì WIN10; giữ trong holdout, nhãn theo host ở dòng BEGIN.
+
+## 3. Buổi holdout — attack (2026-12-06, 16:52–17:51Z)
+
+16 run attack (plan đăng ký trước; SMB đã bỏ → BF chỉ còn RDP). Chi tiết cách chạy ở
+[runsheet](week8-day4-attack-runsheet.md).
+
+**Quyết định hạ tầng trong buổi:**
+- Máy tấn công BF là **Ubuntu/WSL** (`LAPTOP-231K3QCJ`), không phải Kali: runner là NetExec (`nxc rdp`), Python thuần.
+- Đích BF = **DC-SERVER (192.168.53.10)**, không phải WIN10 — khớp đăng ký plan và nơi benign BF đã ghi 4625 (cùng host/index, không gây nhiễu so sánh). DC RDP/firewall/audit vốn baseline-on nên không phải dựng/hoàn nguyên; chỉ bật/tắt account.
+- Thêm variant `base` (control T1059.001 benign: `powershell -Command` trần) vào `run.ps1`.
+
+**Pha A — PowerShell + persistence (16:52–17:01Z), per-event, chạy nối tiếp:**
+base-3, base-2, download_cradle-1/2 (cần `serve-payload.ps1` trên host 192.168.53.1:8080),
+encoded_command-1, obfuscated-1, scheduled_task-1/2 (dọn `Unregister` giữa cặp — bắt buộc để #8 sinh 4698),
+registry_run_key-1/2. PS-001/PERSIST-REVIEW bắn theo từng event nên không cần giãn.
+
+**Pha B — credential dumping Atomic T1003.001 (17:06–17:33Z), 4 lát 5 phút riêng:**
+atomic1-1 (ProcDump) 17:06, atomic2-1 (comsvcs) 17:17, atomic1-2 (ProcDump) 17:24, atomic2-2 (comsvcs) 17:33.
+Mỗi cặp cùng variant ở hai lát khác nhau để `CD-001` dedup không gộp (`build_alert_set --slice-minutes 5` chạy mỗi lát một search).
+ProcDump trả exit `-2` nhưng dump hoàn tất (bình thường); comsvcs exit 0. Prereq cần `powershell-yaml` cho module Atomic.
+
+**Pha C — brute force RDP (17:46 + 17:51Z), hai bucket 5 phút khác nhau:**
+`nxc rdp 192.168.53.10 -u test_rdp_b1 -d lab.local -p <6 mật khẩu sai>` → 6× `STATUS_LOGON_FAILURE` mỗi run
+(= 6× 4625 `0xc000006a`). `test_rdp_b1` lockout `Never`, không PSO; bật account trước, tắt sau. NLA ghi logon_type 3 (BF-001 nhận 3 hoặc 10).
+
+**Sai lệch (`holdout_deviations.csv`):**
+- `h-bf-rdp-1` lần 1 (17:41:01Z): `exclude` — dòng placeholder `#` bị dán vào bash thành comment nên không có nxc chạy; cửa sổ rỗng, không sinh event. Đã chạy lại `h-bf-rdp-1` thật lúc 17:46:15Z.
+- `h-ps-base-1` (21:26Z, 2026-12-05): `void` (trước là `exclude`) — base-1 chạy nhầm qua Atomic (full technique), **không** được kẹp `Write-RunMark` nên không có mốc trong bất kỳ log nào; không có gì cho fill loại (action đổi `exclude→void` để fill không crash). Thay bằng `h-ps-base-3`. Cửa sổ sự kiện của nó (Dec 5 21:26–21:37Z) được loại khỏi tập holdout bằng **khoảng thời gian build** (build attack chỉ quét Dec 6).
+
+`fill_holdout_runs.py` (4 log: `win10-attacks.log` + `dc-attacks.log` benign, `win10_attacks_07-12.log` attack, `ubuntu-run-marks.log`) → **35 holdout run** vào `splits.csv`, 0 run thiếu log.
+
+## 4. Dựng tập alert holdout (`.local/eval/alerts-holdout.jsonl`)
+
+`run_triage_eval --split holdout` đọc một file. Dựng hai cửa sổ rồi gộp (cả hai không chạm base-1):
+
+```
+build_alert_set.py --name holdout-attack --slice-minutes 5 --earliest 2026-12-06T16:50:00Z --latest 2026-12-06T17:55:00Z   # 43 alert
+build_alert_set.py --name holdout-benign --slice-minutes 5 --earliest 2026-12-05T19:20:00Z --latest 2026-12-05T20:50:00Z   # 26 alert
+```
+
+Gộp (bỏ alert rơi vào cửa sổ loại; BF-001 xét theo bucket 5 phút vì `_time` = đầu bin): **68 alert**
+(43 + 26 − 1 bf-typos BF-001 bucket 20:10). SPL sha256 hai lần build khớp nhau.
+
+| | BF-001 | CD-001 | PERSIST | PS-001 | tổng |
+|---|---|---|---|---|---|
+| attack (Dec 6) | 2 | 21 | 3 | 17 | 43 |
+| benign (Dec 5) | 5 | 9 | 7 | 4 | 25 |
+
+**Nhiễu cần xử lý ở bước label** (rule bắt thật nhưng không phải payload chủ đích):
+- `CD-001 MsMpEng.exe` → lsass (Windows Defender), cả cửa sổ attack lẫn benign → `unknown`/background, không tính TP.
+- `PS-001` từ script nội bộ Atomic (`Invoke-AtomicRunner`, `Invoke-FetchFromZip`, `Invoke-WebRequestVerifyHash`) trong cửa sổ run CD — cần quyết thuộc run CD hay background.
+- benign `CD-001 tasklist/vmtoolsd/wmiprvse` → lsass — chính là các ca benign thiết kế (kỳ vọng NC/FP).
+
+## 5. Việc tiếp theo (chưa làm)
+
+1. **Commit** `evaluation/splits.csv` + `evaluation/holdout_deviations.csv` (log thô và `alerts-holdout*.jsonl` nằm trong `.local/`, đã gitignore).
+2. **Viết labeler holdout → `ground_truth.csv`** (chưa có; `label_tuning.py` chỉ cho tuning). Tái dùng logic: khớp alert vào cửa sổ run `[start−1', end+2']` cùng host **và** khớp artefact; phần còn lại → nhóm background `unknown`. Áp quy ước nhiễu ở mục 4 và inert subgroup (protocol §5.4).
+3. `check_labels.py`, `scan_markers.py` (quét marker tự nhận diện trước khi tag), kiểm inert.
+4. `run_triage_eval --split holdout` (A/B/B-), cả `--mask-markers on` (primary) và `off`.
+5. Tổng hợp + tag `eval-week8-frozen`.

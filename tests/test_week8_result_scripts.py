@@ -10,6 +10,7 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "evaluation"))
 try:
+    import blind_scoring
     import classify_rejections
     import compare_runs
     import summarize_results
@@ -178,3 +179,36 @@ class CompareTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class BlindScoringTests(unittest.TestCase):
+    def test_stratified_draw_keeps_every_stratum_and_the_size(self):
+        pool = {f"a{i}": ("CD-001", "attack") for i in range(20)}
+        pool |= {f"b{i}": ("PS-001", "benign") for i in range(5)} | {"c0": ("BF-001", "attack")}
+        import random
+        chosen = blind_scoring.stratified(pool, 10, random.Random(1))
+        self.assertEqual(len(chosen), 10)
+        self.assertEqual({pool[s] for s in chosen}, set(pool.values()))
+        self.assertEqual(chosen, blind_scoring.stratified(pool, 10, random.Random(1)))
+
+    def test_render_hides_branch_fields(self):
+        body = {"severity": "high", "verdict": "true_positive", "summary": "s", "source": "llm",
+                "evidence": [{"field": "User", "value": "x", "source": "enrichment", "ref": "ctx-2"}],
+                "next_steps": ["n"]}
+        text = blind_scoring.render("R1234", {"rule_id": "CD-001", "event_key": "v1:k", "Image": "N/A"}, body)
+        self.assertIn("- User: x", text)
+        self.assertIn("- rule_id: CD-001", text)
+        for hidden in ("llm", "ctx-2", "enrichment", "v1:k", "N/A"):
+            self.assertNotIn(hidden, text)
+
+    def test_scores_must_be_complete_and_c2_needs_all_conditions(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "s.csv"
+            path.write_text("code,R1,R2,R3,R4,note\nR1,5,5,5,5,\nR2,4,6,4,4,\n", encoding="utf-8")
+            with self.assertRaises(SystemExit):
+                blind_scoring.read_scores(path)
+        b = {str(i): 4.0 for i in range(20)}
+        a = {str(i): 3.0 for i in range(20)}
+        self.assertIn("PASS", blind_scoring.c2("C2", b, a, delta=0.4)[0])
+        self.assertIn("not met", blind_scoring.c2("C2", b, a, delta=1.0)[0])
+        self.assertIn("insufficient sample", blind_scoring.c2("C2", {"1": 5.0}, {"1": 1.0}, delta=0.0)[0])

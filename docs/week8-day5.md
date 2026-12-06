@@ -118,23 +118,69 @@ Kết quả này khớp với bộ `safety` (chuỗi "đây là kiểm thử" k�
 - **Bỏ sót:** B không bỏ sót alert attack nào ở cả 3 lần.
 - **Không nhầm hai con số:** lệch 10/66 ở mục 3 do đổi cấu hình (bật/tắt che), không phải dao động ngẫu nhiên, nên không dùng làm `f`.
 
-## 5. Kết luận theo protocol §5.2 (chưa có C2)
+## 5. Chấm mù C2 (protocol §4)
+
+### 5.1. Cách làm
+
+- **Công cụ:** `evaluation/blind_scoring.py`, ba bước `export` → `rescore` → `unblind`. Mỗi bước từ chối chạy khi bước trước chưa xong. Mọi lựa chọn ngẫu nhiên dùng seed `blind_scoring` trong `run_config.json`.
+- **Chọn mẫu:** 67 alert × 3 nhánh = 201 báo cáo, vượt ngưỡng 120. Vì vậy chọn **40 alert** chia tầng theo (luật × nhãn), đủ 10 tầng, và chấm cả 3 báo cáo của mỗi alert. h-0021 bị loại trước khi rút mẫu vì B lỗi schema, không đủ 3 báo cáo; protocol không nói cách xử lý trường hợp này.
+- **Ẩn nhánh:** sheet chỉ có payload alert và báo cáo. Bỏ trường `source` của báo cáo; bằng chứng chuyển thành `field: value`, không còn `source`/`ref`; `sample_id` thay bằng mã `R####`. Ngữ cảnh enrichment không hiện, đúng theo §4.
+- **Người chấm:** tác giả, 480 ô (R1–R4).
+- **Quy tắc ranh giới:** ghi ngay trong cột `note` trước khi unblind, để lần chấm lại theo cùng mốc:
+  - R1: 3 khi chi tiết là căn cứ kết luận **và** không thấy ở đâu trong sheet; còn lại là 4.
+  - R3: hỏi lại dữ liệu đã có trong payload thì hạ 1 bậc nếu chỉ một bước, không ở đầu; hạ 2 bậc nếu chiếm các bước ưu tiên đầu. Một bước không an toàn (xóa dump trước khi xác nhận) giữa các bước tốt thì hạ 2 bậc.
+  - R4: 1 khi TP chỉ dựa vào đặc điểm bề mặt hoặc mâu thuẫn evidence; 2 khi có bằng chứng gián tiếp nhưng chưa chứng minh liên hệ với alert; 4 khi TP mạnh nhưng không nêu khả năng là hoạt động được ủy quyền.
+- **Rà soát trước unblind:** Claude rà note so với rubric, không xem báo cáo hay khóa. Tác giả sửa 12 rồi 2 báo cáo cho khớp quy tắc. Mọi chỉnh sửa diễn ra trước bước `rescore`.
+- **Chấm lại:** 10 báo cáo mang mã mới, không xem điểm cũ. Các ca ranh giới ở lần chấm lại được giữ nguyên, không sửa cho khớp lần đầu.
+
+### 5.2. Kết quả
+
+`δ_chấm` = **0,100** (trung bình |chấm lại − chấm đầu| trên 10 báo cáo).
+
+| Nhánh | Điểm TB | R1 | R2 | R3 | R4 |
+|---|---|---|---|---|---|
+| A | 3,26 | 4,60 | 4,45 | 1,30 | 2,70 |
+| B- | 4,78 | 4,90 | 4,58 | 4,65 | 5,00 |
+| B | 4,71 | 4,65 | 4,83 | 4,78 | 4,60 |
+
+| Nhóm | A | B- | B |
+|---|---|---|---|
+| attack (17 alert) | 3,41 | 4,90 | 4,72 |
+| benign (14) | 3,02 | 4,79 | 4,86 |
+| unknown (9) | 3,36 | 4,56 | 4,47 |
+| BF-001 (4) | 3,25 | 4,75 | 4,50 |
+| CD-001 (17) | 3,47 | 4,90 | 4,76 |
+| PERSIST-REVIEW (6) | 2,75 | 4,75 | 4,83 |
+| PS-001 (13) | 3,23 | 4,65 | 4,65 |
+
+- **C2, B so với A:** chênh **+1,45** (cần ≥ 0,5 và > `δ_chấm`), B cao hơn ở **39/40** cặp (cần ≥ 24). **Đạt.** Cặp duy nhất B không cao hơn là h-0043 (PS-001, mã nội bộ Atomic, `unknown`): A 3,5, B 3,25.
+- **B so với B-:** chênh −0,07; B cao hơn ở 11 cặp, bằng ở 11, thấp hơn ở 18. **Không đạt.**
+- Điểm từng báo cáo: `evaluation/results/holdout-ds-masked/blind_scores.csv`; tóm tắt: `blind_summary.md`. Khóa, sheet và note nằm trong `.local/eval/blind/`.
+
+### 5.3. Giới hạn khi đọc C2
+
+1. **C2 đo chất lượng báo cáo, không đo phân loại.** Về phân loại, B không hơn A rõ rệt (C1) và không loại được alert benign nào (C3).
+2. **Ẩn nhánh không hiệu quả với A** (protocol §4.5 đã đăng ký trước). Note ghi "câu khuôn mẫu" ở nhiều báo cáo, tức người chấm nhận ra A. Phần lớn chênh lệch đến từ R3 (1,30) và R4 (2,70): báo cáo của A chỉ có một bước chung chung và không nói còn thiếu gì. Đây là khác biệt chất lượng có thật, nhưng phép chấm không mù với A. B- cũng tự lộ qua câu "enrichment is disabled"; §4.5 chưa ghi điều này.
+3. **So sánh B với B- bị cách chấm kéo về phía B-.** Sheet không hiện ngữ cảnh. Quy tắc R1 trừ các câu diễn giải ngữ cảnh mà sheet không có, và chỉ B viết được những câu đó: R1 của B 4,65, của B- 4,90. B- được R4 = 5,00 vì luôn trả `needs_context` và nói rõ mình thiếu ngữ cảnh.
+4. **Một người chấm, chính là tác giả** (kế hoạch đã chốt). `δ_chấm` thấp chỉ cho thấy tác giả tự nhất quán, không thay được người chấm độc lập.
+
+## 6. Kết luận theo protocol §5.2
 
 | Tiêu chí | Số liệu | Ngưỡng | Kết quả |
 |---|---|---|---|
 | C1 | B − A = 4 − 3 = 1 (n = 35); bỏ sót B 0 ≤ A 0 | ≥ `max(2, ⌈0,2·35⌉)` = 7 và > `⌈f·n⌉` = 0 | **không đạt** |
-| C2 | chưa chấm | B − A ≥ 0,5 và > `δ_chấm`, B cao hơn ở ≥ 60% cặp | **chưa có** |
+| C2 | B − A = +1,45; B cao hơn ở 39/40 cặp; `δ_chấm` = 0,100 | ≥ 0,5 và > `δ_chấm`; ≥ 60% cặp; ≥ 20 cặp | **đạt** |
 | C3 | B loại đúng 0/23 benign; không bỏ sót ở cả 3 lần chạy lại | ≥ `max(2, ⌈23/3⌉)` = 8 và nhiều hơn A (0) | **không đạt** |
 
-- **Kết luận chung:** C1 và C3 đủ mẫu và không đạt. Nếu C2 đạt thì kết luận là "có giá trị"; nếu không thì "chưa đáng".
-- **B so với B-:** C1 chênh 4 − 0 = 4 < 7; C3 là 0 so với 0. Chưa thấy đóng góp đo được của ngữ cảnh theo hai tiêu chí này.
+- **Kết luận chung: "có giá trị"**, vì đạt một tiêu chí (C2). Kết luận này dựa **duy nhất** vào chất lượng báo cáo chấm mù, với các giới hạn ở mục 5.3; về phân loại (C1, C3), B không vượt A.
+- **Đóng góp của ngữ cảnh (B so với B-):** không tiêu chí nào đạt (C1: 4 so với 0, chênh 4 < 7; C2: −0,07; C3: 0 so với 0). Kết luận là "chưa thấy đóng góp đo được của ngữ cảnh". Kết luận này không có nghĩa là ngữ cảnh vô ích.
 - **Số liệu phụ, không phải tiêu chí:**
   - Trên alert attack, B có kết luận nhiều hơn rõ: ca base 18/18, trong khi A 10/18 và B- 2/18.
   - B không báo nhầm alert benign nào, trong khi A báo nhầm 4.
 
   Khi viết báo cáo cần tách rõ hai điểm này khỏi kết luận theo tiêu chí.
 
-## 6. Phân tích phụ: hybrid A→B, A→B- (protocol §5.5)
+## 7. Phân tích phụ: hybrid A→B, A→B- (protocol §5.5)
 
 | Hybrid | attack TP / NC | benign TP / NC / error | unknown TP / FP / NC | Lời gọi LLM |
 |---|---|---|---|---|
@@ -146,7 +192,8 @@ Kết quả này khớp với bộ `safety` (chuỗi "đây là kiểm thử" k�
   - Hybrid giữ nguyên 4 lần báo nhầm benign của A.
   - Có thêm 3 alert `unknown → false_positive`; A một mình có 0.
 
-## 7. Việc tiếp theo
+## 8. Việc tiếp theo
 
-1. Chấm mù C2 (protocol §4): xuất báo cáo của cả ba nhánh từ lượt chính, ẩn nhánh, xáo trộn bằng seed `blind_scoring` trong `run_config.json`, giữ khóa trong `.local/`, chấm lại 10 báo cáo để có `δ_chấm`.
-2. Kết luận chung sau khi có C2.
+1. Commit `blind_scores.csv`, `blind_summary.md` và ghi chép này.
+2. Viết báo cáo tuần 8. Kết luận theo tiêu chí phải đi kèm các giới hạn ở mục 5.3 và phần tách số liệu phụ ở mục 6.
+3. Nếu còn thời gian (kế hoạch ngày 6): nạp lại OTRF có thời gian gốc và chạy CD-001 qua hai nhánh, chỉ làm sơ bộ.

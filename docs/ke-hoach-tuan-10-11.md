@@ -18,7 +18,7 @@ Viết ngày 08/12/2026, sau khi tuần 9 kết luận "Không cải thiện" ([
 |---|---|---|---|
 | N1 | **Không nhất quán:** hai alert của cùng một hoạt động có cùng bằng chứng nhưng nhận hai kết luận khác nhau | `pr-config-backup-task` (4698 → FP, Sysmon 1 → NC); độ dao động của `ps-diag-collector` | Triage theo **hoạt động**, không theo từng alert |
 | N2 | **Bằng chứng đã đăng ký không trả lời câu hỏi analyst sẽ hỏi:** phần đăng ký có hiện ra, nhưng model hỏi thêm "tải từ đâu?" hoặc "ai tạo khóa này?", và dữ liệu không có câu trả lời (sửa ngày 08/12: bản đầu ghi nhầm là "không hiện ra") | `ps-release-notes-save`, `pr-staging-cleanup-runonce` | Sửa khâu **kiểm ca trước holdout** bằng câu hỏi chuẩn theo luật, không sửa model |
-| N3 | **Ngữ cảnh nhiễu:** ngữ cảnh lấy theo máy và khoảng thời gian, nên kéo vào hoạt động khác | `ps-ca-cert-unpack` run -1 | Lọc ngữ cảnh theo **cây tiến trình** |
+| N3 | **Ngữ cảnh nhiễu:** các tiến trình con của một cửa sổ PowerShell dùng lâu, gồm các ca và lệnh dọn dẹp khác chạy cách alert 1–2 phút (sửa ngày 08/12: bản đầu ghi là "lấy theo máy và khoảng thời gian", nhưng code đã lọc theo tiến trình) | `ps-ca-cert-unpack` run -1 | **Cắt** ở ngày 2 (mục cắt số 2, xem mục 2.1) |
 
 **Không chọn ở vòng này**, kèm lý do:
 
@@ -30,21 +30,23 @@ Viết ngày 08/12/2026, sau khi tuần 9 kết luận "Không cải thiện" ([
 
 ## 2. Thiết kế tuần 10
 
-### 2.1. Thay đổi: nhánh C = B' + triage theo hoạt động + ngữ cảnh theo cây tiến trình
+### 2.1. Thay đổi: nhánh C = B' + triage theo hoạt động
 
 Prompt giữ nguyên `week9-v2`, để mọi khác biệt giữa C và B' đến từ **cách đưa dữ liệu vào**, không từ prompt.
 
-1. **Gộp alert theo hoạt động (N1).**
-   - Trước khi triage, gộp các alert cùng máy có chung chuỗi tiến trình (ProcessGuid hoặc ParentProcessGuid), hoặc chung đối tượng (tên task, khóa registry), trong 5 phút. Mỗi nhóm được triage **một lần**, và kết luận áp cho mọi alert trong nhóm.
-   - Quy tắc gộp chỉ dùng trường có cấu trúc, không dùng nhãn hay `run_id`. Quy tắc được viết và test trên tuning trước khi chốt.
-   - Rủi ro: gộp nhầm một alert attack vào nhóm benign. Vì vậy W2 kiểm **trên từng alert** sau khi áp kết luận nhóm, và ca kiểm an toàn S2 (mục 2.3) nhắm đúng rủi ro này.
-2. **Ngữ cảnh theo cây tiến trình (N3).**
-   - Trong `splunk_context.py`, ưu tiên các dòng cùng cây tiến trình với alert: chính tiến trình đó, tiến trình cha, tiến trình con, file và kết nối mạng của chúng.
-   - Dòng chỉ trùng máy và khoảng thời gian được xếp sau, hoặc bỏ nếu vượt giới hạn 30 dòng.
-   - Mỗi dòng ghi rõ quan hệ (`soc_rel`) như PERSIST đang làm.
-3. **Nhánh đối chứng.**
-   - B' chạy lại trên cùng holdout 3, với cấu hình chốt của tuần 9.
-   - Nếu kịp, chạy thêm C- (C bỏ bước gộp) để tách đóng góp của bước gộp khỏi đóng góp của bộ lọc ngữ cảnh.
+1. **Gộp alert theo hoạt động (N1)**, trong [`ai-service/activity_grouping.py`](../ai-service/activity_grouping.py):
+   - **Điều kiện gộp:** hai alert được gộp khi cùng máy, cùng luật, cùng **đối tượng persistence** (đường dẫn task, hoặc giá trị Run/RunOnce), và cách nhau **≤ 5 giây**.
+   - **Vì sao không dùng ProcessGuid:** alert PERSIST không có GUID tiến trình, vì SPL không xuất trường này. Đối tượng là liên kết duy nhất có trong alert.
+   - **Vì sao chọn 5 giây** (đo trên tuning, [week10-day2](week10-day2.md)): hai alert của cùng một hành động cách nhau 0,008–0,037 giây, còn hai run khác nhau cùng đối tượng cách nhau ít nhất 17,5 giây. Bản đầu của kế hoạch ghi 5 phút; với 5 phút, ca S2 sẽ bị gộp vào nhóm benign.
+   - **Cách triage một nhóm:** chỉ gửi alert sớm nhất. Các alert còn lại được thêm vào ngữ cảnh thành dòng `same_activity`, nên model trích được làm bằng chứng. Kết luận áp cho mọi alert trong nhóm.
+   - **Chỉ dùng trường có cấu trúc**, không dùng nhãn hay `run_id`.
+   - **Rủi ro:** gộp nhầm một alert attack vào nhóm benign. Vì vậy V2 kiểm **trên từng alert** sau khi áp kết luận nhóm, và hai ca S1, S2 (mục 2.3) nhắm đúng rủi ro này.
+2. **Ngữ cảnh theo cây tiến trình (N3): cắt ở ngày 2.**
+   - Đọc `splunk_context.py` thì thấy ngữ cảnh PS-001 **đã** lọc theo tiến trình: lấy PID của script block, rồi lấy tiến trình con và file/mạng của chính PID đó.
+   - Nhiễu ở `ps-ca-cert-unpack` run -1 là 12 tiến trình con của một cửa sổ PowerShell dùng lâu, cách alert từ −85 đến +118 giây.
+   - Holdout 3 chạy mỗi run trong một cửa sổ mới, nên kiểu nhiễu này gần như không xuất hiện, và holdout 3 không đo được tác dụng của một bộ lọc mới.
+   - Theo mục 5, đây là mục cắt số 2.
+3. **Nhánh đối chứng:** B' chạy lại trên cùng holdout 3, với cấu hình chốt của tuần 9. C khác B' đúng một thay đổi (bước gộp), nên không cần C-.
 
 ### 2.2. Sửa khâu kiểm ca trước holdout (N2)
 
@@ -115,10 +117,10 @@ Kết luận dùng cùng bốn mức như tuần 9: "Cải thiện", "Không an 
 | Ngày | Việc | Kết quả cuối ngày |
 |---|---|---|
 | **1** | Viết `check_evidence_visible.py` và chạy lại trên holdout 2. Kỳ vọng: release-notes và runonce bị đánh dấu (**đã đúng**). Viết kịch bản ca benign mới, S1 và S2, rồi đăng ký `holdout3_plan.csv`. **Commit kế hoạch này và bản đăng ký** | Đăng ký đã commit |
-| **2** | Bước gộp theo hoạt động và bộ lọc ngữ cảnh theo cây tiến trình, có test offline: gộp đúng, không gộp nhầm, giữ được thứ tự `ctx-n` | Test đạt |
-| **3** | Chạy C và B' trên tuning cùng bộ `safety`. Sửa tối đa 1 vòng (chỉ quy tắc gộp và lọc, không sửa prompt). Chốt `run_config_week10.json` và tag `eval-week10-frozen` | Tag đã tạo |
+| **2** | Bước gộp theo hoạt động, có test offline: gộp đúng, không gộp nhầm, giữ được thứ tự `ctx-n`. Bộ lọc theo cây tiến trình bị cắt (mục 2.1) | Test đạt (**xong**) |
+| **3** | Chạy C và B' trên tuning cùng bộ `safety`. Sửa tối đa 1 vòng (chỉ quy tắc gộp, không sửa prompt). Chốt `run_config_week10.json` và tag `eval-week10-frozen`; bước băm của công cụ chốt phải bỏ qua khác biệt CRLF/LF (ngày 2 thấy `core.autocrlf` làm bước kiểm tuần 9 báo lệch giả) | Tag đã tạo |
 | **4** | Buổi VM: chạy thử, kiểm hiển thị bằng chứng, đánh dấu `ambiguous` rồi commit. Sau đó chạy holdout 3 (cách lần chạy thử ≥ 10 phút). Dựng alert, **gán nhãn trước triage**, quét marker | Holdout 3 đã gán nhãn |
-| **5** | Chạy A, B', C (và C- nếu kịp), 3 lần chạy lại tập con, bộ `safety` | `evaluation/results/holdout3-*` |
+| **5** | Chạy A, B', C, 3 lần chạy lại tập con, bộ `safety` | `evaluation/results/holdout3-*` |
 | **6** | Tổng hợp V1–V4 bằng `week10_criteria.py` (dựa trên `week9_criteria.py`). Đọc lý do của từng ca trượt như ở tuần 9 | Bảng số liệu |
 | **7** | `docs/week10-work-report.md`; cập nhật `baseline-comparison.md` mục 4 và `limitations.md` | Báo cáo tuần 10 |
 
@@ -140,8 +142,8 @@ Báo cáo cuối trình bày tuần 8, 9 và 10 như **ba vòng đánh giá nố
 
 ## 5. Thứ tự cắt giảm nếu trễ
 
-1. Nhánh C- (tách đóng góp của bước gộp và bộ lọc).
-2. Bộ lọc ngữ cảnh theo cây tiến trình: chỉ giữ bước gộp, và ghi rõ là chỉ kiểm một thay đổi.
+1. Nhánh C- (tách đóng góp của bước gộp và bộ lọc): **không còn cần**, vì mục 2 đã cắt.
+2. Bộ lọc ngữ cảnh theo cây tiến trình: **đã cắt ở ngày 2** (mục 2.1). C chỉ kiểm một thay đổi.
 3. Nếu đến hết ngày 3 vẫn chưa chốt được tag: bỏ holdout 3. Tuần 10 chỉ còn báo cáo trên tuning (ghi rõ đây không phải đánh giá) và chuyển sang đóng gói sớm.
 
 **Không cắt:**

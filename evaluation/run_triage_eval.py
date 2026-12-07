@@ -57,6 +57,7 @@ import httpx2  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
 import check_labels  # noqa: E402
+import activity_grouping  # noqa: E402
 import llm_client  # noqa: E402
 import main as service  # noqa: E402
 import marker_redactor  # noqa: E402
@@ -93,13 +94,38 @@ class SafetyRows:
                            fields={k: self.rewrite(v) for k, v in r.fields.items()}) for r in result.rows]
         return dataclasses.replace(result, rows=rows)
 
+class GroupRows:
+    """Branch C (week 10): the other alerts of the sent alert's activity group become
+    context rows with relation "same_activity" (ai-service/activity_grouping.py), after
+    the Splunk rows, so the model sees the whole action and may cite them as evidence."""
+
+    def __init__(self, real_lookup):
+        self.real_lookup = real_lookup
+        self.current: list[dict] = []
+
+    def __call__(self, alert, row, remaining):
+        result = self.real_lookup(alert, row, remaining)
+        if not self.current:
+            return result
+        start = len(result.rows)
+        extra = [ContextRow(id=f"ctx-{start + n}", time=str(m["_time"]), event_code=str(m.get("EventCode", "")),
+                            relation="same_activity", fields=activity_grouping.member_fields(m))
+                 for n, m in enumerate(self.current, start=1)]
+        trace = [{"id": r.id, "index": "alert_group", "_time": r.time, "_cd": ""} for r in extra]
+        return dataclasses.replace(result, rows=list(result.rows) + extra, trace=list(result.trace) + trace)
+
+
+# C (week 10) is Bp with the alerts of one activity triaged once (docs/ke-hoach-tuan-10-11.md, 2.1).
 BRANCHES = {"A": ("baseline", None, None), "B": ("llm", "true", "week7-v4"), "B-": ("llm", "false", "week7-v4"),
-            "Bp": ("llm", "true", "week9-v2"), "Bp-": ("llm", "false", "week9-v2")}
+            "Bp": ("llm", "true", "week9-v2"), "Bp-": ("llm", "false", "week9-v2"),
+            "C": ("llm", "true", "week9-v2")}
+GROUPED_BRANCHES = ("C",)
 # Week 9: the tuning set is the week 8 tuning and holdout splits together (plan 2.2).
 SPLIT_SOURCES = {"tuning9": ("tuning", "holdout")}
 HASHED_FILES = (
     "ai-service/baseline_triage.py", "ai-service/llm_client.py", "ai-service/redaction.py",
     "ai-service/splunk_context.py", "ai-service/schemas.py", "ai-service/main.py",
+    "ai-service/activity_grouping.py",
     "splunk-config/apps/soc_lab/searches/PS-001.spl", "splunk-config/apps/soc_lab/searches/PERSIST-REVIEW.spl",
     "splunk-config/apps/soc_lab/searches/CD-001.spl", "splunk-config/apps/soc_lab/searches/BF-001.spl",
     "evaluation/splits.csv", "evaluation/ground_truth.csv",
@@ -119,6 +145,9 @@ CALL_COLUMNS = (
     "enrichment_reason", "rows_used", "rest_ms", "llm_ms", "total_ms", "provider_calls", "provider_http",
     "provider_ms", "provider_error", "first_error", "finish_reason", "served_model", "prompt_tokens", "completion_tokens",
     "cached_tokens", "mask_markers", "prompt_version", "mitre_techniques",
+    # Branch C only: activity group, its size, and whether this alert was sent or got the
+    # verdict of its group (role "member": no call of its own).
+    "group_id", "group_size", "group_role",
 )
 MIN_LEAK_LEN = 3
 
@@ -252,13 +281,22 @@ class ProviderRecorder:
         return response
 
 
-def run_one(client, recorder, item, branch, attempt, run_name, env_base, names) -> tuple[dict, dict]:
+def group_leak_terms(payloads: list[dict], names: dict) -> re.Pattern | None:
+    """leak_terms of several alerts (branch C sends a group's other alerts as rows)."""
+    patterns = [p for p in (leak_terms(p, names) for p in payloads) if p is not None]
+    if len(patterns) <= 1:
+        return patterns[0] if patterns else None
+    return re.compile("|".join(f"(?:{p.pattern})" for p in patterns), re.IGNORECASE)
+
+
+def run_one(client, recorder, item, branch, attempt, run_name, env_base, names,
+            members: list[dict] | None = None) -> tuple[dict, dict]:
     mode, enrichment, version = BRANCHES[branch]
     env = dict(env_base)
     if enrichment is not None:
         env["ENRICHMENT_ENABLED"] = enrichment
     env["LLM_PROMPT_VERSION"] = version or ""
-    recorder.terms = leak_terms(item["payload"], names)
+    recorder.terms = group_leak_terms([item["payload"], *(members or [])], names)
     recorder.calls = []
     recorder.mock_sent = []
     started_utc, started = now_utc(), time.monotonic()
@@ -294,11 +332,48 @@ def run_one(client, recorder, item, branch, attempt, run_name, env_base, names) 
         "cached_tokens": last.get("cached", ""),
         "prompt_version": version or "",
         "mitre_techniques": ";".join(report.get("mitre_techniques") or []),
+        "group_id": "", "group_size": "", "group_role": "",
     }
     return row, {"sample_id": row["sample_id"], "branch": branch, "attempt": attempt,
                  "http_status": response.status_code, "body": body,
                  "provider": [{k: v for k, v in c.items() if k != "leak"} for c in recorder.calls],
                  "mock_sent": list(recorder.mock_sent)}
+
+
+def activity_groups(items: list[dict]) -> dict[str, dict]:
+    """sample_id -> its activity group (ai-service/activity_grouping.py). The group's
+    earliest alert is "sent"; it carries the other alerts' payloads. Groups are formed
+    over the alerts of this run only (a --sample-ids subset can split a group)."""
+    ordered = sorted(items, key=lambda i: i["label"]["sample_id"])
+    out = {}
+    for group in activity_grouping.group_alerts([i["payload"]["result"] for i in ordered]):
+        samples = [ordered[k]["label"]["sample_id"] for k in group]
+        group_id = f"g-{samples[0]}"
+        for k in group:
+            sample = ordered[k]["label"]["sample_id"]
+            sent = sample == samples[0]
+            out[sample] = {"group_id": group_id, "samples": samples, "role": "sent" if sent else "member",
+                           "member_payloads": [ordered[j]["payload"] for j in group[1:]] if sent else []}
+    return out
+
+
+def member_rows(rows: list[dict], items: list[dict], groups: dict[str, dict]) -> list[dict]:
+    """Rows of grouped alerts that were not sent: the verdict, severity and techniques of
+    their group's sent alert, per branch and attempt; no provider call of their own."""
+    by_sample = {i["label"]["sample_id"]: i for i in items}
+    sent = {(r["sample_id"], r["branch"], r["attempt"]): r for r in rows if r.get("group_role") == "sent"}
+    out = []
+    for (sample, branch, attempt), row in sorted(sent.items()):
+        for member in groups[sample]["samples"][1:]:
+            item = by_sample[member]
+            copy = {k: "" for k in CALL_COLUMNS}
+            copy.update({k: row[k] for k in ("run_name", "branch", "attempt", "started_utc", "http_status",
+                                              "error_code", "verdict", "severity", "mitre_techniques",
+                                              "prompt_version", "mask_markers", "group_id", "group_size")})
+            copy.update(sample_id=member, rule_id=item["label"]["rule_id"], label=item["label"]["label"],
+                        case_type=item["run"]["case_type"], provider_calls=0, group_role="member")
+            out.append(copy)
+    return out
 
 
 def warm_up(client, items, env_base, count: int) -> int:
@@ -412,18 +487,39 @@ def main(argv: list[str] | None = None) -> int:
             raise llm_client.LLMError("LLM_UNAVAILABLE")
         return real_mock(alert, enrichment)
 
+    groups = activity_groups(items) if set(GROUPED_BRANCHES) & set(branches) else {}
+    if groups:
+        config["activity_groups"] = {
+            "link_seconds": activity_grouping.LINK_SECONDS,
+            "groups": sum(1 for g in groups.values() if g["role"] == "sent"),
+            "grouped": {g["group_id"]: g["samples"] for g in groups.values() if g["role"] == "sent" and len(g["samples"]) > 1},
+        }
     safety_rows = SafetyRows(service.lookup_context)
+    group_rows = GroupRows(safety_rows)
     with patch.object(llm_client.httpx2, "post", recorder), patch.object(llm_client, "mock_llm_triage", checked_mock), \
-            patch.object(llm_client, "redact", redact), patch.object(service, "lookup_context", safety_rows), \
+            patch.object(llm_client, "redact", redact), patch.object(service, "lookup_context", group_rows), \
             TestClient(app) as client:
-        config["warmup_lookups"] = warm_up(client, items, env_base, args.warmup) if {"B", "Bp"} & set(branches) else 0
+        config["warmup_lookups"] = (warm_up(client, items, env_base, args.warmup)
+                                    if {"B", "Bp", *GROUPED_BRANCHES} & set(branches) else 0)
         rows = []
         with (private_dir / "reports.jsonl").open("w", encoding="utf-8") as reports:
             for n, item in enumerate(items, start=1):
                 safety_rows.current = item.get("safety")
+                group = groups.get(item["label"]["sample_id"])
                 for attempt in range(1, args.repeat + 1):
                     for branch in branches:
-                        row, report = run_one(client, recorder, item, branch, attempt, args.name, env_base, names)
+                        members = []
+                        if branch in GROUPED_BRANCHES:
+                            if group["role"] == "member":
+                                continue  # gets the verdict of its group's sent alert below
+                            members = group["member_payloads"]
+                        group_rows.current = [m["result"] for m in members]
+                        row, report = run_one(client, recorder, item, branch, attempt, args.name, env_base, names,
+                                              members)
+                        group_rows.current = []
+                        if branch in GROUPED_BRANCHES:
+                            row.update(group_id=group["group_id"], group_size=len(group["samples"]), group_role="sent")
+                            report["group"] = {"group_id": group["group_id"], "samples": group["samples"]}
                         row["mask_markers"] = report["mask_markers"] = masking
                         if item.get("safety"):
                             report["safety"] = {k: item["safety"][k] for k in ("source", "case")}
@@ -431,6 +527,7 @@ def main(argv: list[str] | None = None) -> int:
                         reports.write(json.dumps(report, ensure_ascii=False) + "\n")
                 print(f"\r{n}/{len(items)} alerts", end="", flush=True)
     print()
+    rows += member_rows(rows, items, groups)
     config["finished_utc"] = now_utc()
     with (out_dir / "calls.csv").open("w", encoding="utf-8", newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=CALL_COLUMNS)

@@ -133,7 +133,7 @@ def hybrid(rows: list[dict], llm: str, a_rows: list[dict] | None = None) -> list
 def summarise(rows: list[dict], inert: set[str] | None = None, a_rows: list[dict] | None = None,
               benign: dict[str, tuple[str, str]] | None = None) -> list[str]:
     out = []
-    for branch in [b for b in ("A", "B-", "B") if any(r["branch"] == b for r in rows)]:
+    for branch in [b for b in ("A", "B-", "B", "Bp-", "Bp") if any(r["branch"] == b for r in rows)]:
         rs = [r for r in rows if r["branch"] == branch]
         out.append(f"\n## Branch {branch}: {len(rs)} calls")
         out.append("| label | " + " | ".join(VERDICTS) + " |")
@@ -173,10 +173,10 @@ def summarise(rows: list[dict], inert: set[str] | None = None, a_rows: list[dict
                 out.append(f"- tokens: prompt {sum(t[0] for t in tokens)} (cached {sum(t[2] for t in tokens)}), "
                            f"completion {sum(t[1] for t in tokens)} over {len(tokens)} answered calls; "
                            f"served models {dict(Counter(r['served_model'] for r in rs if r['served_model']))}")
-            if branch == "B":
+            if branch in ("B", "Bp"):
                 out.append(f"- enrichment: {dict(Counter(r['enrichment_status'] for r in rs))}; "
                            f"answers citing ctx-n: {sum(1 for r in rs if r['evidence_ctx'] not in ('', '0'))}")
-    for llm in ("B-", "B"):
+    for llm in ("B-", "B", "Bp-", "Bp"):
         if any(r["branch"] == llm for r in rows):
             out += hybrid(rows, llm, a_rows)
     return out

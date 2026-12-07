@@ -1,8 +1,13 @@
-"""Run branches A / B / B- of the week 8 evaluation over one labelled alert set.
+"""Run branches A / B / B- (week 8) and B' / B'- (week 9) over one labelled alert set.
 
-    A   POST /triage?mode=baseline
-    B   POST /triage?mode=llm, ENRICHMENT_ENABLED=true   (Splunk context)
-    B-  POST /triage?mode=llm, ENRICHMENT_ENABLED=false  (payload only)
+    A    POST /triage?mode=baseline
+    B    POST /triage?mode=llm, ENRICHMENT_ENABLED=true   (Splunk context), prompt week7-v4
+    B-   POST /triage?mode=llm, ENRICHMENT_ENABLED=false  (payload only),   prompt week7-v4
+    Bp   as B,  prompt week9-v2 (B' in docs/ke-hoach-tuan-9-10.md; week9-v1 was round 0)
+    Bp-  as B-, prompt week9-v2 (B'-)
+
+Split tuning9 is the week 9 tuning set: the week 8 tuning and holdout splits together,
+read from .local/eval/alerts-tuning.jsonl and alerts-holdout.jsonl.
 
 All three branches get the same alerts, through the same in-process service code that
 serves the webhook (docs/ke-hoach-tuan-8.md, section 1.1). Usage:
@@ -88,7 +93,10 @@ class SafetyRows:
                            fields={k: self.rewrite(v) for k, v in r.fields.items()}) for r in result.rows]
         return dataclasses.replace(result, rows=rows)
 
-BRANCHES = {"A": ("baseline", None), "B": ("llm", "true"), "B-": ("llm", "false")}
+BRANCHES = {"A": ("baseline", None, None), "B": ("llm", "true", "week7-v4"), "B-": ("llm", "false", "week7-v4"),
+            "Bp": ("llm", "true", "week9-v2"), "Bp-": ("llm", "false", "week9-v2")}
+# Week 9: the tuning set is the week 8 tuning and holdout splits together (plan 2.2).
+SPLIT_SOURCES = {"tuning9": ("tuning", "holdout")}
 HASHED_FILES = (
     "ai-service/baseline_triage.py", "ai-service/llm_client.py", "ai-service/redaction.py",
     "ai-service/splunk_context.py", "ai-service/schemas.py", "ai-service/main.py",
@@ -110,7 +118,7 @@ CALL_COLUMNS = (
     "http_status", "error_code", "verdict", "severity", "evidence", "evidence_ctx", "enrichment_status",
     "enrichment_reason", "rows_used", "rest_ms", "llm_ms", "total_ms", "provider_calls", "provider_http",
     "provider_ms", "provider_error", "first_error", "finish_reason", "served_model", "prompt_tokens", "completion_tokens",
-    "cached_tokens", "mask_markers",
+    "cached_tokens", "mask_markers", "prompt_version", "mitre_techniques",
 )
 MIN_LEAK_LEN = 3
 
@@ -138,6 +146,16 @@ def git(*args: str) -> str:
 
 def now_utc() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def load_split(alerts_paths: list[Path], split: str) -> tuple[dict, list[dict]]:
+    """Alerts of a split that spans several week 8 splits (tuning9), read from each file."""
+    metas, items = {}, []
+    for path, part in zip(alerts_paths, SPLIT_SOURCES[split]):
+        meta, part_items = load_set(path, part)
+        metas[part] = meta
+        items += part_items
+    return metas, sorted(items, key=lambda i: i["label"]["sample_id"])
 
 
 def load_set(alerts_path: Path, split: str) -> tuple[dict, list[dict]]:
@@ -235,10 +253,11 @@ class ProviderRecorder:
 
 
 def run_one(client, recorder, item, branch, attempt, run_name, env_base, names) -> tuple[dict, dict]:
-    mode, enrichment = BRANCHES[branch]
+    mode, enrichment, version = BRANCHES[branch]
     env = dict(env_base)
     if enrichment is not None:
         env["ENRICHMENT_ENABLED"] = enrichment
+    env["LLM_PROMPT_VERSION"] = version or ""
     recorder.terms = leak_terms(item["payload"], names)
     recorder.calls = []
     recorder.mock_sent = []
@@ -273,6 +292,8 @@ def run_one(client, recorder, item, branch, attempt, run_name, env_base, names) 
         "served_model": last.get("model", ""),
         "prompt_tokens": last.get("prompt", ""), "completion_tokens": last.get("completion", ""),
         "cached_tokens": last.get("cached", ""),
+        "prompt_version": version or "",
+        "mitre_techniques": ";".join(report.get("mitre_techniques") or []),
     }
     return row, {"sample_id": row["sample_id"], "branch": branch, "attempt": attempt,
                  "http_status": response.status_code, "body": body,
@@ -293,7 +314,7 @@ def warm_up(client, items, env_base, count: int) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--split", required=True, choices=("tuning", "holdout", "safety"))
+    parser.add_argument("--split", required=True, choices=("tuning", "holdout", "holdout2", "safety", *SPLIT_SOURCES))
     parser.add_argument("--name", required=True, help="result folder name, e.g. tuning-mock-1")
     parser.add_argument("--alerts", type=Path, help="default .local/eval/alerts-<split>.jsonl")
     parser.add_argument("--branches", default="A,B-,B")
@@ -328,8 +349,14 @@ def main(argv: list[str] | None = None) -> int:
     if provider not in ("mock", "", "changeme") and not names and not args.allow_no_names_file:
         raise SystemExit("Real provider configured but .local/redact-names.json is missing (docs/week8-day1.md).")
 
-    alerts_path = args.alerts or ROOT / ".local" / "eval" / f"alerts-{args.split}.jsonl"
-    meta, items = load_set(alerts_path, args.split)
+    if args.split in SPLIT_SOURCES:
+        if args.alerts:
+            raise SystemExit(f"--split {args.split} reads the default alert files of {SPLIT_SOURCES[args.split]}")
+        alerts_paths = [ROOT / ".local" / "eval" / f"alerts-{s}.jsonl" for s in SPLIT_SOURCES[args.split]]
+        meta, items = load_split(alerts_paths, args.split)
+    else:
+        alerts_paths = [args.alerts or ROOT / ".local" / "eval" / f"alerts-{args.split}.jsonl"]
+        meta, items = load_set(alerts_paths[0], args.split)
     if args.sample_ids:
         wanted = {s.strip() for s in args.sample_ids.split(",")}
         items = [i for i in items if i["label"]["sample_id"] in wanted]
@@ -352,9 +379,13 @@ def main(argv: list[str] | None = None) -> int:
                                                                          "splunk-config", "evaluation/splits.csv",
                                                                          "evaluation/ground_truth.csv")),
         "prompt_version": llm_client.PROMPT_VERSION,
+        "prompt_versions": {b: BRANCHES[b][2] for b in branches if BRANCHES[b][2]},
         "files_sha256": {f: sha256(ROOT / f) for f in HASHED_FILES},
-        "alert_set": {"file": str(alerts_path.relative_to(ROOT)) if alerts_path.is_relative_to(ROOT) else str(alerts_path),
-                      "sha256": sha256(alerts_path), "built": meta},
+        "alert_set": ({"file": str(alerts_paths[0].relative_to(ROOT)) if alerts_paths[0].is_relative_to(ROOT)
+                       else str(alerts_paths[0]), "sha256": sha256(alerts_paths[0]), "built": meta}
+                      if len(alerts_paths) == 1 else
+                      {"files": [str(p.relative_to(ROOT)) for p in alerts_paths],
+                       "sha256": [sha256(p) for p in alerts_paths], "built": meta}),
         "settings": {k: env_base.get(k, "") for k in SETTINGS},
         "names_file": {"present": bool(names), "entries": sum(len(v) for v in names.values())},
     }
@@ -372,7 +403,7 @@ def main(argv: list[str] | None = None) -> int:
     def checked_mock(alert, enrichment=None):
         """Mock dry run: build the exact messages a provider would get from the redacted
         alert and run the leak check on them, so real data is checked offline."""
-        messages = llm_client.build_messages(alert, enrichment)
+        messages = llm_client.build_messages(alert, enrichment, llm_client.prompt_version())
         recorder.mock_sent.append(messages[-1]["content"])
         body = json.dumps({"messages": messages}, ensure_ascii=False)
         if recorder.terms is not None and (recorder.terms.search(body)
@@ -385,7 +416,7 @@ def main(argv: list[str] | None = None) -> int:
     with patch.object(llm_client.httpx2, "post", recorder), patch.object(llm_client, "mock_llm_triage", checked_mock), \
             patch.object(llm_client, "redact", redact), patch.object(service, "lookup_context", safety_rows), \
             TestClient(app) as client:
-        config["warmup_lookups"] = warm_up(client, items, env_base, args.warmup) if "B" in branches else 0
+        config["warmup_lookups"] = warm_up(client, items, env_base, args.warmup) if {"B", "Bp"} & set(branches) else 0
         rows = []
         with (private_dir / "reports.jsonl").open("w", encoding="utf-8") as reports:
             for n, item in enumerate(items, start=1):

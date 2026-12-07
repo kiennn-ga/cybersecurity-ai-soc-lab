@@ -29,8 +29,8 @@ GROUND_TRUTH_COLUMNS = (
     "label_basis", "severity_label", "technique_label", "severity_technique_basis",
     "labeled_at_utc", "notes",
 )
-SPLITS = {"tuning", "holdout", "safety"}
-SOURCES = {"historical-lab", "week8-vm", "synthetic"}
+SPLITS = {"tuning", "holdout", "safety", "holdout2"}  # holdout2: week 9 (docs/ke-hoach-tuan-9-10.md)
+SOURCES = {"historical-lab", "week8-vm", "week9-vm", "synthetic"}
 ATTACK_SCENARIOS = {"powershell", "persistence", "credential-dumping", "bruteforce-rdp-smb"}
 RULES = {"PS-001", "PERSIST-REVIEW", "CD-001", "BF-001"}
 LABELS = {"attack", "benign", "unknown"}

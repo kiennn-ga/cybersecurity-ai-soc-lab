@@ -49,6 +49,34 @@ def week8_condition(alert: TriageInput) -> str | None:
     return None
 
 
+# Week 9: branch A's technique comes from the rule table, splunk-config/mitre-mapping.csv
+# (docs/ke-hoach-tuan-9-10.md, 2.2). Where the table tells event types apart (CD-001 on
+# Sysmon 10 vs Sysmon 1, PERSIST-REVIEW task vs Run key), A does too; PS-001's rows list
+# T1059.001 and T1105 for the same data sources, so A returns both.
+# tests/test_week9_techniques.py checks every pair against the CSV.
+RULE_TECHNIQUES: dict[tuple[str, str], tuple[str, ...]] = {
+    ("PS-001", ""): ("T1059.001", "T1105"),
+    ("CD-001", "10"): ("T1003.001",),
+    ("CD-001", "1"): ("T1003",),
+    ("PERSIST-REVIEW", "scheduled_task"): ("T1053.005",),
+    ("PERSIST-REVIEW", "registry_run"): ("T1547.001",),
+    ("BF-001", ""): ("T1110.001",),
+}
+
+
+def rule_techniques(alert: TriageInput) -> list[str]:
+    """Technique IDs of the rule table for this alert; empty when the table has none."""
+    if alert.rule_id == "CD-001":
+        key = str(alert.context.get("EventCode"))
+    elif alert.rule_id == "PERSIST-REVIEW":
+        activity = str(alert.context.get("activity_type") or "")
+        key = "scheduled_task" if activity.startswith("scheduled_task") else (
+            "registry_run" if activity.startswith("registry_run") else activity)
+    else:
+        key = ""
+    return list(RULE_TECHNIQUES.get((alert.rule_id, key), ()))
+
+
 def baseline_profile() -> str:
     return os.getenv("BASELINE_PROFILE", "week6").strip().lower() or "week6"
 
@@ -105,4 +133,5 @@ def baseline_triage(alert: TriageInput) -> TriageOutput:
         evidence=evidence,
         next_steps=next_steps,
         source="baseline",
+        mitre_techniques=rule_techniques(alert) if baseline_profile() == "week8" else None,
     )

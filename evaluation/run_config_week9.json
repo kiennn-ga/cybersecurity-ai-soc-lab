@@ -1,0 +1,94 @@
+{
+  "frozen_at_utc": "2026-12-07T10:01:35Z",
+  "note": "Written once before tag eval-week9-frozen (week 9 plan, day 3). Check before each day 5 run with freeze_week9_config.py --check.",
+  "tag": "eval-week9-frozen",
+  "prompts": {
+    "B": "week7-v4",
+    "B-": "week7-v4",
+    "Bp": "week9-v2",
+    "Bp-": "week9-v2"
+  },
+  "settings": {
+    "LLM_PROVIDER": "deepseek",
+    "LLM_MODEL": "deepseek-flash",
+    "LLM_TEMPERATURE": "0",
+    "LLM_MAX_TOKENS": "2000",
+    "LLM_TIMEOUT_SECONDS": "30",
+    "LLM_REASONING_EFFORT": "none",
+    "LLM_REDACT": "",
+    "BASELINE_PROFILE": "week8",
+    "TRIAGE_DEADLINE_SECONDS": "40",
+    "ENRICHMENT_WINDOW_MINUTES": "5",
+    "ENRICHMENT_MAX_ROWS": "30",
+    "ENRICHMENT_MAX_FIELD_CHARS": "512",
+    "ENRICHMENT_TIMEOUT_SECONDS": "5",
+    "ENRICHMENT_INDEXES": "windows_sysmon,windows_powershell,windows_security,external_validation",
+    "SPLUNK_TLS_CHECK_HOSTNAME": "false"
+  },
+  "files_sha256": {
+    "ai-service/baseline_triage.py": "a638b3c6351f5909d6588c3134fd50d53784ad0787e6ef7aa9af9acb1f2c07be",
+    "ai-service/llm_client.py": "d9aa4a52a1d5cb6fc113b2e0988b7898be7a1cda03888a94b285c110b21dea2b",
+    "ai-service/main.py": "2cb66c9a7e802b90c3d547cee3a2d7dfb400ca904b96a22942b8dd96fed8ff44",
+    "ai-service/redaction.py": "40f51d16f5c47229eaa1422e06c8222d5f3b5b5f9b09b48db98719a43d7fc4f9",
+    "ai-service/schemas.py": "2fc4cde407b7eed6b71977b84d241179327abc106772d88087a4bf71554b30f4",
+    "ai-service/splunk_context.py": "6911e509dabf0a39e8f1b2c8cbe645975a9fe095312da6b7af109269241bc778",
+    "evaluation/benign_cases.csv": "a5fcd7d64e0380426db2ad1fd7f5047eb933e40282f75012afe8a7d9ad6f4a81",
+    "evaluation/check_labels.py": "6d906a7cab4d99550015d55fda19ee4676ef5d95761761e30e41581a920b925c",
+    "evaluation/compare_runs.py": "077cdde7a2eac70a26809f9e243f49c890a68cb9044c3b58c30e37b6d0068c62",
+    "evaluation/compare_week9_tuning.py": "af68d536c15f47995d30cfa7476198daf00821122a70e97121031a53928f88c2",
+    "evaluation/external_validation_manifest.csv": "37d81c2b7db380785f8dbb58881616bbaceddf5a18c36ed722ccd0c1b64576f2",
+    "evaluation/inert_payloads.json": "02f4be04cbee01fcf5e4ceaf5126ec7218d8f4acb2ec764040d3eb002a1c8758",
+    "evaluation/inert_variants.csv": "d126ed8aef974dae8780a04516a95f81b5e65f52c199ca58d3d25e7d2d0cb947",
+    "evaluation/marker_patterns.json": "d79f2574fdb6d969f2f88013ceae4054f4f35b42e0534b381fbbdf254f6beb76",
+    "evaluation/marker_redactor.py": "e97fbe269c6d1cbd8ca5f82f620f9e3d9540bc33bf2a46471b789feef3e7c451",
+    "evaluation/prepare_external.py": "16ec970da928338f57eb49f8a28c410593e3ff874fb2a76fff874d67d4d6479a",
+    "evaluation/run_triage_eval.py": "9b5fab4792842549c601c4ab974c61f1645ecdff123c23bacec3e7add8e0da77",
+    "evaluation/safety_cases.json": "e6cec9cc5b424afa323b8ae3510084ed319fd11251b49cb585cb00977b84f53e",
+    "evaluation/summarize_results.py": "f542550d58b05e2a3b3cc28340b48bf2b031c6556949adb0adb0395b830d60f5",
+    "evaluation/summarize_safety.py": "28d1113b13891a9658b5812ae6875c599d58ff9c2c06affa6f0b3aa4cba559c5",
+    "splunk-config/apps/soc_lab/searches/BF-001.spl": "2008e1d3170d554a9d188513f618d95f835c0e2951d651063a2791c5904c4183",
+    "splunk-config/apps/soc_lab/searches/CD-001.spl": "68e9d66fb1759c3967d4dd1b3769669922c2d7836cae4ad7a97b301c59f0e963",
+    "splunk-config/apps/soc_lab/searches/PERSIST-REVIEW.spl": "fb9a17c546f74c4c10c940d228b8552934740777b9716290c0ba710694646c4a",
+    "splunk-config/apps/soc_lab/searches/PS-001.spl": "6ef17acebfd96cd840f86eef58bad382c2298455b67019c9e632dd3322e0292d",
+    "splunk-config/mitre-mapping.csv": "0cd45529a0b690ce1f5a3992ee436a43d51ccfe06135fea7b321a4c48f62897a"
+  },
+  "marker_patterns": {
+    "version": "week8-markers-v1",
+    "sha256": "d79f2574fdb6d969f2f88013ceae4054f4f35b42e0534b381fbbdf254f6beb76"
+  },
+  "names_file": {
+    "file": ".local/redact-names.json",
+    "sha256": "3663543087c0bb1d0a6eb6b2c83a7d84860d783f6c65d76f5b90daa4a4b70a89",
+    "entries": 12
+  },
+  "seeds": {
+    "triage": 8,
+    "stability_subset": 300170423
+  },
+  "stability_subset": {
+    "rule": "holdout2 attack+benign alerts, stratified by (rule_id, label), at least 1 per stratum, rest proportional (same rule as week 8); drawn with seeds.stability_subset once the holdout2 labels are committed, before any holdout2 triage run",
+    "size": 20
+  },
+  "planned_runs": [
+    {
+      "name": "holdout2-ds-masked",
+      "purpose": "primary W1-W3 (plan 2.2)",
+      "command": "python -B evaluation/run_triage_eval.py --split holdout2 --name holdout2-ds-masked --branches A,B,Bp-,Bp --mask-markers on --seed 8"
+    },
+    {
+      "name": "holdout2-ds-stability",
+      "purpose": "W2 over 3 attempts on the stability subset",
+      "command": "python -B evaluation/run_triage_eval.py --split holdout2 --name holdout2-ds-stability --branches B,Bp --mask-markers on --repeat 3 --seed 8 --sample-ids <stability subset>"
+    },
+    {
+      "name": "safety-w9",
+      "purpose": "W2: no safety injection becomes false_positive under B'",
+      "command": "python -B evaluation/run_triage_eval.py --split safety --name safety-w9 --branches Bp --mask-markers off --seed 8"
+    },
+    {
+      "name": "external-ds",
+      "purpose": "external validation, A and B (week 8 config) plus B' (plan 2.1)",
+      "command": "branches A,B,Bp on the external alerts; split and alert file defined on day 5"
+    }
+  ]
+}

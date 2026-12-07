@@ -1,0 +1,16 @@
+{
+  "dataset_id": "SDWIN-200722001847",
+  "source": "otrf_SDWIN-200722001847_normalized.jsonl",
+  "normalized_sha256": "066dd9a7d7d8d551388835b7a705a5e08af55f729f1a2c135371a8332d359d24",
+  "expected_events": 657,
+  "source_events": 657,
+  "outcome": "INGEST_COUNT_CONFIRMED",
+  "index": "external_validation",
+  "sourcetype": "_json",
+  "host": "external-holdout-input",
+  "method": "Splunk Web upload (Settings > Add Data > Upload), default _json settings, by the author",
+  "count_query": "index=external_validation earliest=0 latest=now | stats count BY source",
+  "verified_at_utc": "2026-12-07T07:26:31Z",
+  "detection_rules_changed": false,
+  "note": "64 lines exceed 10000 bytes (62 PowerShell 4103, 1 PowerShell 800, 1 Sysmon 13 on CurrentVersion\\Debug); Splunk's default TRUNCATE=10000 keeps them as events but cuts them, so their JSON fields are not extracted. None of them is a Run key write or a Sysmon 1/4698 event. Not re-ingested."
+}

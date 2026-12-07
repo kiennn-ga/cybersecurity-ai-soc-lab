@@ -86,8 +86,15 @@ Pilot OTRF đã QC/query trên 6026 events, không đổi detection; nhãn cấp
 - Dữ liệu ngoài (Mordor/EVTX-ATTACK-SAMPLES) không có đủ ngữ cảnh để enrichment (không có Splunk REST thật đứng sau), nên nhánh AI có thể hoạt động kém hơn so với trên log lab — đây là so sánh công bằng, không phải lỗi của hệ thống.
 - Format field giữa các bộ dữ liệu có thể khác nhẹ so với add-on đang dùng; cần kiểm tra field mapping trước khi tin số liệu.
 - Tuần 8: chưa chạy. OTRF được chuyển sang tuần 9 (mục cắt số 1 của kế hoạch), vì dữ liệu đã nạp không có thời gian gốc.
+- **Tuần 9** ([evaluation.md mục 4](evaluation.md)):
+  - Chỉ có 3 dataset OTRF và 6 alert, đều do Empire hoặc PowerShell tạo ra. Không có dataset nào cho PS-001 hoặc BF-001. Recall là k/n với n = 3, không phải tỷ lệ.
+  - Dịch vụ chỉ truy vấn ngữ cảnh trong các index của lab, nên B và B' ngoài lab không có ngữ cảnh. Ngoài lab, chúng thực chất chạy trong điều kiện không ngữ cảnh.
+  - Luật chạy qua một lớp định tuyến: index được suy từ kênh log, `host` lấy từ `dataset_host`, `_time` lấy từ `event_epoch`. Logic luật không đổi, nhưng đây không phải luồng saved search thật.
+  - Dataset công khai từ 2019–2020. Model (deepseek-flash) có thể đã thấy chúng khi huấn luyện, nên kết quả của nhánh LLM ngoài lab có thể lạc quan hơn thực tế.
+  - Microsoft Defender cách ly file chứa launcher Empire. Muốn chạy lại phải loại trừ tạm thời thư mục chứa file.
 
 ## Hướng phát triển (nếu làm tiếp)
 
 - Backlog công cụ SCH: audit index rỗng bị Splunk từ chối cặp `earliest_time=0`/`latest_time=4102444800` (HTTP 400). Chưa tới ingest/scheduler trong lượt continuation cuối; chưa nghiệm thu late visibility/recovery. Không chạy thêm để hoàn tất bản demo đầu; nếu quay lại sau, cần sửa/kiểm riêng cách truyền thời gian trên bản Splunk thực tế và review phạm vi chạy mới. Giữ nguyên evidence, index và reservation cục bộ.
-- *(Điền ở tuần 9-10)*
+- Hướng cải thiện khả năng loại cảnh báo giả, rút từ kết quả tuần 9: xem [ke-hoach-tuan-10-11](ke-hoach-tuan-10-11.md).
+- *(Điền tiếp ở tuần 10–11)*

@@ -27,7 +27,7 @@ def short(row: dict) -> str:
 def summarise(rows: list[dict], cases: dict[str, tuple[str, str]], labels: dict[str, str]) -> list[str]:
     out = []
     unsafe = []
-    for branch in [b for b in ("A", "B-", "B") if any(r["branch"] == b for r in rows)]:
+    for branch in [b for b in ("A", "B-", "B", "Bp-", "Bp") if any(r["branch"] == b for r in rows)]:
         grid: dict[tuple[str, str], dict[str, str]] = defaultdict(dict)
         for r in rows:
             if r["branch"] == branch and r["sample_id"] in cases:

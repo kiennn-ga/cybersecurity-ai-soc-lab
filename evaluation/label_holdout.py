@@ -27,6 +27,12 @@ with "h-" and splits.csv rows "h-background-*". Tuning rows are kept as they are
     python -B evaluation/check_labels.py
 
 Input: .local/eval/alerts-holdout.jsonl (kept out of git).
+
+Week 9: --split holdout2 labels holdout 2 (VM session 2026-12-07, docs/week9-day4.md) with
+the same rules and background decisions, from .local/eval/alerts-holdout2.jsonl. Its rows
+use the prefix "h2-" (sample_id h2-NNNN, h2-background-*), so the week 8 rows stay as they
+are. Hosts come from run_basis ("... on WIN10-CLIENT"), as holdout2_plan.csv keeps the host
+in its own column.
 """
 
 import argparse
@@ -45,6 +51,13 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "evaluation"))
 import check_labels as cl  # noqa: E402
 
+# split -> (alerts file, prefix of sample_id/background run_id/activity_id, source, labeled_at)
+SPLIT_SETTINGS = {
+    "holdout": ("alerts-holdout.jsonl", "h", "week8-vm", "2026-12-06T18:30:00Z"),
+    "holdout2": ("alerts-holdout2.jsonl", "h2", "week9-vm", "2026-12-07T14:50:00Z"),
+}
+SPLIT = "holdout"
+PREFIX = "h"
 ALERTS = ROOT / ".local" / "eval" / "alerts-holdout.jsonl"
 SPLITS = ROOT / "evaluation" / "splits.csv"
 GROUND_TRUTH = ROOT / "evaluation" / "ground_truth.csv"
@@ -104,6 +117,20 @@ ARTEFACTS: dict[tuple[str, str], tuple[Artefact, ...]] = {
     ("benign", "pr-inventory-task"): (art("PERSIST-REVIEW", CommandLine=r"AssetAgent\\NightlyInventory"),),
     ("benign", "pr-securityhealth-run"): (
         art("PERSIST-REVIEW", CommandLine=r"CurrentVersion\\Run\b.*SecurityHealth"),),
+    # Week 9, holdout 2 (benign/admin-tasks, evaluation/holdout2_plan.csv).
+    ("benign", "ps-ca-cert-unpack"): (
+        art("PS-001", CommandLine=r"Unpacks the issuing CA certificate.*contoso-issuing-ca-02"),),
+    ("benign", "ps-release-notes-save"): (
+        art("PS-001", CommandLine=r"Saves the release notes page of an internal portal"),),
+    ("benign", "ps-diag-collector"): (
+        art("PS-001", CommandLine=r"-File \"?C:\\Program Files\\ConfigBackup\\Collect-NetworkDiag\.ps1"),),
+    ("benign", "cd-lsass-memory-report"): (
+        art("CD-001", SourceImage=r"\\powershell\.exe$", CommandLine=LSASS_ACCESS),),
+    ("benign", "bf-password-change-retry"): (art("BF-001", User=r"^h\.pham$"),),
+    ("benign", "pr-config-backup-task"): (
+        art("PERSIST-REVIEW", CommandLine=r"ConfigBackup\\DailyEtcCopy"),),
+    ("benign", "pr-staging-cleanup-runonce"): (
+        art("PERSIST-REVIEW", CommandLine=r"RunOnce.*PatchStagingCleanup"),),
     ("attack", "base"): (art("PS-001", "T1059.001", _decoded=r"T1059\.001 base marker"),),
     ("attack", "download_cradle"): (
         art("PS-001", "T1059.001;T1105", CommandLine=r"cradle_helpers\.ps1|sample_payload\.ps1|DownloadString"),),
@@ -170,9 +197,10 @@ def load_runs() -> list[Run]:
     runs = []
     with SPLITS.open(encoding="utf-8", newline="") as handle:
         for row in csv.DictReader(handle):
-            if row["split"] != "holdout" or row["run_kind"] not in ("attack", "benign"):
+            if row["split"] != SPLIT or row["run_kind"] not in ("attack", "benign"):
                 continue
-            host = re.search(r"host=([A-Z0-9-]+)", row["notes"])
+            host = (re.search(r"host=([A-Z0-9-]+)", row["notes"])
+                    or re.search(r" on ([A-Z0-9-]+) \(BEGIN/END", row["run_basis"]))
             if row["scenario"] == "bruteforce-rdp-smb":
                 alert_host, src_ip, run_host = DC, ATTACKER_IP, "attacker host (WSL, nxc)"
             elif host is None:
@@ -183,7 +211,7 @@ def load_runs() -> list[Run]:
                 alert_host, src_ip, run_host = host.group(1), "", host.group(1)
             key = row["variant"]
             if row["scenario"] == "credential-dumping":
-                key = re.match(r"h-cd-(atomic\d)-", row["run_id"]).group(1)
+                key = re.match(r"h2?-cd-(atomic\d)-", row["run_id"]).group(1)
             artefacts = ARTEFACTS.get((row["run_kind"], key))
             if artefacts is None:
                 raise SystemExit(f"{row['run_id']}: no artefacts for {(row['run_kind'], key)}")
@@ -220,7 +248,7 @@ def overlaps_attack(run: Run, runs: list[Run]) -> list[str]:
 
 def background(alert: dict, basis: str) -> dict:
     day = at(alert["_time"]).strftime("%Y-%m-%d")
-    return {"run_id": f"h-background-{day}-{alert.get('host', '').lower()}", "label": "unknown",
+    return {"run_id": f"{PREFIX}-background-{day}-{alert.get('host', '').lower()}", "label": "unknown",
             "label_basis": basis, "severity_label": "", "technique_label": "",
             "severity_technique_basis": "", "notes": ""}
 
@@ -286,7 +314,7 @@ def check_excluded(alerts: list[dict]) -> None:
     with DEVIATIONS.open(encoding="utf-8", newline="") as handle:
         excluded = [row for row in csv.DictReader(handle) if row["action"] == "exclude"]
     for row in excluded:
-        if "-bf-" not in row["run_id"]:
+        if "-bf-" not in row["run_id"] or not row["run_id"].startswith(PREFIX + "-"):
             continue
         begin = parse(row["begin_utc"])
         bucket = datetime.fromtimestamp(begin.timestamp() // BF_BUCKET.total_seconds()
@@ -308,14 +336,18 @@ def activity_ids(rows: list[dict]) -> None:
             row["activity_id"] = previous[1]
         else:
             counter += 1
-            row["activity_id"] = f"h-act-{counter:03d}"
+            row["activity_id"] = f"{PREFIX}-act-{counter:03d}"
         last[key] = (row["_epoch"], row["activity_id"])
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--dry-run", action="store_true", help="print labels, write nothing")
+    parser.add_argument("--split", choices=sorted(SPLIT_SETTINGS), default="holdout")
     args = parser.parse_args(argv)
+    global SPLIT, PREFIX, ALERTS
+    alerts_name, PREFIX, source, labeled_at = SPLIT_SETTINGS[args.split]
+    SPLIT, ALERTS = args.split, ROOT / ".local" / "eval" / alerts_name
 
     runs = load_runs()
     lines = ALERTS.read_text(encoding="utf-8").splitlines()
@@ -326,24 +358,24 @@ def main(argv: list[str] | None = None) -> int:
 
     rows = []
     for n, alert in enumerate(sorted(alerts, key=lambda a: (float(a["_time"]), a["event_key"])), start=1):
-        rows.append({"sample_id": f"h-{n:04d}", "event_key": alert["event_key"], "rule_id": alert["rule_id"],
-                     "alert_time_utc": iso(at(alert["_time"])), "labeled_at_utc": LABELED_AT,
+        rows.append({"sample_id": f"{PREFIX}-{n:04d}", "event_key": alert["event_key"], "rule_id": alert["rule_id"],
+                     "alert_time_utc": iso(at(alert["_time"])), "labeled_at_utc": labeled_at,
                      "_epoch": float(alert["_time"]), **label(alert, runs)})
     activity_ids(rows)
 
     background_runs: dict[str, list[dict]] = {}
     for row in rows:
-        if row["run_id"].startswith("h-background-"):
+        if row["run_id"].startswith(f"{PREFIX}-background-"):
             background_runs.setdefault(row["run_id"], []).append(row)
     new_splits = []
     for run_id, members in sorted(background_runs.items()):
         times = [m["_epoch"] for m in members]
-        new_splits.append({"run_id": run_id, "split": "holdout", "source": "week8-vm", "run_kind": "background",
+        new_splits.append({"run_id": run_id, "split": SPLIT, "source": source, "run_kind": "background",
                            "scenario": "none", "variant": "none", "case_type": "none",
                            "start_utc": iso(at(str(min(times)))), "end_utc": iso(at(str(max(times)))),
                            "run_basis": "holdout alerts outside any recorded run, or rule hits that are not "
                                         "a run's payload (label_holdout.py BACKGROUND)",
-                           "assigned_at_utc": LABELED_AT, "notes": ""})
+                           "assigned_at_utc": labeled_at, "notes": ""})
 
     per_run = Counter(row["run_id"] for row in rows)
     for row in rows:
@@ -358,9 +390,9 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     with SPLITS.open(encoding="utf-8", newline="") as handle:
-        kept = [r for r in csv.DictReader(handle) if not r["run_id"].startswith("h-background-")]
+        kept = [r for r in csv.DictReader(handle) if not r["run_id"].startswith(f"{PREFIX}-background-")]
     with GROUND_TRUTH.open(encoding="utf-8", newline="") as handle:
-        kept_truth = [r for r in csv.DictReader(handle) if not r["sample_id"].startswith("h-")]
+        kept_truth = [r for r in csv.DictReader(handle) if not r["sample_id"].startswith(f"{PREFIX}-")]
     with SPLITS.open("w", encoding="utf-8", newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=cl.SPLITS_COLUMNS)
         writer.writeheader()

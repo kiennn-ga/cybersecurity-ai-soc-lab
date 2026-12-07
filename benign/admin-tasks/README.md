@@ -1,4 +1,4 @@
-# Ca benign dễ nhầm (tuần 8)
+# Ca benign dễ nhầm (tuần 8 và tuần 9)
 
 Các ca này là việc quản trị hợp lệ nhưng cố ý chạm đúng điều kiện của một luật. Thiết kế, mức mơ hồ, số alert kỳ vọng và cách gán nhãn nằm ở [protocol tuần 8](../../docs/week8-eval-protocol.md), mục 5.8.
 
@@ -28,6 +28,20 @@ cd <repo>\benign\admin-tasks
 | `bf-typos-then-success` | như trên; mật khẩu đúng nhập ở hộp thoại | – |
 | `pr-inventory-task` | – | `schtasks /delete /tn "AssetAgent\NightlyInventory" /f`, xóa `C:\ProgramData\AssetAgent` |
 | `pr-securityhealth-run` | – | Nếu dòng "before" khác giá trị mặc định thì đặt lại như cũ |
+
+Ca tuần 9, cho holdout 2. Danh sách run và `benign_evidence` nằm trong [`holdout2_plan.csv`](../../evaluation/holdout2_plan.csv), xem thêm [kế hoạch tuần 9–10](../../docs/ke-hoach-tuan-9-10.md), mục 2.2.
+
+| Ca | Tham số `-CaseArgs` | Dọn dẹp sau run |
+|---|---|---|
+| `ps-ca-cert-unpack` | – (đọc `data\contoso-issuing-ca-02.b64`; chứng chỉ tự ký, khóa đã hủy) | Xóa `C:\ProgramData\PkiDrop` |
+| `ps-release-notes-save` | `@{ Uri = '<địa chỉ web nội bộ>' }`, giống `ps-portal-status` | Xóa `C:\ProgramData\OpsReports\release-notes-*.html` |
+| `ps-diag-collector` | – | Xóa `C:\Program Files\ConfigBackup\Collect-NetworkDiag.ps1`, `C:\ProgramData\ConfigBackup\diag` |
+| `cd-lsass-memory-report` | – (chỉ `DC-SERVER`, tài khoản `Administrator`) | – |
+| `bf-password-change-retry` | `@{ Server = '<IP của DC>'; UserName = '<DOMAIN>\<tài khoản>' }`; mật khẩu mới nhập ở dấu nhắc của `net use` | – |
+| `pr-config-backup-task` | – | `schtasks /delete /tn "ConfigBackup\DailyEtcCopy" /f`, xóa `C:\Program Files\ConfigBackup\setup.cmd` và `C:\ProgramData\ConfigBackup\etc` |
+| `pr-staging-cleanup-runonce` | – | `reg delete HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\RunOnce /v PatchStagingCleanup /f`, xóa `C:\ProgramData\PatchStaging` |
+
+Ca `bf-password-change-retry` tuân theo mọi điều kiện ở mục "Ca BF" bên dưới. Mật khẩu thật phải khác `Spring2026!`.
 
 ## Ca BF: điều kiện bắt buộc
 

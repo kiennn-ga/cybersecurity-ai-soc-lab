@@ -2,7 +2,7 @@
 
 Baseline tuần 6 gán `severity` cố định theo rule để ưu tiên rà soát và trả `needs_context` cho mọi cảnh báo. Khi so sánh với LLM, báo cáo riêng tỷ lệ `needs_context`, chất lượng bằng chứng và bước tiếp theo. Với chỉ số phân loại, công bố cách tính cho các ca chưa kết luận và số ca từng nhánh thực sự phân loại.
 
-Đây là quy tắc cho lần đánh giá chính thức tiếp theo, không phải báo cáo đã đánh giá. Chưa chọn holdout, chưa khóa baseline/prompt và chưa có số liệu so sánh AI với baseline.
+Các mục 1–3 là quy tắc viết trước tuần 8, giữ nguyên. Mục 4 tóm tắt cách quy tắc được áp dụng và kết quả của tuần 8–9.
 
 ## 1. Phân chia dữ liệu
 
@@ -25,3 +25,32 @@ Trước lần chạy, ghi phiên bản/hash SPL, baseline, prompt, model, tham 
 Báo cáo số mẫu thực tế, mẫu thiếu nhãn/lỗi, đơn vị đếm và confusion matrix trước khi diễn giải precision/recall. Chỉ báo DR/FPR khi có đủ nhãn và mẫu số phù hợp; độ chính xác triage không thay thế detection rate. Nếu đo thời gian/chi phí, dùng cùng tập mẫu và ghi điều kiện chạy. Chưa có dữ liệu thì ghi **chưa đánh giá**, không điền số 0.
 
 Kết quả lab/pilot hiện có vẫn là kiểm chứng theo ca. Protocol này không hồi tố nhãn, ngày freeze hay sự độc lập cho các replay đã chạy. Giới hạn hiện tại xem [README](../README.md#9-giới-hạn-đã-biết).
+
+## 4. Áp dụng ở tuần 8–9 (cập nhật 08/12/2026)
+
+### Phương pháp đã dùng
+
+| | Tuần 8 | Tuần 9 |
+|---|---|---|
+| Tập đánh giá | Holdout: 68 alert từ 35 run mới | Holdout 2: 50 alert từ 26 run mới, với 7 ca benign chưa từng dùng; ngoài lab: 3 dataset OTRF, 6 alert |
+| Chốt trước | Nhãn, `splits.csv`, tag `eval-week8-frozen`, tiêu chí C1–C3 | Nhãn (trước triage), tag `eval-week9-frozen`, tiêu chí W1–W3; manifest và `detect_condition` của dữ liệu ngoài lab |
+| Nhánh | A (rule-based), B (LLM có ngữ cảnh), B- (không ngữ cảnh) | Thêm B' và B'- (prompt `week9-v2`) |
+| Holdout cũ | — | Holdout tuần 8 chuyển sang tuning, theo mục 1 |
+
+### Kết quả
+
+| Câu hỏi | Kết quả | Nguồn |
+|---|---|---|
+| LLM (B) có tốt hơn rule-based (A)? | "Có giá trị" nhờ chất lượng báo cáo (C2 đạt: +1,45/5 điểm). Về phân loại thì không vượt rõ (C1 và C3 không đạt) | [week8-work-report](week8-work-report.md) |
+| Ngữ cảnh Splunk (B so với B-) | Chưa thấy đóng góp theo tiêu chí. Có ngữ cảnh thì model dám kết luận trên attack nhiều hơn hẳn (22/30 so với 2/30) | [week8-work-report](week8-work-report.md) |
+| Prompt mới loại cảnh báo giả (B' so với B) | "Không cải thiện": W1 không đạt (1/5 ca, cần 2); W2 và W3 đạt | [week9-work-report](week9-work-report.md) |
+| An toàn (attack bị đóng thành FP) | 0 trên holdout và holdout 2, ở mọi nhánh LLM, kể cả bộ `safety`. Trên tuning, bản nháp `week9-v1` từng đóng 3 attack; bản đó đã được sửa trước khi chốt | [week9-day3](week9-day3.md) |
+| MITRE, top-1 đúng sub-technique | B' 14/15, A 10/15. A sai do bảng tra chỉ ghi technique cha | [week9-day6](week9-day6.md) |
+| Ngoài lab | SPL phát hiện 3/3; triage đúng mức dataset: A 1/3, B 2/3, B' 2/3 | [evaluation.md mục 4](evaluation.md) |
+
+### Hạn chế của phép so sánh
+
+- Mẫu nhỏ và các alert tương quan với nhau (nhiều alert cùng một run). Báo k/n, không suy ra tỷ lệ khi triển khai thật.
+- Một người vừa thiết kế ca, vừa gán nhãn, vừa chấm điểm. Chưa có người đánh giá độc lập.
+- Ca benign là ca dễ nhầm do tác giả thiết kế, không phải hoạt động thường ngày.
+- Ngoài lab, nhánh LLM không có ngữ cảnh Splunk, và model có thể đã thấy dataset công khai khi huấn luyện.

@@ -1,10 +1,16 @@
 """Shared input and output contracts for offline SOC triage."""
 
+import re
 from typing import Any, Literal
 
 from pydantic import (
     BaseModel, JsonValue, SerializerFunctionWrapHandler, StrictStr, field_validator, model_serializer,
 )
+
+# Week 9: MITRE ATT&CK technique IDs only (T1003 or T1003.001), never names, so the
+# predicted technique can be compared with the labels (docs/ke-hoach-tuan-9-10.md, 2.2).
+TECHNIQUE_ID_RE = re.compile(r"^T\d{4}(\.\d{3})?$")
+MAX_TECHNIQUES = 3
 
 Severity = Literal["low", "medium", "high", "critical"]
 Verdict = Literal["true_positive", "false_positive", "needs_context"]
@@ -137,7 +143,23 @@ class TriageOutput(BaseModel):
     next_steps: list[StrictStr]
     source: Source
     enrichment: EnrichmentInfo | None = None
+    # Week 9: set by branch A (rule table) and by prompt week9-v1; left out otherwise, so
+    # week 8 reports serialize exactly as before.
+    mitre_techniques: list[StrictStr] | None = None
+
+    @field_validator("mitre_techniques")
+    @classmethod
+    def technique_ids(cls, value: list[str] | None) -> list[str] | None:
+        if value is None:
+            return None
+        if len(value) > MAX_TECHNIQUES:
+            raise ValueError(f"At most {MAX_TECHNIQUES} technique IDs")
+        if any(not TECHNIQUE_ID_RE.fullmatch(item) for item in value):
+            raise ValueError("Technique IDs must look like T1003 or T1003.001")
+        if len(set(value)) != len(value):
+            raise ValueError("Technique IDs must not repeat")
+        return value
 
     @model_serializer(mode="wrap")
     def _omit_unset_enrichment(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
-        return _drop_none(handler(self), ("enrichment",))
+        return _drop_none(handler(self), ("enrichment", "mitre_techniques"))

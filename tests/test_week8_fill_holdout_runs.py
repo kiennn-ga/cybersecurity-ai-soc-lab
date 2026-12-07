@@ -127,5 +127,61 @@ class MainTests(unittest.TestCase):
             self.assertEqual(errors, [])
 
 
+class Holdout2Tests(unittest.TestCase):
+    """Week 9: --plan holdout2_plan.csv reads only h2- runs from logs that also hold week 8 runs."""
+
+    PLAN2_COLUMNS = PLAN_COLUMNS[:7] + ["rule_id", "ambiguity", "expected_alerts_per_run", "benign_evidence",
+                                         "host"] + PLAN_COLUMNS[7:]
+    LOG2 = LOG + """[2027-01-16T08:00:00Z] BEGIN benign admin-tasks/ps-diag-collector run_id=h2-benign-ps-diag-collector-1 host=WIN10-CLIENT
+[2027-01-16T08:00:20Z] END benign admin-tasks/ps-diag-collector run_id=h2-benign-ps-diag-collector-1
+[2027-01-16T08:20:00Z] BEGIN attack run_id=h2-bf-rdp-1 host=ubuntu-lab
+[2027-01-16T08:21:00Z] END attack run_id=h2-bf-rdp-1 host=ubuntu-lab
+"""
+
+    def plan2_row(self, run_id, host):
+        return {**plan_row(run_id), "split": "holdout2", "source": "week9-vm", "rule_id": "PS-001",
+                "ambiguity": "clear", "expected_alerts_per_run": "1", "benign_evidence": "x", "host": host}
+
+    def write_root(self, root):
+        (root / "evaluation").mkdir()
+        with (root / "evaluation" / "holdout2_plan.csv").open("w", encoding="utf-8", newline="") as h:
+            w = csv.DictWriter(h, fieldnames=self.PLAN2_COLUMNS)
+            w.writeheader()
+            w.writerows([self.plan2_row("h2-benign-ps-diag-collector-1", "WIN10-CLIENT"),
+                         {**self.plan2_row("h2-bf-rdp-1", "attacker VM"), "run_kind": "attack",
+                          "scenario": "bruteforce-rdp-smb", "variant": "rdp", "case_type": "variant"}])
+        with (root / "evaluation" / "holdout_deviations.csv").open("w", encoding="utf-8", newline="") as h:
+            h.write("run_id,begin_utc,action,notes\nh-benign-ps-portal-status-1,2027-01-15T07:59:00Z,exclude,x\n")
+        with (root / "evaluation" / "splits.csv").open("w", encoding="utf-8", newline="") as h:
+            csv.DictWriter(h, fieldnames=check_labels.SPLITS_COLUMNS).writeheader()
+        with (root / "evaluation" / "ground_truth.csv").open("w", encoding="utf-8", newline="") as h:
+            csv.DictWriter(h, fieldnames=check_labels.GROUND_TRUTH_COLUMNS).writeheader()
+
+    def test_reads_only_h2_runs_and_skips_week8_deviations(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.write_root(root)
+            log = root / "attacks.log"
+            log.write_text(self.LOG2, encoding="utf-8")
+            with patch("builtins.print"):
+                self.assertEqual(fill.main(["--plan", "holdout2_plan.csv", str(log)], root), 0)
+            with (root / "evaluation" / "splits.csv").open(encoding="utf-8") as h:
+                rows = list(csv.DictReader(h))
+            self.assertEqual([(r["run_id"], r["split"], r["start_utc"]) for r in rows],
+                             [("h2-benign-ps-diag-collector-1", "holdout2", "2027-01-16T08:00:00Z"),
+                              ("h2-bf-rdp-1", "holdout2", "2027-01-16T08:20:00Z")])
+            errors, _ = check_labels.check(root / "evaluation" / "splits.csv", root / "evaluation" / "ground_truth.csv")
+            self.assertEqual(errors, [])
+
+    def test_the_host_column_is_checked(self):
+        marks = {"h2-1": {"BEGIN": ["2027-01-16T08:00:00Z"], "END": ["2027-01-16T08:00:30Z"],
+                          "HOST": {"2027-01-16T08:00:00Z": "DC-SERVER"}}}
+        _, errors, _ = fill.build([self.plan2_row("h2-1", "WIN10-CLIENT")], marks)
+        self.assertTrue(any("ran on DC-SERVER, planned on WIN10-CLIENT" in e for e in errors))
+        rows, errors, _ = fill.build([self.plan2_row("h2-1", "WIN10-CLIENT")], marks, {("h2-1", "2027-01-16T08:00:00Z")})
+        self.assertEqual(errors, [])
+        self.assertIn("host=DC-SERVER; planned on WIN10-CLIENT", rows[0]["notes"])
+
+
 if __name__ == "__main__":
     unittest.main()

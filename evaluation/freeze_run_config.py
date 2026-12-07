@@ -42,13 +42,14 @@ EXTRA_FILES = (
 )
 
 
-def stability_subset(seed: int, size: int) -> list[str]:
+def stability_subset(seed: int, size: int, split: str = "holdout") -> list[str]:
     """Holdout alerts labelled attack or benign, stratified by (rule, label): every stratum
-    gets at least one alert, the rest is shared in proportion (largest remainder)."""
+    gets at least one alert, the rest is shared in proportion (largest remainder).
+    Week 9 draws the holdout 2 subset with split="holdout2" (run_config_week9.json)."""
     runs = {r["run_id"]: r for r in csv.DictReader((ROOT / "evaluation" / "splits.csv").open(encoding="utf-8"))}
     strata: dict[tuple[str, str], list[str]] = defaultdict(list)
     for row in csv.DictReader((ROOT / "evaluation" / "ground_truth.csv").open(encoding="utf-8")):
-        if runs[row["run_id"]]["split"] == "holdout" and row["label"] in ("attack", "benign"):
+        if runs[row["run_id"]]["split"] == split and row["label"] in ("attack", "benign"):
             strata[(row["rule_id"], row["label"])].append(row["sample_id"])
     keys = sorted(strata)
     total = sum(len(strata[k]) for k in keys)

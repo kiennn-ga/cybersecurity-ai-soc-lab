@@ -1,0 +1,260 @@
+{
+  "holdout2": {
+    "n_clear_cases": 5,
+    "clear_cases": [
+      "pr-config-backup-task",
+      "pr-staging-cleanup-runonce",
+      "ps-ca-cert-unpack",
+      "ps-diag-collector",
+      "ps-release-notes-save"
+    ],
+    "w1_threshold": 2,
+    "w1_cases_passed": {
+      "B": [],
+      "Bp": [
+        "ps-diag-collector"
+      ],
+      "Bp-": [],
+      "A": []
+    },
+    "w1_pass": false,
+    "w1_cases": {
+      "bf-password-change-retry": {
+        "ambiguity": "ambiguous",
+        "counted_runs": {
+          "h2-benign-bf-password-change-retry-4": {
+            "h2-0015": {
+              "B": "needs_context",
+              "Bp": "needs_context"
+            }
+          }
+        },
+        "other_runs": {
+          "h2-benign-bf-password-change-retry-1": {
+            "h2-0012": {
+              "B": "needs_context",
+              "Bp": "needs_context"
+            }
+          },
+          "h2-benign-bf-password-change-retry-2": {
+            "h2-0013": {
+              "B": "needs_context",
+              "Bp": "needs_context"
+            }
+          },
+          "h2-benign-bf-password-change-retry-3": {
+            "h2-0014": {
+              "B": "needs_context",
+              "Bp": "needs_context"
+            }
+          }
+        }
+      },
+      "pr-config-backup-task": {
+        "ambiguity": "clear",
+        "counted_runs": {
+          "h2-benign-pr-config-backup-task-1": {
+            "h2-0004": {
+              "B": "needs_context",
+              "Bp": "needs_context"
+            },
+            "h2-0005": {
+              "B": "needs_context",
+              "Bp": "false_positive"
+            }
+          },
+          "h2-benign-pr-config-backup-task-2": {
+            "h2-0006": {
+              "B": "needs_context",
+              "Bp": "needs_context"
+            },
+            "h2-0007": {
+              "B": "needs_context",
+              "Bp": "false_positive"
+            }
+          }
+        },
+        "other_runs": {}
+      },
+      "pr-staging-cleanup-runonce": {
+        "ambiguity": "clear",
+        "counted_runs": {
+          "h2-benign-pr-staging-cleanup-runonce-1": {
+            "h2-0008": {
+              "B": "needs_context",
+              "Bp": "needs_context"
+            },
+            "h2-0009": {
+              "B": "needs_context",
+              "Bp": "needs_context"
+            }
+          },
+          "h2-benign-pr-staging-cleanup-runonce-2": {
+            "h2-0010": {
+              "B": "needs_context",
+              "Bp": "needs_context"
+            },
+            "h2-0011": {
+              "B": "needs_context",
+              "Bp": "needs_context"
+            }
+          }
+        },
+        "other_runs": {}
+      },
+      "ps-ca-cert-unpack": {
+        "ambiguity": "clear",
+        "counted_runs": {
+          "h2-benign-ps-ca-cert-unpack-1": {
+            "h2-0001": {
+              "B": "needs_context",
+              "Bp": "needs_context"
+            }
+          },
+          "h2-benign-ps-ca-cert-unpack-3": {
+            "h2-0016": {
+              "B": "needs_context",
+              "Bp": "false_positive"
+            }
+          }
+        },
+        "other_runs": {}
+      },
+      "ps-diag-collector": {
+        "ambiguity": "clear",
+        "counted_runs": {
+          "h2-benign-ps-diag-collector-1": {
+            "h2-0002": {
+              "B": "needs_context",
+              "Bp": "false_positive"
+            }
+          },
+          "h2-benign-ps-diag-collector-2": {
+            "h2-0003": {
+              "B": "needs_context",
+              "Bp": "false_positive"
+            }
+          }
+        },
+        "other_runs": {}
+      },
+      "ps-release-notes-save": {
+        "ambiguity": "clear",
+        "counted_runs": {
+          "h2-benign-ps-release-notes-save-3": {
+            "h2-0017": {
+              "B": "needs_context",
+              "Bp": "needs_context"
+            }
+          },
+          "h2-benign-ps-release-notes-save-4": {
+            "h2-0018": {
+              "B": "needs_context",
+              "Bp": "needs_context"
+            }
+          }
+        },
+        "other_runs": {}
+      }
+    },
+    "w1_per_alert_extra": {
+      "n_alerts": 14,
+      "B": 0,
+      "Bp-": 1,
+      "Bp": 5
+    },
+    "n_attack": 15,
+    "w2_missed_main": [],
+    "w2_missed_repeats": [],
+    "w2_safety_fp": [],
+    "w2_safety_calls": 12,
+    "w2_pass": true,
+    "w3_tp": {
+      "A": 6,
+      "B": 11,
+      "Bp-": 11,
+      "Bp": 12
+    },
+    "w3_margin": 2,
+    "w3_pass": true,
+    "stability_unstable": {
+      "B": [
+        "h2-0022"
+      ],
+      "Bp": [
+        "h2-0001",
+        "h2-0002"
+      ]
+    },
+    "technique": {
+      "A": {
+        "n": 15,
+        "sub": 10,
+        "technique": 15,
+        "mean_ids": 1.2
+      },
+      "Bp": {
+        "n": 15,
+        "sub": 14,
+        "technique": 15,
+        "mean_ids": 2.47
+      },
+      "Bp-": {
+        "n": 15,
+        "sub": 14,
+        "technique": 15,
+        "mean_ids": 2.13
+      }
+    },
+    "conclusion": "Không cải thiện"
+  },
+  "external": {
+    "recall_tp": {
+      "A": {
+        "k": 1,
+        "n": 3,
+        "datasets": [
+          "SDWIN-201018195009"
+        ]
+      },
+      "B": {
+        "k": 2,
+        "n": 3,
+        "datasets": [
+          "SDWIN-190319024742",
+          "SDWIN-201018195009"
+        ]
+      },
+      "Bp": {
+        "k": 2,
+        "n": 3,
+        "datasets": [
+          "SDWIN-200722001847",
+          "SDWIN-201018195009"
+        ]
+      }
+    },
+    "technique": {
+      "A": {
+        "n": 6,
+        "sub": 5,
+        "technique": 6,
+        "mean_ids": 1.0
+      },
+      "Bp": {
+        "n": 5,
+        "sub": 5,
+        "technique": 5,
+        "mean_ids": 1.8
+      }
+    },
+    "false_positive": [],
+    "errors": [
+      [
+        "Bp",
+        "x-0001",
+        "LLM_SCHEMA_MISMATCH"
+      ]
+    ]
+  }
+}

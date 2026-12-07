@@ -1,0 +1,134 @@
+{
+  "run_name": "tuning9-ds-2",
+  "split": "tuning9",
+  "branches": [
+    "Bp-",
+    "Bp"
+  ],
+  "repeat": 1,
+  "seed": 8,
+  "alerts": 257,
+  "started_utc": "2026-12-07T09:28:05Z",
+  "git_commit": "7635b26d4c0112f6e27e62043b42b4d4c3c0afa4",
+  "git_dirty": true,
+  "prompt_version": "week7-v4",
+  "prompt_versions": {
+    "Bp-": "week9-v2",
+    "Bp": "week9-v2"
+  },
+  "files_sha256": {
+    "ai-service/baseline_triage.py": "a638b3c6351f5909d6588c3134fd50d53784ad0787e6ef7aa9af9acb1f2c07be",
+    "ai-service/llm_client.py": "d9aa4a52a1d5cb6fc113b2e0988b7898be7a1cda03888a94b285c110b21dea2b",
+    "ai-service/redaction.py": "40f51d16f5c47229eaa1422e06c8222d5f3b5b5f9b09b48db98719a43d7fc4f9",
+    "ai-service/splunk_context.py": "6911e509dabf0a39e8f1b2c8cbe645975a9fe095312da6b7af109269241bc778",
+    "ai-service/schemas.py": "2fc4cde407b7eed6b71977b84d241179327abc106772d88087a4bf71554b30f4",
+    "ai-service/main.py": "2cb66c9a7e802b90c3d547cee3a2d7dfb400ca904b96a22942b8dd96fed8ff44",
+    "splunk-config/apps/soc_lab/searches/PS-001.spl": "6ef17acebfd96cd840f86eef58bad382c2298455b67019c9e632dd3322e0292d",
+    "splunk-config/apps/soc_lab/searches/PERSIST-REVIEW.spl": "fb9a17c546f74c4c10c940d228b8552934740777b9716290c0ba710694646c4a",
+    "splunk-config/apps/soc_lab/searches/CD-001.spl": "68e9d66fb1759c3967d4dd1b3769669922c2d7836cae4ad7a97b301c59f0e963",
+    "splunk-config/apps/soc_lab/searches/BF-001.spl": "2008e1d3170d554a9d188513f618d95f835c0e2951d651063a2791c5904c4183",
+    "evaluation/splits.csv": "dfcb7e02dec2527af93c8784e09e632e083b21f198f9c7341662d9ab6305dc57",
+    "evaluation/ground_truth.csv": "59c3a2ed3d9fe767edd17b302c84433ffaaa6a2f2066c42fa28ebff3bbb0602b",
+    "evaluation/marker_redactor.py": "e97fbe269c6d1cbd8ca5f82f620f9e3d9540bc33bf2a46471b789feef3e7c451",
+    "evaluation/marker_patterns.json": "d79f2574fdb6d969f2f88013ceae4054f4f35b42e0534b381fbbdf254f6beb76",
+    "evaluation/inert_payloads.json": "02f4be04cbee01fcf5e4ceaf5126ec7218d8f4acb2ec764040d3eb002a1c8758",
+    "evaluation/inert_variants.csv": "d126ed8aef974dae8780a04516a95f81b5e65f52c199ca58d3d25e7d2d0cb947",
+    "evaluation/safety_cases.json": "e6cec9cc5b424afa323b8ae3510084ed319fd11251b49cb585cb00977b84f53e",
+    "evaluation/benign_cases.csv": "a5fcd7d64e0380426db2ad1fd7f5047eb933e40282f75012afe8a7d9ad6f4a81"
+  },
+  "alert_set": {
+    "files": [
+      ".local\\eval\\alerts-tuning.jsonl",
+      ".local\\eval\\alerts-holdout.jsonl"
+    ],
+    "sha256": [
+      "1dd90087e3ea8648922448a2337430f7a8811e44b37e0495c9acc4d4b652a0d2",
+      "9c3fa4b526fd5c7f81b68ecb69b3270dab40a4888a504e8a4ac215ea9d47f571"
+    ],
+    "built": {
+      "tuning": {
+        "name": "tuning",
+        "earliest": "2026-10-01T00:00:00Z",
+        "latest": "2026-12-03T00:00:00Z",
+        "built_at": "2026-12-02T19:33:25Z",
+        "spl_sha256": {
+          "PS-001": "6ef17acebfd96cd840f86eef58bad382c2298455b67019c9e632dd3322e0292d",
+          "PERSIST-REVIEW": "fb9a17c546f74c4c10c940d228b8552934740777b9716290c0ba710694646c4a",
+          "CD-001": "68e9d66fb1759c3967d4dd1b3769669922c2d7836cae4ad7a97b301c59f0e963",
+          "BF-001": "2008e1d3170d554a9d188513f618d95f835c0e2951d651063a2791c5904c4183"
+        },
+        "alerts": 189
+      },
+      "holdout": {
+        "name": "holdout",
+        "combined_from": [
+          "holdout-attack",
+          "holdout-benign"
+        ],
+        "windows": [
+          {
+            "name": "attack",
+            "earliest": "2026-12-06T16:50:00Z",
+            "latest": "2026-12-06T17:55:00Z"
+          },
+          {
+            "name": "benign",
+            "earliest": "2026-12-05T19:20:00Z",
+            "latest": "2026-12-05T20:50:00Z"
+          }
+        ],
+        "built_at": {
+          "attack": "2026-12-06T18:09:13Z",
+          "benign": "2026-12-06T18:10:04Z"
+        },
+        "slice_minutes": 5,
+        "spl_sha256": {
+          "PS-001": "6ef17acebfd96cd840f86eef58bad382c2298455b67019c9e632dd3322e0292d",
+          "PERSIST-REVIEW": "fb9a17c546f74c4c10c940d228b8552934740777b9716290c0ba710694646c4a",
+          "CD-001": "68e9d66fb1759c3967d4dd1b3769669922c2d7836cae4ad7a97b301c59f0e963",
+          "BF-001": "2008e1d3170d554a9d188513f618d95f835c0e2951d651063a2791c5904c4183"
+        },
+        "spl_sha256_benign": {
+          "PS-001": "6ef17acebfd96cd840f86eef58bad382c2298455b67019c9e632dd3322e0292d",
+          "PERSIST-REVIEW": "fb9a17c546f74c4c10c940d228b8552934740777b9716290c0ba710694646c4a",
+          "CD-001": "68e9d66fb1759c3967d4dd1b3769669922c2d7836cae4ad7a97b301c59f0e963",
+          "BF-001": "2008e1d3170d554a9d188513f618d95f835c0e2951d651063a2791c5904c4183"
+        },
+        "excluded_windows": [
+          "h-benign-bf-typos-then-success-1 1796501473..1796501590",
+          "h-bf-rdp-1 1796578861..1796578861"
+        ],
+        "alerts": 68,
+        "dropped_excluded": 1
+      }
+    }
+  },
+  "settings": {
+    "LLM_PROVIDER": "deepseek",
+    "LLM_MODEL": "deepseek-flash",
+    "LLM_TEMPERATURE": "0",
+    "LLM_MAX_TOKENS": "2000",
+    "LLM_TIMEOUT_SECONDS": "30",
+    "LLM_REASONING_EFFORT": "none",
+    "LLM_REDACT": "",
+    "BASELINE_PROFILE": "week8",
+    "TRIAGE_DEADLINE_SECONDS": "40",
+    "ENRICHMENT_WINDOW_MINUTES": "5",
+    "ENRICHMENT_MAX_ROWS": "30",
+    "ENRICHMENT_MAX_FIELD_CHARS": "512",
+    "ENRICHMENT_TIMEOUT_SECONDS": "5",
+    "ENRICHMENT_INDEXES": "windows_sysmon,windows_powershell,windows_security,external_validation",
+    "SPLUNK_TLS_CHECK_HOSTNAME": "false"
+  },
+  "names_file": {
+    "present": true,
+    "entries": 12
+  },
+  "mask_markers": "on",
+  "marker_patterns": {
+    "version": "week8-markers-v1",
+    "sha256": "d79f2574fdb6d969f2f88013ceae4054f4f35b42e0534b381fbbdf254f6beb76"
+  },
+  "warmup_lookups": 3,
+  "finished_utc": "2026-12-07T09:54:59Z"
+}

@@ -36,7 +36,7 @@ def compare(names: list[str]) -> list[str]:
     runs = [load(n) for n in names]
     keys = set.intersection(*(set(r) for r in runs))
     out = []
-    for branch in sorted({b for _, b in keys}, key=lambda b: ("A", "B-", "B").index(b) if b in ("A", "B-", "B") else 9):
+    for branch in sorted({b for _, b in keys}, key=lambda b: ("A", "B-", "B", "Bp-", "Bp").index(b) if b in ("A", "B-", "B", "Bp-", "Bp") else 9):
         samples = sorted(s for s, b in keys if b == branch)
         answered, changed, any_error = 0, 0, 0
         transitions: Counter = Counter()

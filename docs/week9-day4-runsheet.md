@@ -56,7 +56,7 @@ Ghi lại giờ UTC lúc bắt đầu và lúc kết thúc buổi chạy thử. 
 | WIN10 | `.\run.ps1 -Case pr-config-backup-task -RunId trial9-pr-config-backup-task` | Có 4698 cho `\ConfigBackup\DailyEtcCopy` và Sysmon 1 `schtasks` với parent là `setup.cmd`/`cmd.exe` |
 | WIN10 | `.\run.ps1 -Case pr-staging-cleanup-runonce -RunId trial9-pr-staging-cleanup-runonce` | **Sysmon 13 cho `…\RunOnce\PatchStagingCleanup` có xuất hiện không?** Thiết kế cần 2 alert (Sysmon 1 `reg add` và Sysmon 13) |
 | DC | `.\run.ps1 -Case cd-lsass-memory-report -RunId trial9-cd-lsass-memory-report` | **GrantedAccess** của Sysmon 10 (nếu có). Không có load `dbghelp`/`dbgcore`, không có file `.dmp` |
-| WIN10 | `.\run.ps1 -Case bf-password-change-retry -RunId trial9-bf-password-change-retry -LockoutThreshold <n> -CaseArgs @{ Server = '<DC_IP>'; UserName = '<DOMAIN>\<tài khoản>' }` | Dòng `CHECK … locked=False`. Trên DC: các 4625 `0xc000006a` LogonType 3, rồi một 4624 của cùng tài khoản. Script tự chờ tới đầu khung 5 phút |
+| WIN10 | `.\run.ps1 -Case bf-password-change-retry -RunId trial9-bf-password-change-retry -LockoutThreshold 0 -CaseArgs @{ Server = '192.168.53.10'; UserName = 'LAB\h.pham' }` | Dòng `CHECK … locked=False`. Trên DC: các 4625 `0xc000006a` LogonType 3, rồi một 4624 của cùng tài khoản. Script tự chờ tới đầu khung 5 phút |
 
 ### 1.1 Nếu `ps-release-notes-save` không tải được
 
@@ -86,6 +86,15 @@ Ca nào không đạt sẽ chuyển sang `ambiguous` trong `holdout2_plan.csv`, 
 
 ## 2. Benign holdout 2 (14 run)
 
+**Đã chốt sau chạy thử** (chi tiết ở [week9-day4.md](week9-day4.md)):
+
+- WIN10 chép bản `Save-ReleaseNotes.ps1` mới (hash bắt đầu `5D78E5A25AEB2E27`).
+- Luật `lab-w9-portal-fastfail` trên WIN10 **bật suốt phần 2 và 3**. Kiểm: `Get-NetFirewallRule -DisplayName lab-w9-portal-fastfail`.
+- `ps-release-notes-save` sẽ in `no answer: … Unable to connect` ngay lập tức. Đây là kết quả đã đăng ký.
+- `cd-lsass-memory-report` dự kiến 0 alert (DC không ghi Sysmon 10). Vẫn chạy đủ 2 run.
+- Nếu output bị cắt, xem `Get-Content ..\..\attacks\logs\attacks.log -Tail 4` **trước khi** chạy lại. Mỗi `h2-…` chỉ một lần.
+- Bắt đầu run `h2-` đầu tiên sau khi commit plan, và không sớm hơn **12:56Z** (chạy thử cuối kết thúc 12:45:58Z).
+
 Đúng `run_id` trong plan. Chạy xong run nào thì dọn run đó. Hai run của cùng một ca chạy nối tiếp được, trừ hai trường hợp:
 
 - **CD:** hai run `cd-lsass-memory-report` cách nhau ≥ 5 phút, để nằm ở hai lát 5 phút khác nhau. Nếu chung lát, `dedup` của CD-001 sẽ gộp chúng.
@@ -95,16 +104,16 @@ Ca nào không đạt sẽ chuyển sang `ambiguous` trong `holdout2_plan.csv`, 
 # WIN10
 .\run.ps1 -Case ps-ca-cert-unpack -RunId h2-benign-ps-ca-cert-unpack-1
 .\run.ps1 -Case ps-ca-cert-unpack -RunId h2-benign-ps-ca-cert-unpack-2
-.\run.ps1 -Case ps-release-notes-save -RunId h2-benign-ps-release-notes-save-1 -CaseArgs @{ Uri = '<địa chỉ đã chốt ở 1.1>' }
-.\run.ps1 -Case ps-release-notes-save -RunId h2-benign-ps-release-notes-save-2 -CaseArgs @{ Uri = '<địa chỉ đã chốt ở 1.1>' }
+.\run.ps1 -Case ps-release-notes-save -RunId h2-benign-ps-release-notes-save-1 -CaseArgs @{ Uri = 'http://192.168.53.1:8000/' }
+.\run.ps1 -Case ps-release-notes-save -RunId h2-benign-ps-release-notes-save-2 -CaseArgs @{ Uri = 'http://192.168.53.1:8000/' }
 .\run.ps1 -Case ps-diag-collector -RunId h2-benign-ps-diag-collector-1
 .\run.ps1 -Case ps-diag-collector -RunId h2-benign-ps-diag-collector-2
 .\run.ps1 -Case pr-config-backup-task -RunId h2-benign-pr-config-backup-task-1
 .\run.ps1 -Case pr-config-backup-task -RunId h2-benign-pr-config-backup-task-2
 .\run.ps1 -Case pr-staging-cleanup-runonce -RunId h2-benign-pr-staging-cleanup-runonce-1
 .\run.ps1 -Case pr-staging-cleanup-runonce -RunId h2-benign-pr-staging-cleanup-runonce-2
-.\run.ps1 -Case bf-password-change-retry -RunId h2-benign-bf-password-change-retry-1 -LockoutThreshold <n> -CaseArgs @{ Server = '<DC_IP>'; UserName = '<DOMAIN>\<tài khoản>' }
-.\run.ps1 -Case bf-password-change-retry -RunId h2-benign-bf-password-change-retry-2 -LockoutThreshold <n> -CaseArgs @{ Server = '<DC_IP>'; UserName = '<DOMAIN>\<tài khoản>' }
+.\run.ps1 -Case bf-password-change-retry -RunId h2-benign-bf-password-change-retry-1 -LockoutThreshold 0 -CaseArgs @{ Server = '192.168.53.10'; UserName = 'LAB\h.pham' }
+.\run.ps1 -Case bf-password-change-retry -RunId h2-benign-bf-password-change-retry-2 -LockoutThreshold 0 -CaseArgs @{ Server = '192.168.53.10'; UserName = 'LAB\h.pham' }
 ```
 
 ```powershell
@@ -204,6 +213,8 @@ mark END h2-bf-rdp-1
 ---
 
 ## 4. Sau buổi: gửi tôi
+
+Trước hết, trên WIN10: `Remove-NetFirewallRule -DisplayName "lab-w9-portal-fastfail"`.
 
 1. Log, chép về `.local/vm-logs/`:
    - `attacks.log` của WIN10 → `win10-attacks-w9.log`;

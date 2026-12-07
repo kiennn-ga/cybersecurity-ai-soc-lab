@@ -1,9 +1,10 @@
 # Saves the release notes page of an internal portal to the operations reports folder and
 # records its SHA256 for the change ticket. The file is only stored; it is never opened or run.
 param(
-    [Parameter(Mandatory)][string]$Uri,
+    [string]$Uri,
     [string]$Destination = (Join-Path $env:ProgramData ("OpsReports\release-notes-{0}.html" -f (Get-Date -Format yyyyMMdd)))
 )
+if (-not $Uri) { throw "Uri of the release notes page is required." }
 
 New-Item -ItemType Directory -Force -Path (Split-Path $Destination) | Out-Null
 $client = New-Object System.Net.WebClient

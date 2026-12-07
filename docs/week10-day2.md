@@ -40,7 +40,7 @@ Alert PERSIST không mang GUID tiến trình, vì SPL không xuất trường n�
 
 `evaluation/run_triage_eval.py` có thêm nhánh `C`, với cùng prompt và cùng ngữ cảnh như `Bp`.
 
-- **Chỉ gửi alert sớm nhất của mỗi nhóm.** Các alert còn lại được thêm vào ngữ cảnh, sau các dòng Splunk, thành dòng `same_activity`, nên model trích được làm bằng chứng.
+- **Chỉ gửi alert sớm nhất của mỗi nhóm** (ngày 3 đổi thành alert ghi lại đối tượng, xem [week10-day3](week10-day3.md), mục 2). Các alert còn lại được thêm vào ngữ cảnh, sau các dòng Splunk, thành dòng `same_activity`, nên model trích được làm bằng chứng.
 - **Các dòng thêm vào đi qua cùng các bước che danh tính và marker.** Bước kiểm rò rỉ xét đủ mọi alert trong nhóm.
 - **Ghi kết quả:** `calls.csv` có thêm ba cột:
   - `group_id`;

@@ -38,7 +38,7 @@ Prompt giữ nguyên `week9-v2`, để mọi khác biệt giữa C và B' đến
    - **Điều kiện gộp:** hai alert được gộp khi cùng máy, cùng luật, cùng **đối tượng persistence** (đường dẫn task, hoặc giá trị Run/RunOnce), và cách nhau **≤ 5 giây**.
    - **Vì sao không dùng ProcessGuid:** alert PERSIST không có GUID tiến trình, vì SPL không xuất trường này. Đối tượng là liên kết duy nhất có trong alert.
    - **Vì sao chọn 5 giây** (đo trên tuning, [week10-day2](week10-day2.md)): hai alert của cùng một hành động cách nhau 0,008–0,037 giây, còn hai run khác nhau cùng đối tượng cách nhau ít nhất 17,5 giây. Bản đầu của kế hoạch ghi 5 phút; với 5 phút, ca S2 sẽ bị gộp vào nhóm benign.
-   - **Cách triage một nhóm:** chỉ gửi alert sớm nhất. Các alert còn lại được thêm vào ngữ cảnh thành dòng `same_activity`, nên model trích được làm bằng chứng. Kết luận áp cho mọi alert trong nhóm.
+   - **Cách triage một nhóm:** chỉ gửi một alert: alert sớm nhất, nay là alert ghi lại đối tượng (4698 hoặc Sysmon 13) theo vòng sửa ngày 3 ([week10-day3](week10-day3.md), mục 2). Các alert còn lại được thêm vào ngữ cảnh thành dòng `same_activity`, nên model trích được làm bằng chứng. Kết luận áp cho mọi alert trong nhóm.
    - **Chỉ dùng trường có cấu trúc**, không dùng nhãn hay `run_id`.
    - **Rủi ro:** gộp nhầm một alert attack vào nhóm benign. Vì vậy V2 kiểm **trên từng alert** sau khi áp kết luận nhóm, và hai ca S1, S2 (mục 2.3) nhắm đúng rủi ro này.
 2. **Ngữ cảnh theo cây tiến trình (N3): cắt ở ngày 2.**
@@ -118,7 +118,7 @@ Kết luận dùng cùng bốn mức như tuần 9: "Cải thiện", "Không an 
 |---|---|---|
 | **1** | Viết `check_evidence_visible.py` và chạy lại trên holdout 2. Kỳ vọng: release-notes và runonce bị đánh dấu (**đã đúng**). Viết kịch bản ca benign mới, S1 và S2, rồi đăng ký `holdout3_plan.csv`. **Commit kế hoạch này và bản đăng ký** | Đăng ký đã commit |
 | **2** | Bước gộp theo hoạt động, có test offline: gộp đúng, không gộp nhầm, giữ được thứ tự `ctx-n`. Bộ lọc theo cây tiến trình bị cắt (mục 2.1) | Test đạt (**xong**) |
-| **3** | Chạy C và B' trên tuning cùng bộ `safety`. Sửa tối đa 1 vòng (chỉ quy tắc gộp, không sửa prompt). Chốt `run_config_week10.json` và tag `eval-week10-frozen`; bước băm của công cụ chốt phải bỏ qua khác biệt CRLF/LF (ngày 2 thấy `core.autocrlf` làm bước kiểm tuần 9 báo lệch giả) | Tag đã tạo |
+| **3** | Chạy C và B' trên tuning cùng bộ `safety`. Sửa tối đa 1 vòng (chỉ quy tắc gộp, không sửa prompt). Chốt `run_config_week10.json` và tag `eval-week10-frozen`; bước băm của công cụ chốt phải bỏ qua khác biệt CRLF/LF (ngày 2 thấy `core.autocrlf` làm bước kiểm tuần 9 báo lệch giả) | Tag đã tạo (**xong phần chuẩn bị**: [week10-day3](week10-day3.md); tag do người dùng tạo) |
 | **4** | Buổi VM: chạy thử, kiểm hiển thị bằng chứng, đánh dấu `ambiguous` rồi commit. Sau đó chạy holdout 3 (cách lần chạy thử ≥ 10 phút). Dựng alert, **gán nhãn trước triage**, quét marker | Holdout 3 đã gán nhãn |
 | **5** | Chạy A, B', C, 3 lần chạy lại tập con, bộ `safety` | `evaluation/results/holdout3-*` |
 | **6** | Tổng hợp V1–V4 bằng `week10_criteria.py` (dựa trên `week9_criteria.py`). Đọc lý do của từng ca trượt như ở tuần 9 | Bảng số liệu |

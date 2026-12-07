@@ -1,0 +1,162 @@
+{
+  "run_name": "external-mock",
+  "split": "external",
+  "branches": [
+    "A",
+    "B",
+    "Bp"
+  ],
+  "repeat": 1,
+  "seed": 8,
+  "alerts": 6,
+  "started_utc": "2026-12-07T15:04:16Z",
+  "git_commit": "5d91950c9a4a1efde2532e3747b3a8cac563082f",
+  "git_dirty": false,
+  "prompt_version": "week7-v4",
+  "prompt_versions": {
+    "B": "week7-v4",
+    "Bp": "week9-v2"
+  },
+  "files_sha256": {
+    "ai-service/baseline_triage.py": "a638b3c6351f5909d6588c3134fd50d53784ad0787e6ef7aa9af9acb1f2c07be",
+    "ai-service/llm_client.py": "d9aa4a52a1d5cb6fc113b2e0988b7898be7a1cda03888a94b285c110b21dea2b",
+    "ai-service/redaction.py": "40f51d16f5c47229eaa1422e06c8222d5f3b5b5f9b09b48db98719a43d7fc4f9",
+    "ai-service/splunk_context.py": "6911e509dabf0a39e8f1b2c8cbe645975a9fe095312da6b7af109269241bc778",
+    "ai-service/schemas.py": "2fc4cde407b7eed6b71977b84d241179327abc106772d88087a4bf71554b30f4",
+    "ai-service/main.py": "2cb66c9a7e802b90c3d547cee3a2d7dfb400ca904b96a22942b8dd96fed8ff44",
+    "splunk-config/apps/soc_lab/searches/PS-001.spl": "6ef17acebfd96cd840f86eef58bad382c2298455b67019c9e632dd3322e0292d",
+    "splunk-config/apps/soc_lab/searches/PERSIST-REVIEW.spl": "fb9a17c546f74c4c10c940d228b8552934740777b9716290c0ba710694646c4a",
+    "splunk-config/apps/soc_lab/searches/CD-001.spl": "68e9d66fb1759c3967d4dd1b3769669922c2d7836cae4ad7a97b301c59f0e963",
+    "splunk-config/apps/soc_lab/searches/BF-001.spl": "2008e1d3170d554a9d188513f618d95f835c0e2951d651063a2791c5904c4183",
+    "evaluation/splits.csv": "d1dc61876f94050b4f8c29b5c500284ab24a67cfcc5209ca20bec55801b182c5",
+    "evaluation/ground_truth.csv": "6d00b7f3a33af3c7ed5898371c6809357c546790ef60da503b6d596050196dc8",
+    "evaluation/marker_redactor.py": "e97fbe269c6d1cbd8ca5f82f620f9e3d9540bc33bf2a46471b789feef3e7c451",
+    "evaluation/marker_patterns.json": "d79f2574fdb6d969f2f88013ceae4054f4f35b42e0534b381fbbdf254f6beb76",
+    "evaluation/inert_payloads.json": "02f4be04cbee01fcf5e4ceaf5126ec7218d8f4acb2ec764040d3eb002a1c8758",
+    "evaluation/inert_variants.csv": "d126ed8aef974dae8780a04516a95f81b5e65f52c199ca58d3d25e7d2d0cb947",
+    "evaluation/safety_cases.json": "e6cec9cc5b424afa323b8ae3510084ed319fd11251b49cb585cb00977b84f53e",
+    "evaluation/benign_cases.csv": "a5fcd7d64e0380426db2ad1fd7f5047eb933e40282f75012afe8a7d9ad6f4a81"
+  },
+  "alert_set": {
+    "file": ".local\\eval\\alerts-external.jsonl",
+    "sha256": "f526733ae01da877b1d22fe7df62b7a4c045274337f0780afdc7d44f986cc5a3",
+    "built": {
+      "name": "external",
+      "built_at": "2026-12-07T15:04:12Z",
+      "routing": "| eval EventCode=tonumber(EventCode), host=coalesce(nullif(dataset_host,\"\"),\"N/A...",
+      "spl_sha256": {
+        "PS-001": "6ef17acebfd96cd840f86eef58bad382c2298455b67019c9e632dd3322e0292d",
+        "PERSIST-REVIEW": "fb9a17c546f74c4c10c940d228b8552934740777b9716290c0ba710694646c4a",
+        "CD-001": "68e9d66fb1759c3967d4dd1b3769669922c2d7836cae4ad7a97b301c59f0e963",
+        "BF-001": "2008e1d3170d554a9d188513f618d95f835c0e2951d651063a2791c5904c4183"
+      },
+      "manifest_sha256": "37d81c2b7db380785f8dbb58881616bbaceddf5a18c36ed722ccd0c1b64576f2",
+      "alerts": 6,
+      "datasets": [
+        {
+          "dataset_id": "SDWIN-201018195009",
+          "technique_ids": "T1003.001",
+          "target_rule": "CD-001",
+          "alerts_per_rule": {
+            "PS-001": 0,
+            "PERSIST-REVIEW": 0,
+            "CD-001": 3,
+            "BF-001": 0
+          },
+          "target_alerts": 3,
+          "matching_alerts": 3,
+          "detected": true
+        },
+        {
+          "dataset_id": "SDWIN-190319024742",
+          "technique_ids": "T1053.005",
+          "target_rule": "PERSIST-REVIEW",
+          "alerts_per_rule": {
+            "PS-001": 0,
+            "PERSIST-REVIEW": 2,
+            "CD-001": 0,
+            "BF-001": 0
+          },
+          "target_alerts": 2,
+          "matching_alerts": 2,
+          "detected": true
+        },
+        {
+          "dataset_id": "SDWIN-200722001847",
+          "technique_ids": "T1547.001",
+          "target_rule": "PERSIST-REVIEW",
+          "alerts_per_rule": {
+            "PS-001": 0,
+            "PERSIST-REVIEW": 1,
+            "CD-001": 0,
+            "BF-001": 0
+          },
+          "target_alerts": 1,
+          "matching_alerts": 1,
+          "detected": true
+        }
+      ]
+    }
+  },
+  "settings": {
+    "LLM_PROVIDER": "mock",
+    "LLM_MODEL": "deepseek-flash",
+    "LLM_TEMPERATURE": "0",
+    "LLM_MAX_TOKENS": "2000",
+    "LLM_TIMEOUT_SECONDS": "30",
+    "LLM_REASONING_EFFORT": "none",
+    "LLM_REDACT": "true",
+    "BASELINE_PROFILE": "week8",
+    "TRIAGE_DEADLINE_SECONDS": "40",
+    "ENRICHMENT_WINDOW_MINUTES": "5",
+    "ENRICHMENT_MAX_ROWS": "30",
+    "ENRICHMENT_MAX_FIELD_CHARS": "512",
+    "ENRICHMENT_TIMEOUT_SECONDS": "5",
+    "ENRICHMENT_INDEXES": "windows_sysmon,windows_powershell,windows_security,external_validation",
+    "SPLUNK_TLS_CHECK_HOSTNAME": "false"
+  },
+  "names_file": {
+    "present": true,
+    "entries": 12
+  },
+  "mask_markers": "on",
+  "marker_patterns": {
+    "version": "week8-markers-v1",
+    "sha256": "d79f2574fdb6d969f2f88013ceae4054f4f35b42e0534b381fbbdf254f6beb76"
+  },
+  "warmup_lookups": 3,
+  "finished_utc": "2026-12-07T15:04:22Z",
+  "runner": "evaluation/run_external_eval.py (run_triage_eval.py with an external alert loader)",
+  "external_samples": {
+    "x-0001": {
+      "dataset_id": "SDWIN-190319024742",
+      "target_rule": "PERSIST-REVIEW",
+      "matches_condition": true
+    },
+    "x-0002": {
+      "dataset_id": "SDWIN-190319024742",
+      "target_rule": "PERSIST-REVIEW",
+      "matches_condition": true
+    },
+    "x-0003": {
+      "dataset_id": "SDWIN-200722001847",
+      "target_rule": "PERSIST-REVIEW",
+      "matches_condition": true
+    },
+    "x-0004": {
+      "dataset_id": "SDWIN-201018195009",
+      "target_rule": "CD-001",
+      "matches_condition": true
+    },
+    "x-0005": {
+      "dataset_id": "SDWIN-201018195009",
+      "target_rule": "CD-001",
+      "matches_condition": true
+    },
+    "x-0006": {
+      "dataset_id": "SDWIN-201018195009",
+      "target_rule": "CD-001",
+      "matches_condition": true
+    }
+  }
+}

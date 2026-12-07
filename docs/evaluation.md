@@ -393,16 +393,22 @@ Tuần 8 chưa làm được mục này: cả 6.026 sự kiện OTRF đã nạp 
 
 **Kết quả** ([`external_validation.csv`](../evaluation/external_validation.csv)):
 
-| | SPL | A | B | B' |
-|---|---|---|---|---|
-| Recall mức dataset (k/n) | **3/3** | 1/3 | 2/3 | 2/3 |
-| Dataset có TP | cả ba | comsvcs | comsvcs, schtasks | comsvcs, Run key |
-| Alert kết luận `true_positive` | — | 1/6 | 2/6 | 2/5 (+1 lỗi schema) |
-| Alert kết luận `false_positive` | — | 0 | 0 | 0 |
-| Đúng technique / sub-technique | — | 6/6 / 5/6 | không có trường | 5/5 / 5/5 |
+Hai chỉ số dưới đây khác nhau và không được gộp:
 
-- SPL cho 6 alert (CD-001: 3; PERSIST-REVIEW: 2 và 1). Cả 6 alert khớp `detect_condition`.
-- Recall của các nhánh triage được tính theo dataset: dataset có ít nhất một alert được kết luận `true_positive`. Các alert còn lại là `needs_context`, không có alert nào bị đóng nhầm.
+- **Recall phát hiện (SPL), chỉ số v4 yêu cầu:** **3/3** dataset. SPL cho 6 alert (CD-001: 3; PERSIST-REVIEW: 2 và 1), và cả 6 đều khớp `detect_condition`.
+- **Triage đúng mức dataset:** một dataset được tính khi nhánh kết luận `true_positive` cho ít nhất một alert của dataset đó. Chỉ số này chỉ xét kết luận, không xét technique (technique báo riêng ở bảng dưới). Kết quả: A 1/3, B 2/3, B' 2/3. B và B' bằng nhau, và với n = 3 thì không có khác biệt nào để kết luận.
+
+| | A | B | B' |
+|---|---|---|---|
+| Triage đúng mức dataset (k/3) | 1 | 2 | 2 |
+| Dataset có TP | comsvcs | comsvcs, schtasks | comsvcs, Run key |
+| Alert kết luận `true_positive` | 1/6 | 2/6 | 2/5 (+1 lỗi schema) |
+| Alert kết luận `false_positive` | 0/6 | 0/6 | 0/5 |
+| Đúng technique / sub-technique (chứa đáp án) | 6/6 / 5/6 | không có trường | 5/5 / 5/5 |
+| Đúng sub-technique ở ID đầu tiên (top-1) | 5/6 | — | 5/5 |
+
+- Các alert không được kết luận TP đều là `needs_context`. Trên 17 lượt trả lời (6 alert × 3 nhánh, trừ 1 lỗi), không lượt nào là `false_positive`. Đây là một kiểm tra giống W2 nhưng ở ngoài lab, không phải tiêu chí.
+- B'- không chạy ngoài lab. Theo schema v4, nhánh không ngữ cảnh chỉ chạy trên log lab. Kết quả lab của B'- nằm ở holdout 2: 11/15 TP và 1 benign bị đóng.
 - A lấy technique từ bảng luật. Ở alert comsvcs được ghi `T1003` (technique cha), nên đúng technique nhưng sai sub-technique. B' trả trung bình 1,8 ID mỗi báo cáo.
 - Theo v4, mục này không báo severity, time-to-detect và tỷ lệ cảnh báo giả.
 
@@ -417,9 +423,13 @@ Tuần 8 chưa làm được mục này: cả 6.026 sự kiện OTRF đã nạp 
 | Lab holdout 2, B' (có ngữ cảnh) | 12/15 |
 | Ngoài lab, B' (không ngữ cảnh) | 2/5 |
 
-Mức thấp của B ngoài lab gần với B- trong lab hơn là với B trong lab. Điều này **phù hợp** với giả thuyết rằng chênh lệch đến từ việc thiếu ngữ cảnh. Với B', ablation trong lab cho thấy ngữ cảnh gần như không thay đổi kết quả (11/15 so với 12/15), nên mức 2/5 ngoài lab **chưa giải thích được** bằng ngữ cảnh. Có thể alert OTRF khác alert lab ở cách viết lệnh và tên tiến trình. Mẫu chỉ có 6 alert từ 3 dataset, nên đây vẫn là giả thuyết, không phải kết luận.
+Mức thấp của B ngoài lab gần với B- trong lab hơn là với B trong lab. Điều này **phù hợp với giả thuyết thiếu ngữ cảnh**, chưa phải bằng chứng. Với B', ablation trong lab cho thấy ngữ cảnh gần như không thay đổi kết quả (11/15 so với 12/15), nên mức 2/5 ngoài lab **chưa giải thích được** bằng ngữ cảnh. Có thể alert OTRF khác alert lab ở cách viết lệnh và tên tiến trình. Mẫu chỉ có 6 alert từ 3 dataset, nên đây vẫn là giả thuyết, không phải kết luận.
 
-**Giới hạn.** Chỉ có 3 dataset, đều do Empire hoặc PowerShell tạo ra. Không có dataset nào cho PS-001 hoặc BF-001. Microsoft Defender cách ly file alert ngoài vì nó chứa launcher Empire mã hóa base64, nên thư mục chứa file phải được loại trừ tạm thời khi chạy.
+**Giới hạn.**
+
+- Dataset OTRF được công bố từ năm 2019–2020, nên model (deepseek-flash) có thể đã thấy chúng khi huấn luyện. Vì vậy, kết quả của B và B' ngoài lab có thể lạc quan hơn thực tế.
+- Chỉ có 3 dataset, đều do Empire hoặc PowerShell tạo ra. Không có dataset nào cho PS-001 hoặc BF-001.
+- Microsoft Defender cách ly file alert ngoài vì nó chứa launcher Empire mã hóa base64, nên thư mục chứa file phải được loại trừ tạm thời khi chạy.
 
 ## 5. Nhận xét tổng quan
 

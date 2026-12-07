@@ -34,12 +34,13 @@ Một ca chỉ đạt khi mọi alert của cả 2 run được đếm đều đ
 | `bf-password-change-retry` (ambiguous, không tính) | -4 (-1..-3 báo riêng) | NC × 4 | — |
 
 - **`pr-config-backup-task`:** B' đóng được alert 4698, vì alert này chứa toàn bộ XML của task. Alert Sysmon 1 chỉ có dòng lệnh `schtasks.exe` thì B' vẫn để NC.
-- **Độ ổn định:** `ps-diag-collector` là ca duy nhất đạt, nhưng ở lần chạy ổn định, h2-0002 (run -1) cho FP ở 2/3 lần. Vậy kết quả "đạt" này cũng không chắc chắn.
+- **Độ ổn định:** `ps-diag-collector` đạt theo 2 lần chạy chính, đúng quy tắc. Nhưng ở các lần chạy lại, h2-0002 (run -1) chỉ cho FP ở 2/3 lần. Vì vậy 1/5 là **cận trên** của W1. Điều này làm kết luận "Không cải thiện" chắc hơn chứ không yếu đi.
 
 ### Báo thêm (không phải tiêu chí)
 
 - **W1 tính theo alert**, trên 14 alert của 5 ca rõ ràng: B' đóng 5, B'- đóng 1, B đóng 0. Các alert này tương quan theo cặp run, nên con số không độc lập.
 - **Ca ambiguous:** `bf-password-change-retry` được NC ở mọi nhánh. `cd-lsass-memory-report` không sinh alert nào, đúng như dự kiến.
+- **B'- (không ngữ cảnh, prompt `week9-v2`) trên holdout 2:** 11/15 TP trên attack, 0 attack bị đóng thành FP, đóng 1/18 benign (h2-0016). Đạt 0 ca W1.
 - **Alert unknown:** gồm code của runner trong lab và module Atomic Red Team. B' gọi 11/17 alert là TP, so với 3/17 ở B. Không alert nào bị gọi là FP.
 - **Độ ổn định:** B đổi kết luận ở 0/20 alert (thêm 1 lỗi schema), B' ở 2/20. Cả hai alert của B' đều là benign.
 
@@ -52,19 +53,32 @@ Một ca chỉ đạt khi mọi alert của cả 2 run được đếm đều đ
 | B' | 14/15 | 15/15 | 2,47 |
 | B (`week7-v4`) | không có trường | — | — |
 
-- Ở mức sub-technique, B' đúng nhiều hơn A.
-- B' liệt kê nhiều ID hơn (trung bình 2,47 so với 1,2). Theo quy tắc, chứa đáp án là đủ, nên một phần lợi thế có thể đến từ việc liệt kê nhiều.
+**Phân tích phụ, thêm sau khi có kết quả (không nằm trong quy tắc 2.3).** Theo quy tắc, chỉ cần danh sách chứa đáp án, nên nhánh liệt kê nhiều ID có lợi. Vì vậy tôi tính thêm hai chỉ số:
+
+| Nhánh | Top-1 đúng sub-technique | Top-1 đúng technique | Precision theo ID (sub-technique) | Precision theo ID (technique) |
+|---|---|---|---|---|
+| A | 10/15 | 15/15 | 12/18 | 17/18 |
+| B'- | 14/15 | 15/15 | 16/32 | 17/32 |
+| B' | 14/15 | 15/15 | 16/37 | 17/37 |
+
+- **Top-1 của B' vẫn là 14/15**, nên lợi thế ở mức sub-technique là thật, không phải do liệt kê nhiều.
+- **Cả 5 alert A sai đều do bảng tra:** h2-0038, -0039, -0041 (Atomic test 1) và h2-0046, -0047 (Atomic test 2) đều là alert CD-001 qua nhánh lệnh dump (Sysmon 1). Ở nhánh này, `splunk-config/mitre-mapping.csv` chỉ ghi technique cha `T1003`. A thua vì bảng tra thiếu chi tiết, không phải vì phân loại sai.
+- **Precision theo ID của B' thấp** (16/37), vì các ID thêm (ví dụ `T1105`, `T1027`, `T1218.011`) không nằm trong nhãn. Một số ID thêm có thể vẫn đúng với hành vi (download cradle có tải file), nhưng nhãn chỉ ghi technique chính, nên không chấm được.
+- **Alert duy nhất B' sai** là h2-0050 (brute force RDP): B' trả `T1110`, còn đáp án là `T1110.001`.
 
 ## 3. Kiểm chứng ngoài lab
 
 Đã điền 12 dòng vào [`external_validation.csv`](../evaluation/external_validation.csv): 3 dataset × (SPL, A, B, B'). Phần viết cho báo cáo nằm ở [evaluation.md mục 4](evaluation.md).
 
 - SPL phát hiện 3/3 dataset.
-- Recall mức dataset của các nhánh triage: A 1/3, B 2/3, B' 2/3.
-- Không alert ngoài nào bị đóng thành FP.
+- Triage đúng mức dataset (có ít nhất một kết luận TP): A 1/3, B 2/3, B' 2/3. B và B' bằng nhau; với n = 3 thì không có khác biệt nào để kết luận.
+- Không lượt trả lời nào là FP: 0/17 (6 alert × 3 nhánh, trừ 1 lỗi schema). Đây là kiểm tra giống W2, không phải tiêu chí.
+- Top-1 đúng sub-technique: A 5/6, B' 5/5.
+- B'- không chạy ngoài lab, vì theo schema v4 nhánh không ngữ cảnh chỉ chạy trên log lab. Kết quả lab của B'- nằm ở mục 1 và 2.
 - Chênh lệch giữa lab và ngoài lab:
-  - Với B: phù hợp với việc thiếu ngữ cảnh, vì ngoài lab B chạy như B-.
+  - Với B: phù hợp với giả thuyết thiếu ngữ cảnh, vì ngoài lab B chạy như B-.
   - Với B': chưa giải thích được.
+- Giới hạn: dataset OTRF công khai từ 2019–2020, nên model có thể đã thấy khi huấn luyện. Kết quả của B và B' ngoài lab có thể lạc quan hơn thực tế.
 
 ## 4. Việc tiếp theo (ngày 7)
 

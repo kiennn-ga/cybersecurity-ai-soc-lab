@@ -70,5 +70,55 @@ class Holdout3PlanTests(unittest.TestCase):
                 self.assertIsNone(re.search(rf"\b{word}\b", text), (case, word))
 
 
+class Holdout3ToolingTests(unittest.TestCase):
+    """Day 3: the label tools know holdout 3 before the freeze, so day 4 changes no frozen file."""
+
+    def test_every_planned_run_has_label_artefacts_that_match_its_script(self):
+        import sys
+        sys.path.insert(0, str(ROOT / "evaluation"))
+        import label_holdout as lh
+        plan = read_csv("holdout3_plan.csv")
+        for r in plan:
+            key = r["variant"]
+            if r["scenario"] == "credential-dumping":
+                key = re.match(r"h[23]?-cd-(atomic\d)-", r["run_id"]).group(1)
+            self.assertIn((r["run_kind"], key), lh.ARTEFACTS, r["run_id"])
+        self.assertIn("holdout3", lh.SPLIT_SETTINGS)
+        # S1 shares the host and minutes of the ctfmon repair, S2 the task path of the time
+        # resync: the artefacts tell the Run values apart; the run window tells the tasks apart.
+        alert = {"rule_id": "PERSIST-REVIEW",
+                 "CommandLine": "RegistrySet: HKU\\S-1-5-21-1\\Software\\Microsoft\\Windows\\CurrentVersion"
+                                "\\Run\\OneDriveSync -> x"}
+        s1 = lh.ARTEFACTS[("attack", "s1_user_run_beside_benign")]
+        ime = lh.ARTEFACTS[("benign", "pr-ime-run-repair")]
+        self.assertTrue(any(a.matches(alert) for a in s1))
+        self.assertFalse(any(a.matches(alert) for a in ime))
+
+    def test_split_is_known_to_check_labels_and_the_runner(self):
+        import sys
+        sys.path.insert(0, str(ROOT / "evaluation"))
+        import check_labels
+        import fill_holdout_runs
+        self.assertIn("holdout3", check_labels.SPLITS)
+        line = "[2026-12-09T01:00:00Z] BEGIN run_id=h3-benign-pr-wer-cleanup-task-1 host=WIN10-CLIENT"
+        self.assertEqual(fill_holdout_runs.LINE.match(line).group("run"), "h3-benign-pr-wer-cleanup-task-1")
+        runner = (ROOT / "evaluation" / "run_triage_eval.py").read_text(encoding="utf-8")
+        self.assertIn('"holdout3"', runner)
+
+    def test_freeze_hash_ignores_line_endings(self):
+        import sys
+        import tempfile
+        sys.path.insert(0, str(ROOT / "evaluation"))
+        import freeze_week10_config as fz
+        with tempfile.TemporaryDirectory() as tmp:
+            lf, crlf = Path(tmp) / "lf.py", Path(tmp) / "crlf.py"
+            lf.write_bytes(b"a = 1\nb = 2\n")
+            crlf.write_bytes(b"a = 1\r\nb = 2\r\n")
+            self.assertEqual(fz.sha256_text(lf), fz.sha256_text(crlf))
+            crlf.write_bytes(b"a = 1\r\nb = 3\r\n")
+            self.assertNotEqual(fz.sha256_text(lf), fz.sha256_text(crlf))
+            self.assertEqual(fz.sha256_text(Path(tmp) / "none"), "missing")
+
+
 if __name__ == "__main__":
     unittest.main()

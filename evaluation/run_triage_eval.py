@@ -121,7 +121,9 @@ BRANCHES = {"A": ("baseline", None, None), "B": ("llm", "true", "week7-v4"), "B-
             "C": ("llm", "true", "week9-v2")}
 GROUPED_BRANCHES = ("C",)
 # Week 9: the tuning set is the week 8 tuning and holdout splits together (plan 2.2).
-SPLIT_SOURCES = {"tuning9": ("tuning", "holdout")}
+SPLIT_SOURCES = {"tuning9": ("tuning", "holdout"),
+                 # Week 10: holdout 2 joins the tuning set (docs/ke-hoach-tuan-10-11.md, 2.3).
+                 "tuning10": ("tuning", "holdout", "holdout2")}
 HASHED_FILES = (
     "ai-service/baseline_triage.py", "ai-service/llm_client.py", "ai-service/redaction.py",
     "ai-service/splunk_context.py", "ai-service/schemas.py", "ai-service/main.py",
@@ -342,7 +344,7 @@ def run_one(client, recorder, item, branch, attempt, run_name, env_base, names,
 
 def activity_groups(items: list[dict]) -> dict[str, dict]:
     """sample_id -> its activity group (ai-service/activity_grouping.py). The group's
-    earliest alert is "sent"; it carries the other alerts' payloads. Groups are formed
+    representative (group_alerts puts it first) is "sent"; it carries the other alerts' payloads. Groups are formed
     over the alerts of this run only (a --sample-ids subset can split a group)."""
     ordered = sorted(items, key=lambda i: i["label"]["sample_id"])
     out = {}
@@ -389,7 +391,7 @@ def warm_up(client, items, env_base, count: int) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--split", required=True, choices=("tuning", "holdout", "holdout2", "safety", *SPLIT_SOURCES))
+    parser.add_argument("--split", required=True, choices=("tuning", "holdout", "holdout2", "holdout3", "safety", *SPLIT_SOURCES))
     parser.add_argument("--name", required=True, help="result folder name, e.g. tuning-mock-1")
     parser.add_argument("--alerts", type=Path, help="default .local/eval/alerts-<split>.jsonl")
     parser.add_argument("--branches", default="A,B-,B")

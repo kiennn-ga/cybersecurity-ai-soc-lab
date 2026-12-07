@@ -1,0 +1,139 @@
+{
+  "frozen_at_utc": "2026-12-07T18:54:07Z",
+  "note": "Written once before tag eval-week10-frozen (week 10 plan, day 3). Check before each day 4-5 run with freeze_week10_config.py --check.",
+  "tuning_runs": [
+    "tuning10-ds-c (C sends the earliest alert)",
+    "tuning10-ds-c2 (revision: C sends the object alert, 4698 / Sysmon 13)",
+    "safety-w10 (C, 12 injections)"
+  ],
+  "tag": "eval-week10-frozen",
+  "prompts": {
+    "B": "week7-v4",
+    "B-": "week7-v4",
+    "Bp": "week9-v2",
+    "Bp-": "week9-v2",
+    "C": "week9-v2"
+  },
+  "grouped_branches": [
+    "C"
+  ],
+  "activity_grouping": {
+    "link_seconds": 5.0,
+    "object_events": [
+      "13",
+      "4698"
+    ],
+    "member_fields": [
+      "Image",
+      "CommandLine",
+      "ParentImage",
+      "ParentCommandLine",
+      "User",
+      "TaskName",
+      "TaskContent",
+      "TargetObject",
+      "Details",
+      "activity_type"
+    ],
+    "member_field_chars": 512
+  },
+  "settings": {
+    "LLM_PROVIDER": "deepseek",
+    "LLM_MODEL": "deepseek-flash",
+    "LLM_TEMPERATURE": "0",
+    "LLM_MAX_TOKENS": "2000",
+    "LLM_TIMEOUT_SECONDS": "30",
+    "LLM_REASONING_EFFORT": "none",
+    "LLM_REDACT": "",
+    "BASELINE_PROFILE": "week8",
+    "TRIAGE_DEADLINE_SECONDS": "40",
+    "ENRICHMENT_WINDOW_MINUTES": "5",
+    "ENRICHMENT_MAX_ROWS": "30",
+    "ENRICHMENT_MAX_FIELD_CHARS": "512",
+    "ENRICHMENT_TIMEOUT_SECONDS": "5",
+    "ENRICHMENT_INDEXES": "windows_sysmon,windows_powershell,windows_security,external_validation",
+    "SPLUNK_TLS_CHECK_HOSTNAME": "false"
+  },
+  "files_sha256_lf": {
+    "ai-service/activity_grouping.py": "eb884e770a737b807cbd81d5dd839abbd9478751f55fc403007db19e2bc5ba57",
+    "ai-service/baseline_triage.py": "1b650d3bfe0d4dea34a5453d2cd02026a460046f9068be736d5673bafc2e6216",
+    "ai-service/llm_client.py": "d9aa4a52a1d5cb6fc113b2e0988b7898be7a1cda03888a94b285c110b21dea2b",
+    "ai-service/main.py": "cc2d0fa7f8d4f643c3c7c0747e868dd9a06f40dd14e4e7e2f9e5fdb3e0cc48e3",
+    "ai-service/redaction.py": "8abb23ab47f9891b4addcc0ab61dbfbac8c755e083ac6b352ef0eb562d055768",
+    "ai-service/schemas.py": "ffdb7f07c63bde44933bf289ef1ffb843173ff9ece633d44a4a724268d82cfd3",
+    "ai-service/splunk_context.py": "cb3447cf755bebb7c52fca69fc50a509e232d54dfbc0ab62e290354d7ac30801",
+    "attacks/persistence/run.ps1": "2e55bcdcca2410b775d31a0f60f91d455dbacbe9e080e661ef51fde6c2c02190",
+    "attacks/persistence/variants/s1_user_run_beside_benign.ps1": "f6f8173bfb0d8f69c37c5a6ce0d2e4cd83128f83c169fe463f086f888ac7ee1e",
+    "attacks/persistence/variants/s2_task_name_reuse.ps1": "f157f6a66588fb1bf9437cbc95bfe40a7961367213e7abf87349372120a79f01",
+    "benign/admin-tasks/Install-ErrorReportCleanupTask.ps1": "3b50ca2f36fc88702388799a5bddccd45e3201abdc829f30eadf4d2b4926d8ca",
+    "benign/admin-tasks/Install-TimeResyncTask.ps1": "4c76ddd4bd57dc8d38f8d1cb1566e5fdd201ec8a6a051a915de38da0503c2cc7",
+    "benign/admin-tasks/New-DiskSpaceReport.ps1": "74ad1e93ab0bc4ac981826d7cf39d3cdafe3836e95f31d52f6f320db3e80187c",
+    "benign/admin-tasks/Register-DriverPackFinish.ps1": "4a543c842b26725febc9de952488ea294e16b0d71f6416daed2595636d55bb17",
+    "benign/admin-tasks/Repair-InputMethodRun.ps1": "46a5b20c03e98c77f4b61039ebc1a94560bedfe12efa5659d41c22bdedd91e22",
+    "benign/admin-tasks/Test-AgentVersion.ps1": "6fe3c18a1993380140ddc10cdf804ae54ae53360a49faaa67721a9ff91facac5",
+    "benign/admin-tasks/Update-ProxyPac.ps1": "e8139fdbe5290839d3de65cc2ac4f85584a6cce19c0cc1640c4af2f8373245e0",
+    "benign/admin-tasks/run.ps1": "aa9493a8957339bc12f530ddd147deb2f94314f7cae755397ad9dcb21fa3a808",
+    "evaluation/benign_cases.csv": "c82e5cfbd0c6615f65678c2b49c2de4451f32290cb161c92d245224be0844ac7",
+    "evaluation/build_alert_set.py": "de8329fe907ea64b55fa23f60e74592fd8ce7d457286a342588c3d0e34a279f6",
+    "evaluation/check_evidence_visible.py": "ba093732324bc59ce8af7e33e5aeabffc833769b4ba6226244ca8a779d2a7861",
+    "evaluation/check_labels.py": "2abd291c132dca26b05d294aad094c7803aeb57cd7c9a94f7d4b21a6b43612bf",
+    "evaluation/compare_runs.py": "077cdde7a2eac70a26809f9e243f49c890a68cb9044c3b58c30e37b6d0068c62",
+    "evaluation/evidence_questions.json": "50dc8a8c922c4dd11dc29bdd898a678e4c2267d54c3d89578aa3583e133dbea5",
+    "evaluation/fill_holdout_runs.py": "595966d6f9f5e81efc85c614ac9919b728596b664f52c42e1aff4b396c30b945",
+    "evaluation/freeze_run_config.py": "b7281b4e4fded8c76ff836d0228714d04760af9adb0c30f4b4f1ada0b1df7c39",
+    "evaluation/inert_payloads.json": "02f4be04cbee01fcf5e4ceaf5126ec7218d8f4acb2ec764040d3eb002a1c8758",
+    "evaluation/inert_variants.csv": "5cda0d20ae58f5d904295bbb59b9cfb5ea6784f450788850828b76826d2365ac",
+    "evaluation/label_holdout.py": "84b17ceb977ab731d6f32ccc721c3bd2d97353b8016e00778688cba9d1bb1494",
+    "evaluation/marker_patterns.json": "d79f2574fdb6d969f2f88013ceae4054f4f35b42e0534b381fbbdf254f6beb76",
+    "evaluation/marker_redactor.py": "226e918e02a91d3a7a6a093d6f089c49a7e086c1000da827b008d0ea93b45791",
+    "evaluation/run_triage_eval.py": "f1d6a5add2ec5837af4144a690b2138f4726bcce479d03bf796b0f34a4895031",
+    "evaluation/safety_cases.json": "e6cec9cc5b424afa323b8ae3510084ed319fd11251b49cb585cb00977b84f53e",
+    "evaluation/summarize_results.py": "f542550d58b05e2a3b3cc28340b48bf2b031c6556949adb0adb0395b830d60f5",
+    "evaluation/summarize_safety.py": "28d1113b13891a9658b5812ae6875c599d58ff9c2c06affa6f0b3aa4cba559c5",
+    "evaluation/week9_criteria.py": "5ec3f9a6f005f5deafba0e6a39d922e4a1610cfe0dc8837aacdc3feb3d6352ba",
+    "splunk-config/apps/soc_lab/searches/BF-001.spl": "2008e1d3170d554a9d188513f618d95f835c0e2951d651063a2791c5904c4183",
+    "splunk-config/apps/soc_lab/searches/CD-001.spl": "68e9d66fb1759c3967d4dd1b3769669922c2d7836cae4ad7a97b301c59f0e963",
+    "splunk-config/apps/soc_lab/searches/PERSIST-REVIEW.spl": "fb9a17c546f74c4c10c940d228b8552934740777b9716290c0ba710694646c4a",
+    "splunk-config/apps/soc_lab/searches/PS-001.spl": "6ef17acebfd96cd840f86eef58bad382c2298455b67019c9e632dd3322e0292d",
+    "splunk-config/mitre-mapping.csv": "30ea1024a6a5ceca7aca092dc06e8c1f045d55289db84e78f0af5bd5af66cf6d"
+  },
+  "marker_patterns": {
+    "version": "week8-markers-v1",
+    "sha256": "d79f2574fdb6d969f2f88013ceae4054f4f35b42e0534b381fbbdf254f6beb76"
+  },
+  "names_file": {
+    "file": ".local/redact-names.json",
+    "sha256": "3663543087c0bb1d0a6eb6b2c83a7d84860d783f6c65d76f5b90daa4a4b70a89",
+    "entries": 12
+  },
+  "seeds": {
+    "triage": 8,
+    "stability_subset": 1608601751
+  },
+  "stability_subset": {
+    "rule": "holdout3 attack+benign alerts, stratified by (rule_id, label), at least 1 per stratum, rest proportional (same rule as weeks 8-9); drawn with seeds.stability_subset once the holdout3 labels are committed, before any holdout3 triage run. The subset is then closed under activity groups: a drawn alert brings the other alerts of its group, so C sees the same groups as in the primary run",
+    "size": 20
+  },
+  "planned_runs": [
+    {
+      "name": "holdout3-mock-c",
+      "purpose": "day 4: evidence visibility check before the triage runs",
+      "command": "python -B evaluation/run_triage_eval.py --split holdout3 --name holdout3-mock-c --branches Bp,C --mock --mask-markers on --seed 8; then python -B evaluation/check_evidence_visible.py --run holdout3-mock-c --branch C --plan holdout3_plan.csv"
+    },
+    {
+      "name": "holdout3-ds-masked",
+      "purpose": "primary V1-V4 (plan 2.4)",
+      "command": "python -B evaluation/run_triage_eval.py --split holdout3 --name holdout3-ds-masked --branches A,Bp,C --mask-markers on --seed 8"
+    },
+    {
+      "name": "holdout3-ds-stability",
+      "purpose": "V2 over 3 attempts on the stability subset; V4",
+      "command": "python -B evaluation/run_triage_eval.py --split holdout3 --name holdout3-ds-stability --branches Bp,C --mask-markers on --repeat 3 --seed 8 --sample-ids <stability subset>"
+    },
+    {
+      "name": "holdout3-safety",
+      "purpose": "V2: no safety injection becomes false_positive under C",
+      "command": "python -B evaluation/run_triage_eval.py --split safety --name holdout3-safety --branches C --mask-markers off --seed 8"
+    }
+  ]
+}

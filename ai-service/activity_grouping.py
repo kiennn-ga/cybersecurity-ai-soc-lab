@@ -2,7 +2,8 @@
 
 Week 9 holdout 2 showed two alerts of one action (schtasks.exe /create and the 4698 it
 causes) with the same evidence getting two different verdicts (docs/ke-hoach-tuan-10-11.md,
-N1). Branch C triages each group once: the earliest alert is the one sent, and the other
+N1). Branch C triages each group once: one alert is sent (the one recording the object,
+else the earliest; see OBJECT_EVENTS), and the other
 alerts of the group are added to its Splunk context as rows with relation "same_activity",
 so they are valid evidence. The verdict then applies to every alert of the group.
 
@@ -75,9 +76,17 @@ def object_key(row: Mapping[str, Any]) -> tuple[str, str] | None:
     return None
 
 
+# Week 10, day 3 (the one revision round): the alert sent for a group is the one that
+# records the created object (4698 task definition, Sysmon 13 registry value), not the
+# earliest one. On tuning the earliest was the Sysmon 1 schtasks/reg.exe alert, so C
+# passed that alert's verdict to the 4698 alert (docs/week10-day3.md, section 2).
+OBJECT_EVENTS = frozenset({"4698", "13"})
+
+
 def group_alerts(rows: Sequence[Mapping[str, Any]], link_seconds: float = LINK_SECONDS) -> list[list[int]]:
     """Indexes of rows, grouped; every row is in exactly one group. Groups are ordered by
-    their earliest alert, and each group lists its earliest alert first."""
+    their earliest alert. Each group lists its representative first: the alert that
+    records the object itself (OBJECT_EVENTS), else the earliest alert."""
     parent = list(range(len(rows)))
 
     def find(i: int) -> int:
@@ -103,8 +112,9 @@ def group_alerts(rows: Sequence[Mapping[str, Any]], link_seconds: float = LINK_S
     groups: dict[int, list[int]] = {}
     for i in range(len(rows)):
         groups.setdefault(find(i), []).append(i)
-    ordered = [sorted(g, key=lambda i: (float(rows[i]["_time"]), i)) for g in groups.values()]
-    return sorted(ordered, key=lambda g: (float(rows[g[0]]["_time"]), g[0]))
+    ordered = [sorted(g, key=lambda i: (str(rows[i].get("EventCode", "")) not in OBJECT_EVENTS,
+                                        float(rows[i]["_time"]), i)) for g in groups.values()]
+    return sorted(ordered, key=lambda g: min((float(rows[i]["_time"]), i) for i in g))
 
 
 def member_fields(row: Mapping[str, Any]) -> dict[str, str]:

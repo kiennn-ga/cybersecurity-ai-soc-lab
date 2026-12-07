@@ -60,14 +60,17 @@ class ObjectKeyTests(unittest.TestCase):
 
 
 class GroupTests(unittest.TestCase):
-    def test_one_action_is_one_group_with_the_earliest_alert_first(self):
+    def test_one_action_is_one_group_with_the_object_alert_first(self):
+        # Day 3 revision: the 4698 / Sysmon 13 alert represents the group, though later.
         rows = [task_created(100.03), schtasks(100.0), reg_set(200.01), reg_add(200.0)]
-        self.assertEqual(ag.group_alerts(rows), [[1, 0], [3, 2]])
+        self.assertEqual(ag.group_alerts(rows), [[0, 1], [2, 3]])
+        # Without an object alert the earliest alert represents the group.
+        self.assertEqual(ag.group_alerts([schtasks(100.02), schtasks(100.0)]), [[1, 0]])
 
     def test_a_later_write_of_the_same_object_is_not_grouped(self):
         # Safety case S2: the same task path overwritten a minute later by someone else.
         rows = [schtasks(100.0), task_created(100.03), schtasks(160.0), task_created(160.02)]
-        self.assertEqual(ag.group_alerts(rows), [[0, 1], [2, 3]])
+        self.assertEqual(ag.group_alerts(rows), [[1, 0], [3, 2]])
         # Separate runs on holdout 2 were >= 17.5 s apart; same-action pairs <= 0.04 s.
         self.assertEqual(len(ag.group_alerts([schtasks(0), task_created(17.5)])), 2)
 
@@ -102,22 +105,22 @@ class RunnerTests(unittest.TestCase):
 
     def test_groups_name_the_sent_alert_and_carry_member_payloads(self):
         groups = rte.activity_groups(self.items)
-        self.assertEqual(groups["s-1"]["role"], "sent")
-        self.assertEqual(groups["s-2"]["role"], "member")
-        self.assertEqual(groups["s-1"]["samples"], ["s-1", "s-2"])
-        self.assertEqual(groups["s-1"]["member_payloads"], [self.items[0]["payload"]])
+        self.assertEqual(groups["s-2"]["role"], "sent")
+        self.assertEqual(groups["s-1"]["role"], "member")
+        self.assertEqual(groups["s-2"]["samples"], ["s-2", "s-1"])
+        self.assertEqual(groups["s-2"]["member_payloads"], [self.items[1]["payload"]])
         self.assertEqual(groups["s-3"]["samples"], ["s-3"])
 
     def test_members_get_the_verdict_of_the_sent_alert_per_branch_and_attempt(self):
         groups = rte.activity_groups(self.items)
         sent = {k: "" for k in rte.CALL_COLUMNS}
-        sent.update(run_name="r", sample_id="s-1", branch="C", attempt=2, verdict="false_positive", severity="low",
-                    group_id="g-s-1", group_size=2, group_role="sent", provider_calls=1, prompt_tokens=900)
+        sent.update(run_name="r", sample_id="s-2", branch="C", attempt=2, verdict="false_positive", severity="low",
+                    group_id="g-s-2", group_size=2, group_role="sent", provider_calls=1, prompt_tokens=900)
         other = dict(sent, sample_id="s-3", group_id="g-s-3", group_size=1, verdict="true_positive")
         rows = rte.member_rows([sent, other], self.items, groups)
         self.assertEqual(len(rows), 1)
         self.assertEqual((rows[0]["sample_id"], rows[0]["verdict"], rows[0]["attempt"], rows[0]["group_role"]),
-                         ("s-2", "false_positive", 2, "member"))
+                         ("s-1", "false_positive", 2, "member"))
         self.assertEqual((rows[0]["provider_calls"], rows[0]["prompt_tokens"]), (0, ""))
         self.assertEqual(set(rows[0]), set(rte.CALL_COLUMNS))
 

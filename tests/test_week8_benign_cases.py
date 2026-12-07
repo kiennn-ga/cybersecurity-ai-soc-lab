@@ -29,7 +29,8 @@ class HoldoutPlanTests(unittest.TestCase):
         plan = [r for r in read_csv("holdout_plan.csv") if r["run_kind"] == "benign"]
         cases = [r["variant"] for r in read_csv("benign_cases.csv")]
         # Two runs per case, plus a replacement run for each run reported as deviating from its design.
-        replaced = {r["run_id"] for r in read_csv("holdout_deviations.csv") if r["action"] == "report_as_ambiguous"}
+        replaced = {r["run_id"] for r in read_csv("holdout_deviations.csv")
+                    if r["action"] == "report_as_ambiguous" and r["run_id"].startswith("h-")}  # h2-: week 9
         extra = {f"{run_id.rsplit('-', 1)[0]}-3" for run_id in replaced}
         self.assertEqual(sorted(r["run_id"] for r in plan),
                          sorted([f"h-benign-{c}-{n}" for c in cases for n in (1, 2)] + list(extra)))
@@ -83,8 +84,14 @@ class Holdout2PlanTests(unittest.TestCase):
     def test_cases_are_new_with_two_runs_each(self):
         cases = {r["variant"] for r in self.benign}
         self.assertFalse(cases & {r["variant"] for r in read_csv("benign_cases.csv")})
-        self.assertEqual(sorted(r["run_id"] for r in self.benign),
+        # A replacement run (-3 and up) is allowed only when its notes name the run it replaces,
+        # as in week 8 (holdout_deviations.csv).
+        planned = [r for r in self.benign if r["run_id"].rsplit("-", 1)[1] in ("1", "2")]
+        replacements = [r for r in self.benign if r not in planned]
+        self.assertEqual(sorted(r["run_id"] for r in planned),
                          sorted(f"h2-benign-{c}-{n}" for c in cases for n in (1, 2)))
+        for r in replacements:
+            self.assertRegex(r["notes"], r"replaces run -[12] ")
 
     def test_enough_clear_cases_each_with_evidence_and_every_rule_covered(self):
         by_case = {r["variant"]: r for r in self.benign}

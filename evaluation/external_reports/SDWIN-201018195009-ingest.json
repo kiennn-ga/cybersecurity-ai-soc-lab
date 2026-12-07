@@ -1,0 +1,15 @@
+{
+  "dataset_id": "SDWIN-201018195009",
+  "source": "otrf_SDWIN-201018195009_normalized.jsonl",
+  "normalized_sha256": "a8f0c60c1c1c31b7e0e9d1eac6ecd8519cfc60095d38606a4e86c63ecc4b9fe8",
+  "expected_events": 184,
+  "source_events": 184,
+  "outcome": "INGEST_COUNT_CONFIRMED",
+  "index": "external_validation",
+  "sourcetype": "_json",
+  "host": "external-holdout-input",
+  "method": "Splunk Web upload (Settings > Add Data > Upload), default _json settings, by the author",
+  "count_query": "index=external_validation earliest=0 latest=now | stats count BY source",
+  "verified_at_utc": "2026-12-07T07:26:31Z",
+  "detection_rules_changed": false
+}

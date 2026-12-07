@@ -20,6 +20,22 @@ Theo [kế hoạch tuần 9–10](../docs/ke-hoach-tuan-9-10.md), mục 2.1. Ba 
 - **Đóng băng SPL:** tag `spl-frozen-v1` trỏ vào `2cbb084`. 4 file trong `splunk-config/apps/soc_lab/searches/` không đổi kể từ commit đó, và khớp hash trong `evaluation/run_config.json` của tuần 8.
 - **Chấm technique:** theo kế hoạch tuần 9–10, mục 2.3.
 
+### Nạp dữ liệu (ngày 2, 2026-12-07)
+
+- **Chuẩn bị:** dùng `evaluation/prepare_external.py <dataset_id>`. Script kiểm hash archive với manifest, rồi chuyển JSON của OTRF thành JSONL. Các field dạng scalar được giữ nguyên; script thêm `EventCode`, `event_epoch`, `dataset_host` và `source_line`. Số đếm được ghi ở `external_reports/<id>-prepare.json`.
+- **Nạp:** upload qua Splunk Web vào index `external_validation`, sourcetype `_json`, host `external-holdout-input`. Số event đếm được ghi ở `external_reports/<id>-ingest.json`.
+
+| dataset_id | Dòng chuẩn bị | Event trong Splunk |
+|---|---|---|
+| SDWIN-201018195009 | 184 | 184 |
+| SDWIN-200722001847 | 657 | 657 |
+| SDWIN-190319024742 | 1297 | 1289 |
+
+- **Event bị cắt và bị thiếu:** Splunk cắt mỗi event ở 10.000 byte (`TRUNCATE` mặc định). Các dòng dài hơn mức đó mất field JSON, và với dataset schtasks thì có 8 dòng không vào Splunk.
+  - Mọi dòng bị ảnh hưởng đều là log pipeline PowerShell (800/4103), trừ một dòng Sysmon 13 ghi `CurrentVersion\Debug`, không phải khóa Run.
+  - Không event nào thuộc loại luật kiểm cần: Sysmon 1, Sysmon 13 trên khóa Run, Security 4698, Sysmon 10. Riêng dataset schtasks, số Sysmon 1 (1), Sysmon 13 (24) và 4698 (1) đều khớp. Vì vậy không nạp lại, để tránh trùng event.
+- **Microsoft Defender** cách ly file JSONL của dataset schtasks, vì trong log có launcher Empire mã hóa base64. Lúc chuẩn bị và upload, thư mục `evaluation/cache` được thêm tạm vào danh sách loại trừ của Defender; upload xong thì gỡ.
+
 ## Pilot tuần 4 (lịch sử)
 
 external_validation_manifest.csv đã có một pilot OTRF SDWIN-190518202151/T1003.001, revision và hash archive thực tế, license MIT và exposure=pilot_reviewed. Đã nạp 6026 events vào external_validation; QC/mapping và pipeline credential đã chạy, trả 1 dòng ưu tiên/2 review. Không là DR/FPR hoặc đánh giá độc lập. Xem [PILOT-OTRF.md](PILOT-OTRF.md) cho ngày tải, mapping, kết quả và giới hạn. external_validation.csv cũ là khung khác, không bị ghi đè.

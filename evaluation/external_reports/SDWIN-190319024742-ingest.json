@@ -1,0 +1,16 @@
+{
+  "dataset_id": "SDWIN-190319024742",
+  "source": "otrf_SDWIN-190319024742_normalized.jsonl",
+  "normalized_sha256": "a0ad25228a6c8beeedfd979422eefdc3b7735e55b122b894417f720e1e42d5d2",
+  "expected_events": 1297,
+  "source_events": 1289,
+  "outcome": "INGEST_COUNT_SHORT_KNOWN_CAUSE",
+  "index": "external_validation",
+  "sourcetype": "_json",
+  "host": "external-holdout-input",
+  "method": "Splunk Web upload (Settings > Add Data > Upload), default _json settings, by the author",
+  "count_query": "index=external_validation earliest=0 latest=now | stats count BY source",
+  "verified_at_utc": "2026-12-07T07:26:31Z",
+  "detection_rules_changed": false,
+  "note": "1297 lines, 1289 events. 62 lines exceed 10000 bytes, all PowerShell 800/4103. In Splunk, 54 are cut at 10000 bytes with no JSON fields (dataset_channel empty: 29 x 4103, 25 x 800) and 8 are missing. Every other channel/EventCode count matches the prepare report, including Sysmon 1 = 1, Sysmon 13 = 24 and Security 4698 = 1. PERSIST-REVIEW and its context query read only Sysmon 1/13 and 4698, so the detection check is unaffected. Not re-ingested, to avoid duplicate events."
+}

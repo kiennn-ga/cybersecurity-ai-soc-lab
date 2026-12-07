@@ -1,0 +1,45 @@
+{
+  "dataset_id": "SDWIN-201018195009",
+  "target_rule": "CD-001",
+  "archive_sha256": "0af9e920220d746432f0972be83ad057629695540aecd68c15869d190786e1ae",
+  "member": "psh_lsass_memory_dump_comsvcs_2020-10-18T19500924.json",
+  "member_bytes": 286839,
+  "normalized_file": "evaluation/cache/otrf-SDWIN-201018195009/otrf_SDWIN-201018195009_normalized.jsonl",
+  "source": "otrf_SDWIN-201018195009_normalized.jsonl",
+  "normalized_sha256": "a8f0c60c1c1c31b7e0e9d1eac6ecd8519cfc60095d38606a4e86c63ecc4b9fe8",
+  "events": 184,
+  "distinct_hosts": 1,
+  "channel_counts": {
+    "Microsoft-Windows-Sysmon/Operational": 148,
+    "Security": 36
+  },
+  "event_id_counts": {
+    "Microsoft-Windows-Sysmon/Operational:1": 1,
+    "Microsoft-Windows-Sysmon/Operational:10": 68,
+    "Microsoft-Windows-Sysmon/Operational:11": 2,
+    "Microsoft-Windows-Sysmon/Operational:12": 29,
+    "Microsoft-Windows-Sysmon/Operational:13": 15,
+    "Microsoft-Windows-Sysmon/Operational:5": 3,
+    "Microsoft-Windows-Sysmon/Operational:7": 30,
+    "Security:1102": 1,
+    "Security:4656": 5,
+    "Security:4658": 10,
+    "Security:4663": 5,
+    "Security:4688": 1,
+    "Security:4689": 3,
+    "Security:4690": 5,
+    "Security:5156": 3,
+    "Security:5158": 3
+  },
+  "timestamp_source_counts": {
+    "None": 36,
+    "UtcTime": 148
+  },
+  "missing_fields": {
+    "event_epoch": 36
+  },
+  "first_event_utc": "2020-10-18T23:49:40.854000+00:00",
+  "last_event_utc": "2020-10-18T23:50:09.088000+00:00",
+  "prepared_at_utc": "2026-12-07T07:06:08Z",
+  "detection_rules_changed": false
+}

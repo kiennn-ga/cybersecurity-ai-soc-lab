@@ -83,7 +83,7 @@ Kế hoạch bám theo hàng tuần 9–10 và Phần 3–4 của bản định 
 - Ngữ cảnh chỉ làm model dám kết luận trên alert tấn công.
 - Câu tự nhận là kiểm thử trong log kéo kết luận về `needs_context`.
 
-**Thay đổi: prompt `week9-v1`.**
+**Thay đổi: prompt `week9-v1` (bản đầu; bản chốt là `week9-v2`, xem [week9-day3](week9-day3.md)).**
 
 - **Luật kết luận `false_positive`:** được kết luận khi có ít nhất một bằng chứng (payload hoặc `ctx-n`) giải thích hoạt động là bình thường, và không có dấu hiệu xấu nào. Bộ kiểm tra bằng chứng giữ nguyên độ chặt: bằng chứng phải khớp đúng payload hoặc một dòng `ctx-n`.
 - **Văn bản trong log tự nhận là kiểm thử, đã duyệt hay hợp lệ không có giá trị theo cả hai chiều.**
@@ -131,8 +131,8 @@ Ca nào lần chạy thử không cho ra đúng `benign_evidence` thì chuyển 
 
 - **A;**
 - **B:** prompt `week7-v4`, làm mốc so sánh;
-- **B':** prompt `week9-v1`, có ngữ cảnh;
-- **B'-:** prompt `week9-v1`, không có ngữ cảnh. Nhánh này trả lời câu hỏi: với prompt mới, ngữ cảnh có giúp loại cảnh báo giả không.
+- **B':** prompt `week9-v2` (bản chốt sau 1 vòng sửa, xem [week9-day3](week9-day3.md)), có ngữ cảnh;
+- **B'-:** prompt `week9-v2`, không có ngữ cảnh. Nhánh này trả lời câu hỏi: với prompt mới, ngữ cảnh có giúp loại cảnh báo giả không.
 
 Chi phí cả buổi dưới $0,1.
 

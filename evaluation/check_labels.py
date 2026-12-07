@@ -30,7 +30,7 @@ GROUND_TRUTH_COLUMNS = (
     "labeled_at_utc", "notes",
 )
 SPLITS = {"tuning", "holdout", "safety", "holdout2", "holdout3"}  # holdout2: week 9, holdout3: week 10
-SOURCES = {"historical-lab", "week8-vm", "week9-vm", "synthetic"}
+SOURCES = {"historical-lab", "week8-vm", "week9-vm", "week10-vm", "synthetic"}
 ATTACK_SCENARIOS = {"powershell", "persistence", "credential-dumping", "bruteforce-rdp-smb"}
 RULES = {"PS-001", "PERSIST-REVIEW", "CD-001", "BF-001"}
 LABELS = {"attack", "benign", "unknown"}

@@ -379,7 +379,47 @@ Chạy bộ SPL cốt lõi + cả hai nhánh triage (AI/baseline) trên log th�
 
 Kết quả chi tiết: [`../evaluation/external_validation.csv`](../evaluation/external_validation.csv).
 
-**Chưa làm ở tuần 8.** Đây là mục cắt số 1 trong kế hoạch, chuyển sang tuần 9. Cả 6.026 sự kiện OTRF đã nạp có cùng `_time`, nên cần nạp lại có thời gian gốc trước khi chạy CD-001 qua các nhánh.
+Tuần 8 chưa làm được mục này: cả 6.026 sự kiện OTRF đã nạp khi đó có cùng `_time`. Tuần 9 làm lại như sau (chi tiết ở [week9-day5](week9-day5.md) và [week9-day6](week9-day6.md)).
+
+**Dữ liệu.** Ba dataset OTRF được chốt trong [`external_validation_manifest.csv`](../evaluation/external_validation_manifest.csv) trước khi mở file nén. Điều kiện phát hiện (`detect_condition`) cũng được ghi từ ngày 1, chỉ dựa trên metadata. Dataset pilot của tuần 6 đã bị lộ nên bị loại.
+
+| Dataset | Technique công bố | Luật đích |
+|---|---|---|
+| SDWIN-201018195009 (comsvcs MiniDump) | T1003.001 | CD-001 |
+| SDWIN-190319024742 (Empire schtasks) | T1053.005 | PERSIST-REVIEW |
+| SDWIN-200722001847 (Empire Run key) | T1547.001 | PERSIST-REVIEW |
+
+**Cách chạy.** Bốn luật SPL đã đóng băng (`spl-frozen-v1`) chạy qua REST trên index `external_validation`. Chỉ dòng nguồn được thay: mỗi sự kiện nhận index lab tương ứng với kênh log của nó, `host` lấy từ `dataset_host` và `_time` lấy từ `event_epoch`. Logic luật không đổi, nên không có cột "luật đã chỉnh". Các alert sau đó đi qua A, B (prompt `week7-v4`) và B' (prompt `week9-v2`) với cấu hình `eval-week9-frozen`.
+
+**Kết quả** ([`external_validation.csv`](../evaluation/external_validation.csv)):
+
+| | SPL | A | B | B' |
+|---|---|---|---|---|
+| Recall mức dataset (k/n) | **3/3** | 1/3 | 2/3 | 2/3 |
+| Dataset có TP | cả ba | comsvcs | comsvcs, schtasks | comsvcs, Run key |
+| Alert kết luận `true_positive` | — | 1/6 | 2/6 | 2/5 (+1 lỗi schema) |
+| Alert kết luận `false_positive` | — | 0 | 0 | 0 |
+| Đúng technique / sub-technique | — | 6/6 / 5/6 | không có trường | 5/5 / 5/5 |
+
+- SPL cho 6 alert (CD-001: 3; PERSIST-REVIEW: 2 và 1). Cả 6 alert khớp `detect_condition`.
+- Recall của các nhánh triage được tính theo dataset: dataset có ít nhất một alert được kết luận `true_positive`. Các alert còn lại là `needs_context`, không có alert nào bị đóng nhầm.
+- A lấy technique từ bảng luật. Ở alert comsvcs được ghi `T1003` (technique cha), nên đúng technique nhưng sai sub-technique. B' trả trung bình 1,8 ID mỗi báo cáo.
+- Theo v4, mục này không báo severity, time-to-detect và tỷ lệ cảnh báo giả.
+
+**Chênh lệch giữa lab và ngoài lab: giải thích bằng ablation.** Dịch vụ chỉ truy vấn ngữ cảnh trong các index của lab (`splunk_context.py`), nên ngoài lab B và B' không có dòng ngữ cảnh nào. Kế hoạch dự kiến truy vấn cả index `external_validation`, nhưng việc này không làm được vì file đó đã đóng băng. Do đó, ngoài lab, B thực chất chạy trong điều kiện của B-.
+
+| Điều kiện | Tỷ lệ TP trên alert attack |
+|---|---|
+| Lab tuần 8, B- (không ngữ cảnh, `week7-v4`) | 2/30 |
+| Lab tuần 8, B (có ngữ cảnh) | 22/30 |
+| Ngoài lab, B (không ngữ cảnh) | 2/6 |
+| Lab holdout 2, B'- (không ngữ cảnh, `week9-v2`) | 11/15 |
+| Lab holdout 2, B' (có ngữ cảnh) | 12/15 |
+| Ngoài lab, B' (không ngữ cảnh) | 2/5 |
+
+Mức thấp của B ngoài lab gần với B- trong lab hơn là với B trong lab. Điều này **phù hợp** với giả thuyết rằng chênh lệch đến từ việc thiếu ngữ cảnh. Với B', ablation trong lab cho thấy ngữ cảnh gần như không thay đổi kết quả (11/15 so với 12/15), nên mức 2/5 ngoài lab **chưa giải thích được** bằng ngữ cảnh. Có thể alert OTRF khác alert lab ở cách viết lệnh và tên tiến trình. Mẫu chỉ có 6 alert từ 3 dataset, nên đây vẫn là giả thuyết, không phải kết luận.
+
+**Giới hạn.** Chỉ có 3 dataset, đều do Empire hoặc PowerShell tạo ra. Không có dataset nào cho PS-001 hoặc BF-001. Microsoft Defender cách ly file alert ngoài vì nó chứa launcher Empire mã hóa base64, nên thư mục chứa file phải được loại trừ tạm thời khi chạy.
 
 ## 5. Nhận xét tổng quan
 

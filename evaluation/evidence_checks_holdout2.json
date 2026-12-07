@@ -1,0 +1,8 @@
+{
+  "_about": "Written on 2026-12-08, after the week 9 results, to test check_evidence_visible.py on holdout 2 (now tuning data). Each list holds the key strings of the case's registered benign_evidence (holdout2_plan.csv). This file is not a registration; holdout 3 registers its checks in the plan's evidence_checks column before the session.",
+  "ps-ca-cert-unpack": ["X509Certificate2", "(?i)thumbprint"],
+  "ps-release-notes-save": ["DownloadFile", "Get-FileHash"],
+  "ps-diag-collector": ["(?i)-File", "Program Files", "(?i)ipconfig"],
+  "pr-config-backup-task": ["(?i)setup\\.cmd", "(?i)robocopy"],
+  "pr-staging-cleanup-runonce": ["RunOnce", "(?i)rmdir"]
+}

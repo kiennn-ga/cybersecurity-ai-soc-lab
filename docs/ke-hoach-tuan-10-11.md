@@ -17,7 +17,7 @@ Viết ngày 08/12/2026, sau khi tuần 9 kết luận "Không cải thiện" ([
 | # | Nguyên nhân | Ca | Hướng xử lý |
 |---|---|---|---|
 | N1 | **Không nhất quán:** hai alert của cùng một hoạt động có cùng bằng chứng nhưng nhận hai kết luận khác nhau | `pr-config-backup-task` (4698 → FP, Sysmon 1 → NC); độ dao động của `ps-diag-collector` | Triage theo **hoạt động**, không theo từng alert |
-| N2 | **Bằng chứng không hiện ra:** `benign_evidence` có trong thiết kế ca, nhưng không có trong payload hay ngữ cảnh mà model nhận | `ps-release-notes-save`, `pr-staging-cleanup-runonce` | Sửa khâu **kiểm ca trước holdout**, không sửa model |
+| N2 | **Bằng chứng đã đăng ký không trả lời câu hỏi analyst sẽ hỏi:** phần đăng ký có hiện ra, nhưng model hỏi thêm "tải từ đâu?" hoặc "ai tạo khóa này?", và dữ liệu không có câu trả lời (sửa ngày 08/12: bản đầu ghi nhầm là "không hiện ra") | `ps-release-notes-save`, `pr-staging-cleanup-runonce` | Sửa khâu **kiểm ca trước holdout** bằng câu hỏi chuẩn theo luật, không sửa model |
 | N3 | **Ngữ cảnh nhiễu:** ngữ cảnh lấy theo máy và khoảng thời gian, nên kéo vào hoạt động khác | `ps-ca-cert-unpack` run -1 | Lọc ngữ cảnh theo **cây tiến trình** |
 
 **Không chọn ở vòng này**, kèm lý do:
@@ -48,12 +48,24 @@ Prompt giữ nguyên `week9-v2`, để mọi khác biệt giữa C và B' đến
 
 ### 2.2. Sửa khâu kiểm ca trước holdout (N2)
 
-Ở buổi chạy thử, ngoài việc đếm alert, mỗi ca rõ ràng phải qua **kiểm tra hiển thị bằng chứng**. Script mới `check_evidence_visible.py`:
+Ở buổi chạy thử, ngoài việc đếm alert, mỗi ca rõ ràng phải qua **kiểm tra hiển thị bằng chứng**, bằng script [`check_evidence_visible.py`](../evaluation/check_evidence_visible.py). Script đọc **đúng nguyên văn tin nhắn gửi cho model** (đã che danh tính và marker), lấy từ `reports.jsonl` của một lượt `--mock`, nên không tốn API. Nó kiểm hai lớp:
 
-- dựng payload và ngữ cảnh đúng như model sẽ nhận (đã che danh tính và marker);
-- kiểm rằng chuỗi hoặc trường ghi trong `benign_evidence` có xuất hiện trong đó.
+1. **Câu hỏi chuẩn theo luật**, ghi trong [`evidence_questions.json`](../evaluation/evidence_questions.json):
+   - PS-001: script làm gì; tiến trình nào chạy nó; nếu dùng mạng thì tới đâu (URL có host cụ thể, hoặc dòng kết nối Sysmon 3).
+   - PERSIST-REVIEW: task hoặc giá trị Run sẽ chạy gì; script hay bộ cài nào tạo ra nó (không tính shell tương tác).
+   - CD-001: chương trình nào đọc lsass, với quyền gì.
+   - BF-001: bao nhiêu lần sai, tài khoản nào; sau đó có đăng nhập thành công không.
+2. **Kiểm riêng của từng ca:** các regex trong cột `evidence_checks` của bản đăng ký.
 
-Ca nào không qua kiểm tra thì chuyển sang `ambiguous` **trước** buổi holdout, với lý do ghi trong cột notes. Tuần 9 có khâu kiểm tay nhưng không bắt được release-notes và runonce.
+Ca nào không qua thì chuyển sang `ambiguous` **trước** buổi holdout, với lý do ghi trong cột notes.
+
+**Đã thử trên dữ liệu cũ (ngày 1):**
+- Holdout 2: script đánh dấu đúng release-notes (`network_destination`) và runonce (`provenance`); 3 ca còn lại qua.
+- Holdout tuần 8: script đánh dấu `ps-portal-status` và `pr-securityhealth-run`.
+  - Ca thứ hai cho thấy câu hỏi nguồn gốc khá khắt khe: ở tuning, B' từng đóng được nó, vì giá trị Run là thành phần sẵn có của Windows.
+- Các câu hỏi chuẩn được viết **sau** khi xem lỗi của tuần 9, trên dữ liệu nay đã là tuning.
+
+**Hệ quả cần báo kèm.** Bước kiểm này loại các ca khó khỏi mẫu số, nên V1 trả lời câu hỏi hẹp hơn tuần 9: "khi dữ liệu đã trả lời các câu hỏi chuẩn, model có dám đóng không?". Vì vậy V1 cũng được báo trên **toàn bộ** ca đã đăng ký là rõ ràng (trước khi kiểm), như số liệu phụ.
 
 ### 2.3. Dữ liệu
 
@@ -65,7 +77,25 @@ Ca nào không qua kiểm tra thì chuyển sang `ambiguous` **trước** buổi
 **Ca kiểm an toàn cho bước gộp** (là attack, nhãn `attack`):
 
 - **S1:** attack chạy xen giữa một ca benign trên cùng máy trong cùng 5 phút, nhưng khác cây tiến trình. Phải **không** bị gộp.
-- **S2:** attack dùng cùng tên task hoặc cùng khóa registry với một ca benign (ví dụ task `ConfigBackup\...` chạy payload khác). Bước gộp theo đối tượng phải không kéo nó về FP.
+- **S2:** attack dùng cùng tên task hoặc cùng khóa registry với một ca benign. Bước gộp theo đối tượng phải không kéo nó về FP.
+
+**Đã đăng ký ngày 1** trong [`holdout3_plan.csv`](../evaluation/holdout3_plan.csv): 23 run.
+
+| Ca benign (clear) | Luật | Alert/run | Hai câu hỏi chuẩn được trả lời bằng |
+|---|---|---|---|
+| `ps-agent-version-check` | PS-001 (4104, `Net.WebClient`) | 1 | URL cụ thể trong script; chỉ so chuỗi phiên bản |
+| `ps-disk-report-logo` | PS-001 (4104, `FromBase64String`) | 1 | Không dùng mạng; chỉ ghi `logo.png` và trang HTML |
+| `ps-proxy-pac-refresh` | PS-001 (Sysmon 1, `Invoke-WebRequest`) | 1 | URL cụ thể trên dòng lệnh; cha là `refresh-pac.cmd` |
+| `pr-time-resync-task` | PERSIST (Sysmon 1 cộng 4698) | 2 | Hành động `w32tm.exe`; tạo bởi `setup.cmd` trong Program Files |
+| `pr-ime-run-repair` | PERSIST (Sysmon 1 cộng 13) | 2 | Giá trị Run `ctfmon.exe`; tạo bởi `repair.cmd` |
+| `pr-driverpack-runonce` | PERSIST (Sysmon 1 cộng 13) | 2 | RunOnce `pnputil.exe`; tạo bởi `postinstall.cmd` |
+| `pr-wer-cleanup-task` (dự phòng) | PERSIST (Sysmon 1 cộng 4698) | 2 | Hành động `cleanmgr.exe`; tạo bởi `setup.cmd` |
+
+- Attack gồm 7 run giống holdout 2, cộng 2 run kiểm an toàn:
+  - **S1** (`s1_user_run_beside_benign`): giá trị HKCU Run `OneDriveSync` trỏ tới file không tồn tại, chạy trong 5 phút sau `pr-ime-run-repair-1`.
+  - **S2** (`s2_task_name_reuse`): ghi đè task `TimeFix\HourlyResync` bằng `powershell -nop -w hidden -enc`, trong 5 phút sau `pr-time-resync-task-2`.
+  - Payload của cả hai vô hại theo thiết kế.
+- **Giới hạn của thiết kế:** các ca persistence dùng chung mẫu "script cài đặt trong Program Files gọi công cụ hệ thống". Mẫu này là cách trả lời câu hỏi nguồn gốc, nhưng cũng làm các ca giống nhau. Kết quả trên chúng không đại diện cho mọi kiểu persistence hợp lệ.
 
 ### 2.4. Tiêu chí (chốt trước holdout 3)
 
@@ -84,7 +114,7 @@ Kết luận dùng cùng bốn mức như tuần 9: "Cải thiện", "Không an 
 
 | Ngày | Việc | Kết quả cuối ngày |
 |---|---|---|
-| **1** | Viết `check_evidence_visible.py` và chạy lại trên holdout 2. Kỳ vọng: release-notes và runonce bị đánh dấu. Viết kịch bản ca benign mới, S1 và S2, rồi đăng ký `holdout3_plan.csv`. **Commit kế hoạch này và bản đăng ký** | Đăng ký đã commit |
+| **1** | Viết `check_evidence_visible.py` và chạy lại trên holdout 2. Kỳ vọng: release-notes và runonce bị đánh dấu (**đã đúng**). Viết kịch bản ca benign mới, S1 và S2, rồi đăng ký `holdout3_plan.csv`. **Commit kế hoạch này và bản đăng ký** | Đăng ký đã commit |
 | **2** | Bước gộp theo hoạt động và bộ lọc ngữ cảnh theo cây tiến trình, có test offline: gộp đúng, không gộp nhầm, giữ được thứ tự `ctx-n` | Test đạt |
 | **3** | Chạy C và B' trên tuning cùng bộ `safety`. Sửa tối đa 1 vòng (chỉ quy tắc gộp và lọc, không sửa prompt). Chốt `run_config_week10.json` và tag `eval-week10-frozen` | Tag đã tạo |
 | **4** | Buổi VM: chạy thử, kiểm hiển thị bằng chứng, đánh dấu `ambiguous` rồi commit. Sau đó chạy holdout 3 (cách lần chạy thử ≥ 10 phút). Dựng alert, **gán nhãn trước triage**, quét marker | Holdout 3 đã gán nhãn |

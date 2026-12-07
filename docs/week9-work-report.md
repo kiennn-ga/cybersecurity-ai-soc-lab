@@ -106,10 +106,10 @@ run benign mới + attack (đăng ký trước)             3 dataset, manifest 
 
 - **Đối chiếu với bằng chứng B' thực sự trích dẫn**, các ca trượt chia thành ba loại:
   1. **Có cùng bằng chứng mà kết luận khác nhau** (`pr-config-backup-task`). Ở alert Sysmon 1, B' đã có lệnh và tham số của task (lấy từ 4698 trong ngữ cảnh), cùng thông tin như alert 4698, nhưng vẫn để NC. Đây là vấn đề nhất quán giữa các alert của cùng một hoạt động, không phải thiếu ngữ cảnh.
-  2. **Bằng chứng đăng ký trước không hiện ra trong dữ liệu model nhận** (`ps-release-notes-save`, `pr-staging-cleanup-runonce`).
-     - Với release-notes, 4104 không chứa giá trị `$Uri`, và ngữ cảnh không có dòng kết nối mạng. Có thể do luật chặn outbound làm request thất bại ngay.
-     - Với runonce, tiến trình cha là PowerShell tương tác, không có script nào để xem.
-     - Theo mục 2.2 của kế hoạch, khi dữ liệu không phân biệt được thì `needs_context` là câu trả lời đúng. Khâu kiểm `benign_evidence` ở buổi chạy thử chưa bắt được điều này.
+  2. **Bằng chứng đăng ký trước có hiện ra, nhưng không trả lời câu hỏi analyst sẽ hỏi** (`ps-release-notes-save`, `pr-staging-cleanup-runonce`). B' nhắc lại đúng phần bằng chứng đã đăng ký, rồi hỏi một điều mà phần đó không nói tới. (Sửa ngày 08/12/2026: bản trước ghi nhầm là bằng chứng không hiện ra.)
+     - **Release-notes:** script tải file về từ đâu? 4104 chỉ chứa biến `$Uri`, và ngữ cảnh không có dòng kết nối mạng. Có thể do luật chặn outbound làm request thất bại ngay.
+     - **Runonce:** ai tạo giá trị RunOnce này? Tiến trình cha là PowerShell tương tác, không có script cài đặt nào.
+     - Theo mục 2.2 của kế hoạch, khi dữ liệu không phân biệt được thì `needs_context` là câu trả lời đúng. Khâu kiểm `benign_evidence` ở buổi chạy thử chỉ kiểm nội dung đã đăng ký, nên không bắt được điều này.
   3. **Ngữ cảnh có nhiễu** (`ps-ca-cert-unpack` run -1): ngữ cảnh lấy theo máy và khoảng thời gian, nên kéo vào hoạt động khác trên cùng máy.
 
   Đây là căn cứ cho kế hoạch cải thiện ([ke-hoach-tuan-10-11](ke-hoach-tuan-10-11.md)).

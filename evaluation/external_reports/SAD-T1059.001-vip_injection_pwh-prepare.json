@@ -1,0 +1,33 @@
+{
+  "dataset_id": "SAD-T1059.001-vip_injection_pwh",
+  "target_rule": "PS-001",
+  "files": [
+    {
+      "file": "pwh_net_inline.log",
+      "sha256": "c38d09675a3a9459d85d71bebecec9461d7dfc800144e624c71cb052a9d5e067",
+      "bytes": 8227,
+      "events": 1
+    }
+  ],
+  "normalized_file": "evaluation/cache/sad/SAD-T1059.001-vip_injection_pwh/sad_SAD-T1059.001-vip_injection_pwh_normalized.jsonl",
+  "source": "sad_SAD-T1059.001-vip_injection_pwh_normalized.jsonl",
+  "normalized_sha256": "f38cef547a13e264d2c9cbfb2e14033dabea5bcc54cac2e260139f244cfefa6d",
+  "events": 1,
+  "events_over_splunk_truncate": 0,
+  "distinct_hosts": 1,
+  "channel_counts": {
+    "Microsoft-Windows-PowerShell/Operational": 1
+  },
+  "event_id_counts": {
+    "Microsoft-Windows-PowerShell/Operational:4104": 1
+  },
+  "timestamp_source_counts": {
+    "SystemTime": 1
+  },
+  "missing_fields": {},
+  "first_event_utc": "2026-04-22T11:17:51.557804+00:00",
+  "last_event_utc": "2026-04-22T11:17:51.557804+00:00",
+  "window_seconds": 0.0,
+  "prepared_at_utc": "2026-12-08T16:39:36Z",
+  "detection_rules_changed": false
+}

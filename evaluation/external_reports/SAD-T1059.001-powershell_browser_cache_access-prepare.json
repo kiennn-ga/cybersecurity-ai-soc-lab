@@ -1,0 +1,33 @@
+{
+  "dataset_id": "SAD-T1059.001-powershell_browser_cache_access",
+  "target_rule": "PS-001",
+  "files": [
+    {
+      "file": "windows-powershell.log",
+      "sha256": "5fb8370d5cf210037a875e170dbeb20980ee983c2b97a77016431351fc923a45",
+      "bytes": 8819,
+      "events": 6
+    }
+  ],
+  "normalized_file": "evaluation/cache/sad/SAD-T1059.001-powershell_browser_cache_access/sad_SAD-T1059.001-powershell_browser_cache_access_normalized.jsonl",
+  "source": "sad_SAD-T1059.001-powershell_browser_cache_access_normalized.jsonl",
+  "normalized_sha256": "d8c35dcbea2b55df4eff0f019c3c6e2942a94788f9d099d775e300693f0c1037",
+  "events": 6,
+  "events_over_splunk_truncate": 0,
+  "distinct_hosts": 1,
+  "channel_counts": {
+    "Microsoft-Windows-PowerShell/Operational": 6
+  },
+  "event_id_counts": {
+    "Microsoft-Windows-PowerShell/Operational:4104": 6
+  },
+  "timestamp_source_counts": {
+    "SystemTime": 6
+  },
+  "missing_fields": {},
+  "first_event_utc": "2026-11-02T15:04:20.338154+00:00",
+  "last_event_utc": "2026-11-02T15:04:50.414494+00:00",
+  "window_seconds": 30.076,
+  "prepared_at_utc": "2026-12-08T16:39:36Z",
+  "detection_rules_changed": false
+}

@@ -124,6 +124,54 @@ Nguồn là [splunk/attack_data](https://github.com/splunk/attack_data) ở comm
 - **Tổng dung lượng:** khoảng 22 MB. File lớn nhất là `asyncrat_highest_priv_schtasks/sysmon.log` (17 MB).
 - **Định dạng:** log ở dạng XML (`XmlWinEventLog`). Cần một script chuyển sang JSONL, giống `prepare_external.py`: kiểm SHA256 với manifest, lấy `_time` từ `SystemTime` hoặc `UtcTime`, không chạy gì trong file.
 
+### Tải và chuẩn bị (2026-12-08, sau commit `51b186e`)
+
+- **Tải:** tải 24/24 file lúc 16:26–16:27 UTC. Cả 24 file khớp SHA256 và dung lượng ghi trong manifest. Đã điền `retrieved_at_utc` vào manifest. Log nằm ở `evaluation/cache/sad/`, git bỏ qua thư mục này.
+- **Defender:** Microsoft Defender cách ly file 4104 của `asyncrat_crypto_pwh_namespace` (`Trojan:PowerShell/Boxter.AMA!MTB`), vì trong log có script AsyncRAT.
+  - Người dùng thêm loại trừ tạm thời cho thư mục `evaluation/cache/sad` bằng PowerShell quyền admin. Trang Exclusions trên giao diện Windows Security không mở được trên máy này.
+  - File được tải lại và hash khớp.
+  - Gỡ loại trừ sau khi nạp xong vào Splunk.
+- **Chuyển đổi:** dùng [`prepare_external_sad.py`](prepare_external_sad.py). Script kiểm SHA256 với manifest, tách từng phần tử `<Event>` (một event có thể nằm trên nhiều dòng), từ chối DTD, giữ mọi `<Data>` có tên cùng 5 field của `<System>`, và thêm các field định tuyến giống tuần 9. Số đếm của từng dataset ở `external_reports/<id>-prepare.json`. Có test riêng: `tests/test_week11_prepare_sad.py`.
+- **Sửa bộ chuyển đổi trước khi chạy luật nào.** Ở lần chạy đầu, 27 event của hai bộ `snapattack` không có thời gian, vì `SystemTime` ghi dạng `… UTC` thay cho dạng ISO có `Z`. Script được sửa để đọc dạng này; sau đó cả 22 dataset đều đủ thời gian, host và EventCode. Logic luật không đổi.
+
+| Dataset | Event | Máy | Khoảng thời gian | Kênh và EventCode | Event > 10 KB |
+|---|---|---|---|---|---|
+| T1003.001-snapattack | 24 | 5 | 551 ngày | PS 4104: 6, Sysmon 11: 4, Sysmon 13: 4, Sec 4688: 10 | 2 |
+| T1053.005-asyncrat_highest_priv_schtasks | 10378 | 2 | 15 phút | Sysmon 1: 218, Sysmon 10: 7387, Sysmon 11: 7, Sysmon 13: 44, Sysmon 17: 8, Sysmon 18: 12, Sysmon 22: 31, Sysmon 23: 2072, Sysmon 3: 598, Sysmon 5: 1 | 0 |
+| T1053.005-svchost_lolbas_execution_process_spawn | 588 | 2 | 4 ngày | PS 4104: 5, Sysmon 1: 286, Sysmon 13: 1, Sec 4688: 295, Sys 7045: 1 | 2 |
+| T1053.005-winevent_scheduled_task_created_to_spawn_shell | 1 | 1 | 0 giây | Sec 4698: 1 | 0 |
+| T1053.005-winevent_scheduled_task_with_suspect_name | 1 | 1 | 0 giây | Sec 4698: 1 | 0 |
+| T1053.005-scheduled_task_on_console | 1 | 1 | 0 giây | Sysmon 1: 1 | 0 |
+| T1547.001-snapattack | 1 | 1 | 0 giây | Sysmon 13: 1 | 0 |
+| T1547.001-windows_self_persistence | 1 | 1 | 0 giây | Sysmon 13: 1 | 0 |
+| T1059.001-asyncrat_crypto_pwh_namespace | 1 | 1 | 0 giây | PS 4104: 1 | 0 |
+| T1059.001-unmanaged_powershell_execution | 58 | 1 | 2 giây | Sysmon 7: 58 | 0 |
+| T1059.001-powershell_remotesigned | 1661 | 2 | 6 ngày | PS 40961: 15, PS 40962: 15, PS 4100: 1, PS 4103: 6, PS 4104: 254, PS 4105: 677, PS 4106: 677, PS 53504: 15, Sysmon 1: 1 | 108 |
+| T1059.001-msix_powershell | 3 | 2 | 99 giây | Sysmon 1: 3 | 0 |
+| T1059.001-soaphound | 77 | 1 | 3 giờ | Sysmon 1: 29, Sysmon 11: 3, Sysmon 13: 10, Sysmon 2: 1, Sysmon 22: 6, Sysmon 3: 14, Sysmon 5: 14 | 0 |
+| T1059.001-snapattack | 26 | 10 | 1015 ngày | PS 4104: 14, Sysmon 1: 6, Sysmon 3: 4, Sec 4688: 2 | 6 |
+| T1059.001-vip_env_var_execution | 23 | 1 | 35 phút | PS 4104: 23 | 0 |
+| T1059.001-vip_injection_pwh | 1 | 1 | 0 giây | PS 4104: 1 | 0 |
+| T1059.001-threat_allow_switch | 2 | 1 | 0 giây | Sysmon 1: 2 | 0 |
+| T1059.001-powershell_github | 4 | 1 | 7 phút | PS 4104: 4 | 0 |
+| T1059.001-powershell_browser_cache_access | 6 | 1 | 30 giây | PS 4104: 6 | 0 |
+| T1105-dll_loaded_in_temp | 2 | 1 | 5 phút | Sysmon 7: 2 | 0 |
+| T1105-download_to_pipe_exec | 18 | 1 | 13 phút | Sysmon 1: 18 | 0 |
+| T1105-ironlanguage_download | 2 | 1 | 0 giây | Sysmon 1: 1, Sec 4688: 1 | 0 |
+
+**Những gì số đếm cho thấy** (chưa chạy luật nào). Theo quy tắc đã chốt, manifest không bị sửa; các điểm dưới đây được báo kèm kết quả.
+
+- **Dạng dataset:**
+  - 9 dataset chỉ có 1–2 event: mẩu cắt đúng như dự đoán.
+  - `asyncrat_highest_priv_schtasks` là một phiên 15 phút.
+  - **Ba bộ `snapattack`** là tập gom từ nhiều máy (5 và 10 máy) và nhiều năm, không phải một lần chạy. Bộ T1547.001 chỉ có một event.
+- **Kênh log thực tế khác YAML ở vài dataset:**
+  - T1003.001-snapattack không có Sysmon 1 hay 10, là hai loại event duy nhất CD-001 đọc. Vì vậy **CD-001 không thể sinh alert trên dataset này**, dù manifest ghi `condition_reachable = yes`.
+  - `unmanaged_powershell_execution` chỉ có Sysmon 7, nên PS-001 không thể sinh alert. Manifest ghi `partial`.
+  - `threat_allow_switch`: YAML ghi PowerShell/Operational, nhưng log thực tế là Sysmon 1.
+  - `ironlanguage_download` có thêm Security 4688, loại event mà không luật lab nào đọc.
+- **118 event 4104 dài hơn 10.000 byte:** 108 ở `powershell_remotesigned`, 6 ở T1059.001-snapattack, 2 ở T1003.001-snapattack, 2 ở `svchost_lolbas`. Nếu nạp bằng sourcetype `_json` mặc định như tuần 9, Splunk sẽ cắt các event này và chúng mất field. Cách xử lý cần quyết trước khi nạp.
+
 ## Pilot tuần 4 (lịch sử)
 
 external_validation_manifest.csv đã có một pilot OTRF SDWIN-190518202151/T1003.001, revision và hash archive thực tế, license MIT và exposure=pilot_reviewed. Đã nạp 6026 events vào external_validation; QC/mapping và pipeline credential đã chạy, trả 1 dòng ưu tiên/2 review. Không là DR/FPR hoặc đánh giá độc lập. Xem [PILOT-OTRF.md](PILOT-OTRF.md) cho ngày tải, mapping, kết quả và giới hạn. external_validation.csv cũ là khung khác, không bị ghi đè.

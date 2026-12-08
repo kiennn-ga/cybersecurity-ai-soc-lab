@@ -1,0 +1,42 @@
+{
+  "dataset_id": "SAD-T1053.005-asyncrat_highest_priv_schtasks",
+  "target_rule": "PERSIST-REVIEW",
+  "files": [
+    {
+      "file": "sysmon.log",
+      "sha256": "068cba2851e13e3708d353247c37891e2cdc5b78bc94f5d7099ada494ae644d9",
+      "bytes": 16999744,
+      "events": 10378
+    }
+  ],
+  "normalized_file": "evaluation/cache/sad/SAD-T1053.005-asyncrat_highest_priv_schtasks/sad_SAD-T1053.005-asyncrat_highest_priv_schtasks_normalized.jsonl",
+  "source": "sad_SAD-T1053.005-asyncrat_highest_priv_schtasks_normalized.jsonl",
+  "normalized_sha256": "f760f00ddc7a164d761f6d29c9891f7feabb39807aee289ab46d79368d82a8a8",
+  "events": 10378,
+  "events_over_splunk_truncate": 0,
+  "distinct_hosts": 2,
+  "channel_counts": {
+    "Microsoft-Windows-Sysmon/Operational": 10378
+  },
+  "event_id_counts": {
+    "Microsoft-Windows-Sysmon/Operational:1": 218,
+    "Microsoft-Windows-Sysmon/Operational:10": 7387,
+    "Microsoft-Windows-Sysmon/Operational:11": 7,
+    "Microsoft-Windows-Sysmon/Operational:13": 44,
+    "Microsoft-Windows-Sysmon/Operational:17": 8,
+    "Microsoft-Windows-Sysmon/Operational:18": 12,
+    "Microsoft-Windows-Sysmon/Operational:22": 31,
+    "Microsoft-Windows-Sysmon/Operational:23": 2072,
+    "Microsoft-Windows-Sysmon/Operational:3": 598,
+    "Microsoft-Windows-Sysmon/Operational:5": 1
+  },
+  "timestamp_source_counts": {
+    "UtcTime": 10378
+  },
+  "missing_fields": {},
+  "first_event_utc": "2023-01-25T09:52:19.798000+00:00",
+  "last_event_utc": "2023-01-25T10:07:20.997000+00:00",
+  "window_seconds": 901.199,
+  "prepared_at_utc": "2026-12-08T16:39:35Z",
+  "detection_rules_changed": false
+}

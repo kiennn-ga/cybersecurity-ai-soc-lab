@@ -1,0 +1,33 @@
+{
+  "dataset_id": "SAD-T1059.001-threat_allow_switch",
+  "target_rule": "PS-001",
+  "files": [
+    {
+      "file": "threat_allow_salat.log",
+      "sha256": "c59e0199afa92b0713de08136b927e800ae59db2edccab3ddc0e5dc3ef2a1543",
+      "bytes": 5046,
+      "events": 2
+    }
+  ],
+  "normalized_file": "evaluation/cache/sad/SAD-T1059.001-threat_allow_switch/sad_SAD-T1059.001-threat_allow_switch_normalized.jsonl",
+  "source": "sad_SAD-T1059.001-threat_allow_switch_normalized.jsonl",
+  "normalized_sha256": "6c30d0c22ddc328b258e7bf1bf62493370982526aa669693151a954fe2dfe36d",
+  "events": 2,
+  "events_over_splunk_truncate": 0,
+  "distinct_hosts": 1,
+  "channel_counts": {
+    "Microsoft-Windows-Sysmon/Operational": 2
+  },
+  "event_id_counts": {
+    "Microsoft-Windows-Sysmon/Operational:1": 2
+  },
+  "timestamp_source_counts": {
+    "UtcTime": 2
+  },
+  "missing_fields": {},
+  "first_event_utc": "2026-05-07T14:53:24.228000+00:00",
+  "last_event_utc": "2026-05-07T14:53:24.235000+00:00",
+  "window_seconds": 0.007,
+  "prepared_at_utc": "2026-12-08T16:39:36Z",
+  "detection_rules_changed": false
+}

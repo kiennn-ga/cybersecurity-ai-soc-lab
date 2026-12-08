@@ -1,0 +1,39 @@
+{
+  "dataset_id": "SAD-T1003.001-snapattack",
+  "target_rule": "CD-001",
+  "files": [
+    {
+      "file": "snapattack.log",
+      "sha256": "c22994ec5fa481609dfbb3403dc51d803cb1f0665d3aab29da8f5e8a9766f4af",
+      "bytes": 58587,
+      "events": 24
+    }
+  ],
+  "normalized_file": "evaluation/cache/sad/SAD-T1003.001-snapattack/sad_SAD-T1003.001-snapattack_normalized.jsonl",
+  "source": "sad_SAD-T1003.001-snapattack_normalized.jsonl",
+  "normalized_sha256": "4de0854bd33311b3a188e0f3741175781db5eb0c5f1679a75403dd8b045ca8e8",
+  "events": 24,
+  "events_over_splunk_truncate": 2,
+  "distinct_hosts": 5,
+  "channel_counts": {
+    "Security": 10,
+    "Microsoft-Windows-Sysmon/Operational": 8,
+    "Microsoft-Windows-PowerShell/Operational": 6
+  },
+  "event_id_counts": {
+    "Microsoft-Windows-PowerShell/Operational:4104": 6,
+    "Microsoft-Windows-Sysmon/Operational:11": 4,
+    "Microsoft-Windows-Sysmon/Operational:13": 4,
+    "Security:4688": 10
+  },
+  "timestamp_source_counts": {
+    "UtcTime": 8,
+    "SystemTime": 16
+  },
+  "missing_fields": {},
+  "first_event_utc": "2022-03-04T00:09:37.534122+00:00",
+  "last_event_utc": "2023-09-05T18:32:52.387000+00:00",
+  "window_seconds": 47586194.853,
+  "prepared_at_utc": "2026-12-08T16:39:34Z",
+  "detection_rules_changed": false
+}

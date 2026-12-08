@@ -1,0 +1,36 @@
+{
+  "dataset_id": "SAD-T1105-ironlanguage_download",
+  "target_rule": "PS-001",
+  "files": [
+    {
+      "file": "ironlanguage_download.log",
+      "sha256": "ab6f5f1ff33682e764a019c4fd81b852021ef0f4762cb282286b44585dcf7a56",
+      "bytes": 3552,
+      "events": 2
+    }
+  ],
+  "normalized_file": "evaluation/cache/sad/SAD-T1105-ironlanguage_download/sad_SAD-T1105-ironlanguage_download_normalized.jsonl",
+  "source": "sad_SAD-T1105-ironlanguage_download_normalized.jsonl",
+  "normalized_sha256": "fd1c1cb51ce46343b3035ed079d587041024f32936c3a9b0d548c7a9d8d0d817",
+  "events": 2,
+  "events_over_splunk_truncate": 0,
+  "distinct_hosts": 1,
+  "channel_counts": {
+    "Microsoft-Windows-Sysmon/Operational": 1,
+    "Security": 1
+  },
+  "event_id_counts": {
+    "Microsoft-Windows-Sysmon/Operational:1": 1,
+    "Security:4688": 1
+  },
+  "timestamp_source_counts": {
+    "UtcTime": 1,
+    "SystemTime": 1
+  },
+  "missing_fields": {},
+  "first_event_utc": "2026-09-16T14:10:06.618000+00:00",
+  "last_event_utc": "2026-09-16T14:10:06.618252+00:00",
+  "window_seconds": 0.0,
+  "prepared_at_utc": "2026-12-08T16:39:36Z",
+  "detection_rules_changed": false
+}

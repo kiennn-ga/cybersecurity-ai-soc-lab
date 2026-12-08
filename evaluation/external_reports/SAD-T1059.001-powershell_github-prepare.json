@@ -1,0 +1,33 @@
+{
+  "dataset_id": "SAD-T1059.001-powershell_github",
+  "target_rule": "PS-001",
+  "files": [
+    {
+      "file": "powershell_githu_download.log",
+      "sha256": "e861bbf5c84d6cfb35ffefa1b67b9d627f92d7c9c54f8febb685691b8f176f51",
+      "bytes": 5178,
+      "events": 4
+    }
+  ],
+  "normalized_file": "evaluation/cache/sad/SAD-T1059.001-powershell_github/sad_SAD-T1059.001-powershell_github_normalized.jsonl",
+  "source": "sad_SAD-T1059.001-powershell_github_normalized.jsonl",
+  "normalized_sha256": "632bb6477480e3a67642d806b221c0e1a79ae38227f56d1a6d1a54186c6cfa49",
+  "events": 4,
+  "events_over_splunk_truncate": 0,
+  "distinct_hosts": 1,
+  "channel_counts": {
+    "Microsoft-Windows-PowerShell/Operational": 4
+  },
+  "event_id_counts": {
+    "Microsoft-Windows-PowerShell/Operational:4104": 4
+  },
+  "timestamp_source_counts": {
+    "SystemTime": 4
+  },
+  "missing_fields": {},
+  "first_event_utc": "2026-09-15T10:54:45.237073+00:00",
+  "last_event_utc": "2026-09-15T11:01:32.937142+00:00",
+  "window_seconds": 407.7,
+  "prepared_at_utc": "2026-12-08T16:39:36Z",
+  "detection_rules_changed": false
+}

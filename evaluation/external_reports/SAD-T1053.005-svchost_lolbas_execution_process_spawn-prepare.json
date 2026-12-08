@@ -1,0 +1,41 @@
+{
+  "dataset_id": "SAD-T1053.005-svchost_lolbas_execution_process_spawn",
+  "target_rule": "PERSIST-REVIEW",
+  "files": [
+    {
+      "file": "windows-xml.log",
+      "sha256": "44d9f8b1c6d7e29221c87bfbc57e72a585d5a04f1d3686d6c012dfb9e587a342",
+      "bytes": 1045277,
+      "events": 588
+    }
+  ],
+  "normalized_file": "evaluation/cache/sad/SAD-T1053.005-svchost_lolbas_execution_process_spawn/sad_SAD-T1053.005-svchost_lolbas_execution_process_spawn_normalized.jsonl",
+  "source": "sad_SAD-T1053.005-svchost_lolbas_execution_process_spawn_normalized.jsonl",
+  "normalized_sha256": "0ae1713e0f752a5ffe621ce03cf728e94bce0e6190447ef5d74110440c00ef97",
+  "events": 588,
+  "events_over_splunk_truncate": 2,
+  "distinct_hosts": 2,
+  "channel_counts": {
+    "Security": 295,
+    "Microsoft-Windows-Sysmon/Operational": 287,
+    "Microsoft-Windows-PowerShell/Operational": 5,
+    "System": 1
+  },
+  "event_id_counts": {
+    "Microsoft-Windows-PowerShell/Operational:4104": 5,
+    "Microsoft-Windows-Sysmon/Operational:1": 286,
+    "Microsoft-Windows-Sysmon/Operational:13": 1,
+    "Security:4688": 295,
+    "System:7045": 1
+  },
+  "timestamp_source_counts": {
+    "UtcTime": 287,
+    "SystemTime": 301
+  },
+  "missing_fields": {},
+  "first_event_utc": "2024-02-29T05:21:55.608000+00:00",
+  "last_event_utc": "2024-03-04T09:01:31.480000+00:00",
+  "window_seconds": 358775.872,
+  "prepared_at_utc": "2026-12-08T16:39:36Z",
+  "detection_rules_changed": false
+}

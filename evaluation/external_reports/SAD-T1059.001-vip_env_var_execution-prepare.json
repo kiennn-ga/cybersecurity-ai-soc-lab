@@ -1,0 +1,33 @@
+{
+  "dataset_id": "SAD-T1059.001-vip_env_var_execution",
+  "target_rule": "PS-001",
+  "files": [
+    {
+      "file": "env_vip_pwh_intl.log",
+      "sha256": "753422f11067b2d865601462f1eb2609c8e33e09e3f4fe1eecc5d67ff964948a",
+      "bytes": 22781,
+      "events": 23
+    }
+  ],
+  "normalized_file": "evaluation/cache/sad/SAD-T1059.001-vip_env_var_execution/sad_SAD-T1059.001-vip_env_var_execution_normalized.jsonl",
+  "source": "sad_SAD-T1059.001-vip_env_var_execution_normalized.jsonl",
+  "normalized_sha256": "2b357446cd629827da9b16ad0e703163ff8fbcee2304c3daed7d853b96344ac7",
+  "events": 23,
+  "events_over_splunk_truncate": 0,
+  "distinct_hosts": 1,
+  "channel_counts": {
+    "Microsoft-Windows-PowerShell/Operational": 23
+  },
+  "event_id_counts": {
+    "Microsoft-Windows-PowerShell/Operational:4104": 23
+  },
+  "timestamp_source_counts": {
+    "SystemTime": 23
+  },
+  "missing_fields": {},
+  "first_event_utc": "2026-04-20T11:42:32.649998+00:00",
+  "last_event_utc": "2026-04-20T12:17:32.150721+00:00",
+  "window_seconds": 2099.501,
+  "prepared_at_utc": "2026-12-08T16:39:36Z",
+  "detection_rules_changed": false
+}

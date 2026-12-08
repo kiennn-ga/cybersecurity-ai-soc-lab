@@ -1,0 +1,33 @@
+{
+  "dataset_id": "SAD-T1059.001-unmanaged_powershell_execution",
+  "target_rule": "PS-001",
+  "files": [
+    {
+      "file": "windows-sysmon.log",
+      "sha256": "e7905b25fc39c794cf37e7c6ddfab273dc3f4ce61786556f9e61bd0bcc57300a",
+      "bytes": 89107,
+      "events": 58
+    }
+  ],
+  "normalized_file": "evaluation/cache/sad/SAD-T1059.001-unmanaged_powershell_execution/sad_SAD-T1059.001-unmanaged_powershell_execution_normalized.jsonl",
+  "source": "sad_SAD-T1059.001-unmanaged_powershell_execution_normalized.jsonl",
+  "normalized_sha256": "9133c57f41cc4717f8cdeaae82ad60bfbf8bcffc38ebf72ec8e55a4c34f55ae2",
+  "events": 58,
+  "events_over_splunk_truncate": 0,
+  "distinct_hosts": 1,
+  "channel_counts": {
+    "Microsoft-Windows-Sysmon/Operational": 58
+  },
+  "event_id_counts": {
+    "Microsoft-Windows-Sysmon/Operational:7": 58
+  },
+  "timestamp_source_counts": {
+    "UtcTime": 58
+  },
+  "missing_fields": {},
+  "first_event_utc": "2023-02-21T22:37:44.770000+00:00",
+  "last_event_utc": "2023-02-21T22:37:46.645000+00:00",
+  "window_seconds": 1.875,
+  "prepared_at_utc": "2026-12-08T16:39:36Z",
+  "detection_rules_changed": false
+}

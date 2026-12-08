@@ -107,12 +107,16 @@ Pilot OTRF đã QC/query trên 6026 events, không đổi detection; nhãn cấp
   - Luật chạy qua một lớp định tuyến: index được suy từ kênh log, `host` lấy từ `dataset_host`, `_time` lấy từ `event_epoch`. Logic luật không đổi, nhưng đây không phải luồng saved search thật.
   - Dataset công khai từ 2019–2020. Model (deepseek-flash) có thể đã thấy chúng khi huấn luyện, nên kết quả của nhánh LLM ngoài lab có thể lạc quan hơn thực tế.
   - Microsoft Defender cách ly file chứa launcher Empire. Muốn chạy lại phải loại trừ tạm thời thư mục chứa file.
-- **Tuần 11, vòng bổ sung Splunk Attack Data** (đã chốt manifest, chưa chạy; xem [EXTERNAL-VALIDATION.md](../evaluation/EXTERNAL-VALIDATION.md)):
+- **Tuần 11, vòng bổ sung Splunk Attack Data** (đã chạy 2026-12-09; xem [EXTERNAL-VALIDATION.md](../evaluation/EXTERNAL-VALIDATION.md)):
   - **BF-001 không có dataset ngoài lab nào.** Không có dataset T1110.001 nào từ 2023 trở đi có log Security 4625.
   - **CD-001 chỉ có 1 dataset**, và điều kiện phát hiện là điều kiện chung của kỹ thuật, vì không có luật Splunk công bố nào đi kèm.
   - **Có thể trùng công cụ với lab:** dataset sinh trong Splunk Attack Range, và YAML không ghi công cụ. Atomic Red Team có thể đã được dùng, nên không coi đây là dữ liệu từ "công cụ khác".
   - **Dataset nhỏ:** phần lớn là một hai event cắt riêng cho một luật, không có ngữ cảnh xung quanh. Đây là phép thử luật và nhãn trên từng event, không phải trên một phiên tấn công.
   - **Điều kiện phát hiện là bản rút gọn:** viết lại từ luật Splunk và bỏ các mệnh đề không viết được bằng regex trên từng field. Với alert 4104, chỉ 2.000 ký tự đầu của script được dùng để so khớp.
+  - **Kết quả:** SPL 11/22; triage đúng ở mức dataset A 1/11, B 5/11, B' 8/11. Chỉ 11 dataset và 24 alert, nên đây là k/n, không phải tỷ lệ.
+  - **B' đóng nhầm 1 alert tấn công** (T1059.001-snapattack). Vì vậy tuyên bố "không đóng nhầm tấn công" chỉ đúng cho dữ liệu trong lab.
+  - **Chấm technique không phân biệt được nhánh:** A và B' đều đúng 24/24, vì đáp án của PS-001 trùng bảng luật mà A tra.
+  - **Hai điểm lệch so với kế hoạch:** chạy trên code hiện tại thay vì tag tuần 9 (tương đương với A, B, B'); thêm hai ngoại lệ hẹp cho bộ kiểm tra rò rỉ (SID dựng sẵn, tên tài khoản trùng tên trường), sau khi mock bị chặn 12 lượt đều do báo động giả của bộ kiểm tra.
 - **Chưa có nguồn công khai nào có log Windows thô gồm cả benign lẫn attack, có nhãn đáng tin** (đã tìm ngày 08/12/2026). Vì vậy tỷ lệ cảnh báo giả chỉ đo được trên holdout trong lab.
 
 ## Hướng phát triển (nếu làm tiếp)

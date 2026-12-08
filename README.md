@@ -66,6 +66,10 @@ Model: deepseek-flash. Mỗi vòng dùng một tập holdout chưa từng chạy
   - Luật phát hiện được 3/3 dataset, không chỉnh luật.
   - Triage đúng ở mức dataset: A 1/3, B 2/3, B' 2/3.
   - Ngoài lab, các nhánh LLM không có ngữ cảnh Splunk.
+- **Ngoài lab, vòng bổ sung (tuần 11):** 22 dataset từ [Splunk Attack Data](https://github.com/splunk/attack_data) (2023–2026, Apache-2.0), chốt trong manifest trước khi tải.
+  - Luật phát hiện được 11/22 dataset, không chỉnh luật.
+  - Triage đúng ở mức dataset (n = 11): A 1/11, B 5/11, B' 8/11.
+  - **B' đóng nhầm 1 alert tấn công** thành cảnh báo giả. Đây là lỗi an toàn, nên chưa để LLM tự đóng cảnh báo. Chi tiết: [EXTERNAL-VALIDATION.md](evaluation/EXTERNAL-VALIDATION.md).
 
 Tổng hợp: [baseline-comparison.md](docs/baseline-comparison.md) mục 4. Báo cáo từng vòng: [tuần 8](docs/week8-work-report.md) · [tuần 9](docs/week9-work-report.md) · [tuần 10](docs/week10-work-report.md). Ngoài lab: [evaluation.md](docs/evaluation.md) mục 4. Giới hạn: [limitations.md](docs/limitations.md).
 

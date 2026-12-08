@@ -31,14 +31,14 @@ import check_labels  # noqa: E402
 
 PLAN = ROOT / "evaluation" / "holdout_plan.csv"
 DEVIATIONS = "holdout_deviations.csv"
-LINE = re.compile(r"^\[(?P<time>\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ)\] (?P<mark>BEGIN|END) .*?\brun_id=(?P<run>h2?-[A-Za-z0-9_.-]+)"
+LINE = re.compile(r"^\[(?P<time>\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ)\] (?P<mark>BEGIN|END) .*?\brun_id=(?P<run>h[23]?-[A-Za-z0-9_.-]+)"
                   r"(?:.*?\bhost=(?P<host>[A-Za-z0-9_.-]+))?")
 PLANNED_HOST = re.compile(r"\bhost=([A-Za-z0-9_.-]+)")
 HOST_NAME = re.compile(r"^[A-Za-z0-9_.-]+$")
 
 
 def run_prefix(run_id: str) -> str:
-    """'h' for week 8 holdout run_ids, 'h2' for holdout 2."""
+    """'h' for week 8 holdout run_ids, 'h2' for holdout 2, 'h3' for holdout 3."""
     return run_id.split("-", 1)[0]
 
 

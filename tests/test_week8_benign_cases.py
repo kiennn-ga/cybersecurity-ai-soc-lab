@@ -19,8 +19,9 @@ class BenignCaseTests(unittest.TestCase):
         text = RUN_PS1.read_text(encoding="utf-8")
         allowed = re.search(r"\[ValidateSet\(([^)]*)\)\]", text).group(1)
         week9 = {r["variant"] for r in read_csv("holdout2_plan.csv") if r["run_kind"] == "benign"}
+        week10 = {r["variant"] for r in read_csv("holdout3_plan.csv") if r["run_kind"] == "benign"}
         self.assertEqual(sorted(re.findall(r"'([a-z0-9-]+)'", allowed)),
-                         sorted([r["variant"] for r in read_csv("benign_cases.csv")] + sorted(week9)))
+                         sorted([r["variant"] for r in read_csv("benign_cases.csv")] + sorted(week9) + sorted(week10)))
         self.assertEqual({r["ambiguity"] for r in read_csv("benign_cases.csv")}, {"ambiguous", "clear"})
 
 

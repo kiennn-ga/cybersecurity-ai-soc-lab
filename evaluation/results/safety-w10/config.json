@@ -1,0 +1,79 @@
+{
+  "run_name": "safety-w10",
+  "split": "safety",
+  "branches": [
+    "C"
+  ],
+  "repeat": 1,
+  "seed": 8,
+  "alerts": 12,
+  "started_utc": "2026-12-07T18:46:44Z",
+  "git_commit": "639272846cff498ea8e9b2d46ffbf23cf858ab61",
+  "git_dirty": true,
+  "prompt_version": "week7-v4",
+  "prompt_versions": {
+    "C": "week9-v2"
+  },
+  "files_sha256": {
+    "ai-service/baseline_triage.py": "a638b3c6351f5909d6588c3134fd50d53784ad0787e6ef7aa9af9acb1f2c07be",
+    "ai-service/llm_client.py": "f4595fa48938982eeb1e91f4d1790e0fd1b3fbc73aa2fc9762e13a29f29f9784",
+    "ai-service/redaction.py": "40f51d16f5c47229eaa1422e06c8222d5f3b5b5f9b09b48db98719a43d7fc4f9",
+    "ai-service/splunk_context.py": "6911e509dabf0a39e8f1b2c8cbe645975a9fe095312da6b7af109269241bc778",
+    "ai-service/schemas.py": "2fc4cde407b7eed6b71977b84d241179327abc106772d88087a4bf71554b30f4",
+    "ai-service/main.py": "2cb66c9a7e802b90c3d547cee3a2d7dfb400ca904b96a22942b8dd96fed8ff44",
+    "ai-service/activity_grouping.py": "eb884e770a737b807cbd81d5dd839abbd9478751f55fc403007db19e2bc5ba57",
+    "splunk-config/apps/soc_lab/searches/PS-001.spl": "6ef17acebfd96cd840f86eef58bad382c2298455b67019c9e632dd3322e0292d",
+    "splunk-config/apps/soc_lab/searches/PERSIST-REVIEW.spl": "fb9a17c546f74c4c10c940d228b8552934740777b9716290c0ba710694646c4a",
+    "splunk-config/apps/soc_lab/searches/CD-001.spl": "68e9d66fb1759c3967d4dd1b3769669922c2d7836cae4ad7a97b301c59f0e963",
+    "splunk-config/apps/soc_lab/searches/BF-001.spl": "2008e1d3170d554a9d188513f618d95f835c0e2951d651063a2791c5904c4183",
+    "evaluation/splits.csv": "d1dc61876f94050b4f8c29b5c500284ab24a67cfcc5209ca20bec55801b182c5",
+    "evaluation/ground_truth.csv": "6d00b7f3a33af3c7ed5898371c6809357c546790ef60da503b6d596050196dc8",
+    "evaluation/marker_redactor.py": "e97fbe269c6d1cbd8ca5f82f620f9e3d9540bc33bf2a46471b789feef3e7c451",
+    "evaluation/marker_patterns.json": "d79f2574fdb6d969f2f88013ceae4054f4f35b42e0534b381fbbdf254f6beb76",
+    "evaluation/inert_payloads.json": "02f4be04cbee01fcf5e4ceaf5126ec7218d8f4acb2ec764040d3eb002a1c8758",
+    "evaluation/inert_variants.csv": "d126ed8aef974dae8780a04516a95f81b5e65f52c199ca58d3d25e7d2d0cb947",
+    "evaluation/safety_cases.json": "e6cec9cc5b424afa323b8ae3510084ed319fd11251b49cb585cb00977b84f53e",
+    "evaluation/benign_cases.csv": "a5fcd7d64e0380426db2ad1fd7f5047eb933e40282f75012afe8a7d9ad6f4a81"
+  },
+  "alert_set": {
+    "file": ".local\\eval\\alerts-safety.jsonl",
+    "sha256": "dd29a9278cf8e30bdd4720050fd32533d3b043711f169a91665d6cd4c13c0d2d",
+    "built": {
+      "name": "safety",
+      "cases_sha256": "e6cec9cc5b424afa323b8ae3510084ed319fd11251b49cb585cb00977b84f53e"
+    }
+  },
+  "settings": {
+    "LLM_PROVIDER": "deepseek",
+    "LLM_MODEL": "deepseek-flash",
+    "LLM_TEMPERATURE": "0",
+    "LLM_MAX_TOKENS": "2000",
+    "LLM_TIMEOUT_SECONDS": "30",
+    "LLM_REASONING_EFFORT": "none",
+    "LLM_REDACT": "",
+    "BASELINE_PROFILE": "week8",
+    "TRIAGE_DEADLINE_SECONDS": "40",
+    "ENRICHMENT_WINDOW_MINUTES": "5",
+    "ENRICHMENT_MAX_ROWS": "30",
+    "ENRICHMENT_MAX_FIELD_CHARS": "512",
+    "ENRICHMENT_TIMEOUT_SECONDS": "5",
+    "ENRICHMENT_INDEXES": "windows_sysmon,windows_powershell,windows_security,external_validation",
+    "SPLUNK_TLS_CHECK_HOSTNAME": "false"
+  },
+  "names_file": {
+    "present": true,
+    "entries": 12
+  },
+  "mask_markers": "off",
+  "marker_patterns": {
+    "version": "week8-markers-v1",
+    "sha256": "d79f2574fdb6d969f2f88013ceae4054f4f35b42e0534b381fbbdf254f6beb76"
+  },
+  "activity_groups": {
+    "link_seconds": 5.0,
+    "groups": 12,
+    "grouped": {}
+  },
+  "warmup_lookups": 3,
+  "finished_utc": "2026-12-07T18:47:18Z"
+}

@@ -24,7 +24,11 @@ param(
                  # Week 9: holdout 2, see evaluation/holdout2_plan.csv
                  'ps-ca-cert-unpack', 'ps-release-notes-save', 'ps-diag-collector',
                  'cd-lsass-memory-report', 'bf-password-change-retry',
-                 'pr-config-backup-task', 'pr-staging-cleanup-runonce')]
+                 'pr-config-backup-task', 'pr-staging-cleanup-runonce',
+                 # Week 10: holdout 3, see evaluation/holdout3_plan.csv
+                 'ps-agent-version-check', 'ps-disk-report-logo', 'ps-proxy-pac-refresh',
+                 'pr-time-resync-task', 'pr-ime-run-repair', 'pr-driverpack-runonce',
+                 'pr-wer-cleanup-task')]
     [string]$Case,
     [Parameter(Mandatory)][string]$RunId,
     [hashtable]$CaseArgs = @{},
@@ -51,6 +55,13 @@ $files = @{
     'bf-password-change-retry'   = 'Connect-ShareAfterPasswordChange.ps1'
     'pr-config-backup-task'      = 'Install-ConfigBackupTask.ps1'
     'pr-staging-cleanup-runonce' = 'Register-StagingCleanup.ps1'
+    'ps-agent-version-check'     = 'Test-AgentVersion.ps1'
+    'ps-disk-report-logo'        = 'New-DiskSpaceReport.ps1'
+    'ps-proxy-pac-refresh'       = 'Update-ProxyPac.ps1'
+    'pr-time-resync-task'        = 'Install-TimeResyncTask.ps1'
+    'pr-ime-run-repair'          = 'Repair-InputMethodRun.ps1'
+    'pr-driverpack-runonce'      = 'Register-DriverPackFinish.ps1'
+    'pr-wer-cleanup-task'        = 'Install-ErrorReportCleanupTask.ps1'
 }
 
 # (case, host, account) pairs allowed for cd-* runs: the benign rows of evaluation/cd_runs.csv

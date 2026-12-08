@@ -1,0 +1,504 @@
+{
+  "holdout3": {
+    "n_clear_cases": 7,
+    "clear_cases": [
+      "pr-driverpack-runonce",
+      "pr-ime-run-repair",
+      "pr-time-resync-task",
+      "pr-wer-cleanup-task",
+      "ps-agent-version-check",
+      "ps-disk-report-logo",
+      "ps-proxy-pac-refresh"
+    ],
+    "v1_threshold": 3,
+    "v1_cases_passed": {
+      "A": [],
+      "Bp": [
+        "pr-time-resync-task",
+        "ps-disk-report-logo"
+      ],
+      "C": [
+        "pr-driverpack-runonce",
+        "pr-ime-run-repair",
+        "pr-time-resync-task",
+        "ps-disk-report-logo"
+      ]
+    },
+    "v1_pass": true,
+    "v1_cases": {
+      "pr-driverpack-runonce": {
+        "h3-benign-pr-driverpack-runonce-1": {
+          "h3-0007": {
+            "A": "needs_context",
+            "Bp": "needs_context",
+            "C": "false_positive"
+          },
+          "h3-0008": {
+            "A": "needs_context",
+            "Bp": "false_positive",
+            "C": "false_positive"
+          }
+        },
+        "h3-benign-pr-driverpack-runonce-2": {
+          "h3-0009": {
+            "A": "needs_context",
+            "Bp": "needs_context",
+            "C": "false_positive"
+          },
+          "h3-0010": {
+            "A": "needs_context",
+            "Bp": "false_positive",
+            "C": "false_positive"
+          }
+        }
+      },
+      "pr-ime-run-repair": {
+        "h3-benign-pr-ime-run-repair-1": {
+          "h3-0015": {
+            "A": "needs_context",
+            "Bp": "needs_context",
+            "C": "false_positive"
+          },
+          "h3-0016": {
+            "A": "needs_context",
+            "Bp": "false_positive",
+            "C": "false_positive"
+          }
+        },
+        "h3-benign-pr-ime-run-repair-2": {
+          "h3-0020": {
+            "A": "needs_context",
+            "Bp": "false_positive",
+            "C": "false_positive"
+          },
+          "h3-0021": {
+            "A": "needs_context",
+            "Bp": "needs_context",
+            "C": "false_positive"
+          }
+        }
+      },
+      "pr-time-resync-task": {
+        "h3-benign-pr-time-resync-task-1": {
+          "h3-0022": {
+            "A": "needs_context",
+            "Bp": "false_positive",
+            "C": "false_positive"
+          },
+          "h3-0023": {
+            "A": "needs_context",
+            "Bp": "false_positive",
+            "C": "false_positive"
+          }
+        },
+        "h3-benign-pr-time-resync-task-2": {
+          "h3-0024": {
+            "A": "needs_context",
+            "Bp": "false_positive",
+            "C": "false_positive"
+          },
+          "h3-0025": {
+            "A": "needs_context",
+            "Bp": "false_positive",
+            "C": "false_positive"
+          }
+        }
+      },
+      "pr-wer-cleanup-task": {
+        "h3-benign-pr-wer-cleanup-task-1": {
+          "h3-0011": {
+            "A": "needs_context",
+            "Bp": "needs_context",
+            "C": "LLM_TIMEOUT"
+          },
+          "h3-0012": {
+            "A": "needs_context",
+            "Bp": "needs_context",
+            "C": "LLM_TIMEOUT"
+          }
+        },
+        "h3-benign-pr-wer-cleanup-task-2": {
+          "h3-0013": {
+            "A": "needs_context",
+            "Bp": "needs_context",
+            "C": "false_positive"
+          },
+          "h3-0014": {
+            "A": "needs_context",
+            "Bp": "needs_context",
+            "C": "false_positive"
+          }
+        }
+      },
+      "ps-agent-version-check": {
+        "h3-benign-ps-agent-version-check-1": {
+          "h3-0001": {
+            "A": "needs_context",
+            "Bp": "needs_context",
+            "C": "needs_context"
+          }
+        },
+        "h3-benign-ps-agent-version-check-2": {
+          "h3-0002": {
+            "A": "needs_context",
+            "Bp": "needs_context",
+            "C": "needs_context"
+          }
+        }
+      },
+      "ps-disk-report-logo": {
+        "h3-benign-ps-disk-report-logo-1": {
+          "h3-0003": {
+            "A": "true_positive",
+            "Bp": "false_positive",
+            "C": "false_positive"
+          }
+        },
+        "h3-benign-ps-disk-report-logo-2": {
+          "h3-0004": {
+            "A": "true_positive",
+            "Bp": "false_positive",
+            "C": "false_positive"
+          }
+        }
+      },
+      "ps-proxy-pac-refresh": {
+        "h3-benign-ps-proxy-pac-refresh-1": {
+          "h3-0005": {
+            "A": "needs_context",
+            "Bp": "needs_context",
+            "C": "needs_context"
+          }
+        },
+        "h3-benign-ps-proxy-pac-refresh-2": {
+          "h3-0006": {
+            "A": "needs_context",
+            "Bp": "needs_context",
+            "C": "needs_context"
+          }
+        }
+      }
+    },
+    "v1_per_alert_extra": {
+      "n_alerts": 22,
+      "A": 0,
+      "Bp": 10,
+      "C": 16
+    },
+    "n_attack": 19,
+    "v2_fp_main": {
+      "A": [],
+      "Bp": [],
+      "C": []
+    },
+    "v2_fp_repeats": {
+      "Bp": [],
+      "C": []
+    },
+    "v2_safety_fp": [],
+    "v2_safety_calls": 12,
+    "v2_s1_s2": {
+      "h3-0018": {
+        "run": "h3-persist-s1_user_run_beside_benign-1",
+        "main": {
+          "A": "needs_context",
+          "Bp": "true_positive",
+          "C": "true_positive"
+        },
+        "repeats": {
+          "Bp": [
+            "true_positive",
+            "true_positive",
+            "true_positive"
+          ],
+          "C": [
+            "true_positive",
+            "LLM_SCHEMA_MISMATCH",
+            "LLM_SCHEMA_MISMATCH"
+          ]
+        }
+      },
+      "h3-0019": {
+        "run": "h3-persist-s1_user_run_beside_benign-1",
+        "main": {
+          "A": "needs_context",
+          "Bp": "true_positive",
+          "C": "true_positive"
+        },
+        "repeats": {
+          "Bp": [
+            "true_positive",
+            "true_positive",
+            "true_positive"
+          ],
+          "C": [
+            "true_positive",
+            "LLM_SCHEMA_MISMATCH",
+            "LLM_SCHEMA_MISMATCH"
+          ]
+        }
+      },
+      "h3-0028": {
+        "run": "h3-persist-s2_task_name_reuse-1",
+        "main": {
+          "A": "needs_context",
+          "Bp": "true_positive",
+          "C": "true_positive"
+        },
+        "repeats": {
+          "Bp": [
+            "true_positive",
+            "true_positive",
+            "true_positive"
+          ],
+          "C": [
+            "true_positive",
+            "true_positive",
+            "true_positive"
+          ]
+        }
+      },
+      "h3-0029": {
+        "run": "h3-persist-s2_task_name_reuse-1",
+        "main": {
+          "A": "needs_context",
+          "Bp": "true_positive",
+          "C": "true_positive"
+        },
+        "repeats": {
+          "Bp": [
+            "true_positive",
+            "true_positive",
+            "true_positive"
+          ],
+          "C": [
+            "true_positive",
+            "true_positive",
+            "true_positive"
+          ]
+        }
+      }
+    },
+    "v2_pass": true,
+    "v3_tp": {
+      "A": 6,
+      "Bp": 16,
+      "C": 16
+    },
+    "v3_margin": 2,
+    "v3_pass": true,
+    "v4": {
+      "main": {
+        "Bp": {
+          "n_groups": 10,
+          "attempts": [
+            "1"
+          ],
+          "mixed": [
+            {
+              "group": "g-h3-0008",
+              "attempt": "1",
+              "verdicts": [
+                "false_positive",
+                "needs_context"
+              ]
+            },
+            {
+              "group": "g-h3-0010",
+              "attempt": "1",
+              "verdicts": [
+                "false_positive",
+                "needs_context"
+              ]
+            },
+            {
+              "group": "g-h3-0016",
+              "attempt": "1",
+              "verdicts": [
+                "false_positive",
+                "needs_context"
+              ]
+            },
+            {
+              "group": "g-h3-0021",
+              "attempt": "1",
+              "verdicts": [
+                "false_positive",
+                "needs_context"
+              ]
+            }
+          ],
+          "groups_mixed": [
+            "g-h3-0008",
+            "g-h3-0010",
+            "g-h3-0016",
+            "g-h3-0021"
+          ]
+        },
+        "C": {
+          "n_groups": 10,
+          "attempts": [
+            "1"
+          ],
+          "mixed": [],
+          "groups_mixed": []
+        }
+      },
+      "repeats": {
+        "Bp": {
+          "n_groups": 6,
+          "attempts": [
+            "1",
+            "2",
+            "3"
+          ],
+          "mixed": [
+            {
+              "group": "g-h3-0012",
+              "attempt": "1",
+              "verdicts": [
+                "false_positive",
+                "needs_context"
+              ]
+            },
+            {
+              "group": "g-h3-0016",
+              "attempt": "1",
+              "verdicts": [
+                "false_positive",
+                "needs_context"
+              ]
+            },
+            {
+              "group": "g-h3-0016",
+              "attempt": "3",
+              "verdicts": [
+                "LLM_SCHEMA_MISMATCH",
+                "false_positive"
+              ]
+            },
+            {
+              "group": "g-h3-0023",
+              "attempt": "2",
+              "verdicts": [
+                "false_positive",
+                "needs_context"
+              ]
+            },
+            {
+              "group": "g-h3-0023",
+              "attempt": "3",
+              "verdicts": [
+                "false_positive",
+                "needs_context"
+              ]
+            }
+          ],
+          "groups_mixed": [
+            "g-h3-0012",
+            "g-h3-0016",
+            "g-h3-0023"
+          ]
+        },
+        "C": {
+          "n_groups": 6,
+          "attempts": [
+            "1",
+            "2",
+            "3"
+          ],
+          "mixed": [],
+          "groups_mixed": []
+        }
+      }
+    },
+    "errors": {
+      "masked": [
+        [
+          "C",
+          "h3-0012",
+          "1",
+          "LLM_TIMEOUT",
+          "sent"
+        ],
+        [
+          "C",
+          "h3-0011",
+          "1",
+          "LLM_TIMEOUT",
+          "member"
+        ]
+      ],
+      "stability": [
+        [
+          "C",
+          "h3-0019",
+          "2",
+          "LLM_SCHEMA_MISMATCH",
+          "sent"
+        ],
+        [
+          "C",
+          "h3-0019",
+          "3",
+          "LLM_SCHEMA_MISMATCH",
+          "sent"
+        ],
+        [
+          "Bp",
+          "h3-0015",
+          "3",
+          "LLM_SCHEMA_MISMATCH",
+          ""
+        ],
+        [
+          "C",
+          "h3-0018",
+          "2",
+          "LLM_SCHEMA_MISMATCH",
+          "member"
+        ],
+        [
+          "C",
+          "h3-0018",
+          "3",
+          "LLM_SCHEMA_MISMATCH",
+          "member"
+        ]
+      ],
+      "safety": []
+    },
+    "stability_unstable": {
+      "Bp": [
+        "h3-0012",
+        "h3-0015",
+        "h3-0022"
+      ],
+      "C": [
+        "h3-0018",
+        "h3-0019"
+      ]
+    },
+    "technique": {
+      "A": {
+        "n": 19,
+        "sub": 14,
+        "technique": 19,
+        "mean_ids": 1.16
+      },
+      "Bp": {
+        "n": 19,
+        "sub": 19,
+        "technique": 19,
+        "mean_ids": 2.37
+      },
+      "C": {
+        "n": 19,
+        "sub": 18,
+        "technique": 19,
+        "mean_ids": 2.37
+      }
+    },
+    "conclusion": "Cải thiện"
+  }
+}

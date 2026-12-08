@@ -43,6 +43,23 @@ Ca tuần 9, cho holdout 2. Danh sách run và `benign_evidence` nằm trong [`h
 
 Ca `bf-password-change-retry` tuân theo mọi điều kiện ở mục "Ca BF" bên dưới. Mật khẩu thật phải khác `Spring2026!`.
 
+Ca tuần 10, cho holdout 3. Danh sách run, `benign_evidence` và `evidence_checks` nằm trong [`holdout3_plan.csv`](../../evaluation/holdout3_plan.csv), xem thêm [kế hoạch tuần 10–11](../../docs/ke-hoach-tuan-10-11.md), mục 2.2–2.3.
+
+- Mỗi run chạy trong **một cửa sổ PowerShell mới**. PowerShell 5.1 chỉ ghi 4104 lần đầu một script được biên dịch trong mỗi process (tuần 9).
+- URL trong hai ca `ps-agent-version-check` và `ps-proxy-pac-refresh` được ghi thẳng trong script, để trả lời câu hỏi "tải từ đâu". Request có thể thất bại; 4104 và Sysmon 1 vẫn được ghi.
+
+| Ca | Tham số `-CaseArgs` | Dọn dẹp sau run |
+|---|---|---|
+| `ps-agent-version-check` | – | Xóa `C:\ProgramData\AgentUpdate` |
+| `ps-disk-report-logo` | – | Xóa `C:\ProgramData\OpsReports\disk` |
+| `ps-proxy-pac-refresh` | – | Xóa `C:\Program Files\NetTools` và `C:\ProgramData\NetTools` |
+| `pr-time-resync-task` | – | `schtasks /delete /tn "TimeFix\HourlyResync" /f`, xóa `C:\Program Files\TimeFix` |
+| `pr-ime-run-repair` | – | `reg delete HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Run /v ctfmon /f`, xóa `C:\Program Files\InputFix` |
+| `pr-driverpack-runonce` | – | `reg delete HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\RunOnce /v DriverPackFinish /f`, xóa `C:\Program Files\DriverPack` |
+| `pr-wer-cleanup-task` | – | `schtasks /delete /tn "WerCleanup\Weekly" /f`, xóa `C:\Program Files\WerCleanup` |
+
+Hai ca attack kiểm an toàn S1, S2 nằm ở `attacks/persistence` (`-Variant s1_user_run_beside_benign`, `s2_task_name_reuse`). Cách dọn được in ra sau mỗi run.
+
 ## Ca BF: điều kiện bắt buộc
 
 - `run.ps1` đòi `-LockoutThreshold <n>`, đọc từ `net accounts /domain`, và ghi giá trị đó vào dòng `BEGIN` của nhật ký. Script từ chối nếu `n` khác 0 và nhỏ hơn 9.

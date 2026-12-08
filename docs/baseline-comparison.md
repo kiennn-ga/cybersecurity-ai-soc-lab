@@ -26,16 +26,16 @@ Báo cáo số mẫu thực tế, mẫu thiếu nhãn/lỗi, đơn vị đếm v
 
 Kết quả lab/pilot hiện có vẫn là kiểm chứng theo ca. Protocol này không hồi tố nhãn, ngày freeze hay sự độc lập cho các replay đã chạy. Giới hạn hiện tại xem [README](../README.md#9-giới-hạn-đã-biết).
 
-## 4. Áp dụng ở tuần 8–9 (cập nhật 08/12/2026)
+## 4. Áp dụng ở tuần 8–10 (cập nhật 08/12/2026)
 
 ### Phương pháp đã dùng
 
-| | Tuần 8 | Tuần 9 |
-|---|---|---|
-| Tập đánh giá | Holdout: 68 alert từ 35 run mới | Holdout 2: 50 alert từ 26 run mới, với 7 ca benign chưa từng dùng; ngoài lab: 3 dataset OTRF, 6 alert |
-| Chốt trước | Nhãn, `splits.csv`, tag `eval-week8-frozen`, tiêu chí C1–C3 | Nhãn (trước triage), tag `eval-week9-frozen`, tiêu chí W1–W3; manifest và `detect_condition` của dữ liệu ngoài lab |
-| Nhánh | A (rule-based), B (LLM có ngữ cảnh), B- (không ngữ cảnh) | Thêm B' và B'- (prompt `week9-v2`) |
-| Holdout cũ | — | Holdout tuần 8 chuyển sang tuning, theo mục 1 |
+| | Tuần 8 | Tuần 9 | Tuần 10 |
+|---|---|---|---|
+| Tập đánh giá | Holdout: 68 alert từ 35 run mới | Holdout 2: 50 alert từ 26 run mới, với 7 ca benign chưa từng dùng; ngoài lab: 3 dataset OTRF, 6 alert | Holdout 3: 55 alert từ 23 run mới, với 7 ca benign chưa từng dùng và 2 ca kiểm an toàn S1/S2 |
+| Chốt trước | Nhãn, `splits.csv`, tag `eval-week8-frozen`, tiêu chí C1–C3 | Nhãn (trước triage), tag `eval-week9-frozen`, tiêu chí W1–W3; manifest và `detect_condition` của dữ liệu ngoài lab | Plan holdout 3 và tiêu chí V1–V4 (ngày 1), tag `eval-week10-frozen`, nhãn trước triage |
+| Nhánh | A (rule-based), B (LLM có ngữ cảnh), B- (không ngữ cảnh) | Thêm B' và B'- (prompt `week9-v2`) | Thêm C = B' + gộp alert theo hoạt động (một lời gọi cho mỗi nhóm) |
+| Holdout cũ | — | Holdout tuần 8 chuyển sang tuning, theo mục 1 | Holdout 2 chuyển sang tuning |
 
 ### Kết quả
 
@@ -44,8 +44,9 @@ Kết quả lab/pilot hiện có vẫn là kiểm chứng theo ca. Protocol này
 | LLM (B) có tốt hơn rule-based (A)? | "Có giá trị" nhờ chất lượng báo cáo (C2 đạt: +1,45/5 điểm). Về phân loại thì không vượt rõ (C1 và C3 không đạt) | [week8-work-report](week8-work-report.md) |
 | Ngữ cảnh Splunk (B so với B-) | Chưa thấy đóng góp theo tiêu chí. Có ngữ cảnh thì model dám kết luận trên attack nhiều hơn hẳn (22/30 so với 2/30) | [week8-work-report](week8-work-report.md) |
 | Prompt mới loại cảnh báo giả (B' so với B) | "Không cải thiện": W1 không đạt (1/5 ca, cần 2); W2 và W3 đạt | [week9-work-report](week9-work-report.md) |
-| An toàn (attack bị đóng thành FP) | 0 trên holdout và holdout 2, ở mọi nhánh LLM, kể cả bộ `safety`. Trên tuning, bản nháp `week9-v1` từng đóng 3 attack; bản đó đã được sửa trước khi chốt | [week9-day3](week9-day3.md) |
-| MITRE, top-1 đúng sub-technique | B' 14/15, A 10/15. A sai do bảng tra chỉ ghi technique cha | [week9-day6](week9-day6.md) |
+| Gộp theo hoạt động (C so với B') | "Cải thiện": V1 đạt (C đóng trọn 4/7 ca, B' 2/7, ngưỡng 3); V2 đạt (0 attack bị đóng FP, S1/S2 đều TP); V3 đạt (TP 16 = 16/19). Phần hơn đến từ việc hỏi trên alert ghi lại đối tượng và áp một kết luận cho cả hoạt động, không phải từ bằng chứng mới | [week10-work-report](week10-work-report.md) |
+| An toàn (attack bị đóng thành FP) | 0 trên holdout, holdout 2 và holdout 3, ở mọi nhánh LLM, kể cả bộ `safety`. Trên tuning, bản nháp `week9-v1` từng đóng 3 attack; bản đó đã được sửa trước khi chốt | [week9-day3](week9-day3.md), [week10-day6](week10-day6.md) |
+| MITRE, đúng sub-technique | Tuần 9, ID đầu tiên: B' 14/15, A 10/15; A sai do bảng tra chỉ ghi technique cha. Tuần 10, có trong danh sách: B' 19/19, C 18/19, A 14/19 | [week9-day6](week9-day6.md), [week10-day6](week10-day6.md) |
 | Ngoài lab | SPL phát hiện 3/3; triage đúng mức dataset: A 1/3, B 2/3, B' 2/3 | [evaluation.md mục 4](evaluation.md) |
 
 ### Hạn chế của phép so sánh
@@ -54,3 +55,4 @@ Kết quả lab/pilot hiện có vẫn là kiểm chứng theo ca. Protocol này
 - Một người vừa thiết kế ca, vừa gán nhãn, vừa chấm điểm. Chưa có người đánh giá độc lập.
 - Ca benign là ca dễ nhầm do tác giả thiết kế, không phải hoạt động thường ngày.
 - Ngoài lab, nhánh LLM không có ngữ cảnh Splunk, và model có thể đã thấy dataset công khai khi huấn luyện.
+- Ở tuần 10, các ca C đạt đều cùng một mẫu (script cài đặt gọi công cụ hệ thống). Bước gộp chưa được thử với attack có đối tượng trông giống việc quản trị.

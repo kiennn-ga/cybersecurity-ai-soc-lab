@@ -1,0 +1,23 @@
+{
+  "_about": "Week 10 (docs/ke-hoach-tuan-10-11.md, 2.2): questions an analyst asks before closing an alert of each rule as benign. A clear benign case passes the visibility check only if every alert of its runs answers each question in the message the model receives. Written on 2026-12-08 from the week 9 holdout 2 failures (now tuning data); see check_evidence_visible.py for how each check is evaluated.",
+  "shells": ["powershell.exe", "pwsh.exe", "cmd.exe", "conhost.exe", "explorer.exe", "wmiprvse.exe", "svchost.exe", "services.exe"],
+  "network_api": "(?i)DownloadFile|DownloadString|DownloadData|Invoke-WebRequest|\\biwr\\b|Invoke-RestMethod|\\birm\\b|Net\\.WebClient|WebRequest|Start-BitsTransfer|\\bcurl(\\.exe)?\\b|\\bwget\\b|HttpClient",
+  "rules": {
+    "PS-001": [
+      {"id": "content", "ask": "What does the script or command do?", "check": "payload_field", "field": "CommandLine"},
+      {"id": "launcher", "ask": "Which process ran it?", "check": "row_event", "event_code": "1"},
+      {"id": "network_destination", "ask": "If it uses the network, where to?", "check": "network_destination"}
+    ],
+    "PERSIST-REVIEW": [
+      {"id": "action", "ask": "What will the task or Run value execute?", "check": "persist_action"},
+      {"id": "provenance", "ask": "Which script or installer created it (beyond an interactive shell)?", "check": "provenance"}
+    ],
+    "CD-001": [
+      {"id": "accessor", "ask": "Which program touched lsass, with which access?", "check": "cd_accessor"}
+    ],
+    "BF-001": [
+      {"id": "failures", "ask": "How many failures, for which accounts?", "check": "payload_field", "field": "failed_events"},
+      {"id": "followup", "ask": "Did a logon succeed afterwards?", "check": "row_event", "event_code": "4624"}
+    ]
+  }
+}

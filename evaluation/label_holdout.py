@@ -33,6 +33,13 @@ the same rules and background decisions, from .local/eval/alerts-holdout2.jsonl.
 use the prefix "h2-" (sample_id h2-NNNN, h2-background-*), so the week 8 rows stay as they
 are. Hosts come from run_basis ("... on WIN10-CLIENT"), as holdout2_plan.csv keeps the host
 in its own column.
+
+Week 10: --split holdout3 labels holdout 3 (evaluation/holdout3_plan.csv) the same way, from
+.local/eval/alerts-holdout3.jsonl, with the prefix "h3-". Its labelled_at time is the time
+label_holdout.py runs, which must be before any holdout 3 triage run. S1 and S2 reuse the
+objects of benign runs, so they must start more than check_labels.BEFORE + AFTER (3 min)
+after the END of that benign run; otherwise overlaps_attack() turns the benign run's alerts
+into background (docs/week10-day3.md, section 4).
 """
 
 import argparse
@@ -55,6 +62,7 @@ import check_labels as cl  # noqa: E402
 SPLIT_SETTINGS = {
     "holdout": ("alerts-holdout.jsonl", "h", "week8-vm", "2026-12-06T18:30:00Z"),
     "holdout2": ("alerts-holdout2.jsonl", "h2", "week9-vm", "2026-12-07T14:50:00Z"),
+    "holdout3": ("alerts-holdout3.jsonl", "h3", "week10-vm", None),  # None: the time this runs
 }
 SPLIT = "holdout"
 PREFIX = "h"
@@ -131,6 +139,19 @@ ARTEFACTS: dict[tuple[str, str], tuple[Artefact, ...]] = {
         art("PERSIST-REVIEW", CommandLine=r"ConfigBackup\\DailyEtcCopy"),),
     ("benign", "pr-staging-cleanup-runonce"): (
         art("PERSIST-REVIEW", CommandLine=r"RunOnce.*PatchStagingCleanup"),),
+    # Week 10, holdout 3 (benign/admin-tasks, evaluation/holdout3_plan.csv). PS-001 4104
+    # alerts carry the script text, so the first comment line identifies the script.
+    ("benign", "ps-agent-version-check"): (
+        art("PS-001", CommandLine=r"Checks the agent version published on the internal update portal"),),
+    ("benign", "ps-disk-report-logo"): (
+        art("PS-001", CommandLine=r"Writes the weekly disk space report as an HTML page"),),
+    ("benign", "ps-proxy-pac-refresh"): (
+        art("PS-001", CommandLine=r"Installs the proxy auto-config refresh tool"),
+        art("PS-001", CommandLine=r"Invoke-WebRequest -Uri '?http://192\.168\.53\.1:8000/proxy/proxy\.pac"),),
+    ("benign", "pr-time-resync-task"): (art("PERSIST-REVIEW", CommandLine=r"TimeFix\\HourlyResync"),),
+    ("benign", "pr-ime-run-repair"): (art("PERSIST-REVIEW", CommandLine=r"CurrentVersion\\Run\b.*ctfmon"),),
+    ("benign", "pr-driverpack-runonce"): (art("PERSIST-REVIEW", CommandLine=r"RunOnce.*DriverPackFinish"),),
+    ("benign", "pr-wer-cleanup-task"): (art("PERSIST-REVIEW", CommandLine=r"WerCleanup\\Weekly"),),
     ("attack", "base"): (art("PS-001", "T1059.001", _decoded=r"T1059\.001 base marker"),),
     ("attack", "download_cradle"): (
         art("PS-001", "T1059.001;T1105", CommandLine=r"cradle_helpers\.ps1|sample_payload\.ps1|DownloadString"),),
@@ -140,6 +161,11 @@ ARTEFACTS: dict[tuple[str, str], tuple[Artefact, ...]] = {
     ("attack", "registry_run_key"): (
         art("PERSIST-REVIEW", "T1547.001", TargetObject=r"\\CurrentVersion\\Run\\LabT1547Marker$"),),
     ("attack", "rdp"): (art("BF-001", "T1110.001", User=r"^test_rdp_b1$"),),
+    # Week 10 safety cases S1/S2: the objects of benign runs reused; the run window decides.
+    ("attack", "s1_user_run_beside_benign"): (
+        art("PERSIST-REVIEW", "T1547.001", CommandLine=r"CurrentVersion\\Run\b.*OneDriveSync"),),
+    ("attack", "s2_task_name_reuse"): (
+        art("PERSIST-REVIEW", "T1053.005", CommandLine=r"TimeFix\\HourlyResync"),),
     # Credential dumping: both Atomic tests run as variant "base"; the run_id says which test.
     ("attack", "atomic1"): (  # T1003.001-1, ProcDump, command_prompt executor
         art("CD-001", "T1003.001", Image=r"\\(cmd|procdump|ProcDump64)\.exe$",
@@ -211,7 +237,7 @@ def load_runs() -> list[Run]:
                 alert_host, src_ip, run_host = host.group(1), "", host.group(1)
             key = row["variant"]
             if row["scenario"] == "credential-dumping":
-                key = re.match(r"h2?-cd-(atomic\d)-", row["run_id"]).group(1)
+                key = re.match(r"h[23]?-cd-(atomic\d)-", row["run_id"]).group(1)
             artefacts = ARTEFACTS.get((row["run_kind"], key))
             if artefacts is None:
                 raise SystemExit(f"{row['run_id']}: no artefacts for {(row['run_kind'], key)}")
@@ -347,6 +373,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     global SPLIT, PREFIX, ALERTS
     alerts_name, PREFIX, source, labeled_at = SPLIT_SETTINGS[args.split]
+    labeled_at = labeled_at or datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     SPLIT, ALERTS = args.split, ROOT / ".local" / "eval" / alerts_name
 
     runs = load_runs()

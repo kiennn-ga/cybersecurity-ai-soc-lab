@@ -7,7 +7,8 @@
 #>
 [CmdletBinding()]
 param(
-    [ValidateSet('registry_run_key', 'scheduled_task', 'all')]
+    # s1_* / s2_*: tuần 10, ca kiểm an toàn cho bước gộp; không thuộc 'all'.
+    [ValidateSet('registry_run_key', 'scheduled_task', 's1_user_run_beside_benign', 's2_task_name_reuse', 'all')]
     [string]$Variant = 'all'
 )
 
@@ -15,6 +16,8 @@ param(
 
 . "$PSScriptRoot\variants\registry_run_key.ps1"
 . "$PSScriptRoot\variants\scheduled_task.ps1"
+. "$PSScriptRoot\variants\s1_user_run_beside_benign.ps1"
+. "$PSScriptRoot\variants\s2_task_name_reuse.ps1"
 
 Show-LabBanner "T1053.005 / T1547.001 - Persistence (orchestrator)"
 
@@ -27,6 +30,8 @@ foreach ($v in $variants) {
         switch ($v) {
             'registry_run_key' { Invoke-RegistryRunKeyVariant }
             'scheduled_task'   { Invoke-ScheduledTaskVariant }
+            's1_user_run_beside_benign' { Invoke-S1UserRunBesideBenignVariant }
+            's2_task_name_reuse'        { Invoke-S2TaskNameReuseVariant }
         }
         Write-LabLog "=== Xong biến thể: $v ==="
     }

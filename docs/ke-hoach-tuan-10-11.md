@@ -118,11 +118,11 @@ Kết luận dùng cùng bốn mức như tuần 9: "Cải thiện", "Không an 
 |---|---|---|
 | **1** | Viết `check_evidence_visible.py` và chạy lại trên holdout 2. Kỳ vọng: release-notes và runonce bị đánh dấu (**đã đúng**). Viết kịch bản ca benign mới, S1 và S2, rồi đăng ký `holdout3_plan.csv`. **Commit kế hoạch này và bản đăng ký** | Đăng ký đã commit |
 | **2** | Bước gộp theo hoạt động, có test offline: gộp đúng, không gộp nhầm, giữ được thứ tự `ctx-n`. Bộ lọc theo cây tiến trình bị cắt (mục 2.1) | Test đạt (**xong**) |
-| **3** | Chạy C và B' trên tuning cùng bộ `safety`. Sửa tối đa 1 vòng (chỉ quy tắc gộp, không sửa prompt). Chốt `run_config_week10.json` và tag `eval-week10-frozen`; bước băm của công cụ chốt phải bỏ qua khác biệt CRLF/LF (ngày 2 thấy `core.autocrlf` làm bước kiểm tuần 9 báo lệch giả) | Tag đã tạo (**xong phần chuẩn bị**: [week10-day3](week10-day3.md); tag do người dùng tạo) |
-| **4** | Buổi VM: chạy thử, kiểm hiển thị bằng chứng, đánh dấu `ambiguous` rồi commit. Sau đó chạy holdout 3 (cách lần chạy thử ≥ 10 phút). Dựng alert, **gán nhãn trước triage**, quét marker | Holdout 3 đã gán nhãn |
-| **5** | Chạy A, B', C, 3 lần chạy lại tập con, bộ `safety` | `evaluation/results/holdout3-*` |
-| **6** | Tổng hợp V1–V4 bằng `week10_criteria.py` (dựa trên `week9_criteria.py`). Đọc lý do của từng ca trượt như ở tuần 9 | Bảng số liệu |
-| **7** | `docs/week10-work-report.md`; cập nhật `baseline-comparison.md` mục 4 và `limitations.md` | Báo cáo tuần 10 |
+| **3** | Chạy C và B' trên tuning cùng bộ `safety`. Sửa tối đa 1 vòng (chỉ quy tắc gộp, không sửa prompt). Chốt `run_config_week10.json` và tag `eval-week10-frozen`; bước băm của công cụ chốt phải bỏ qua khác biệt CRLF/LF (ngày 2 thấy `core.autocrlf` làm bước kiểm tuần 9 báo lệch giả) | Tag đã tạo (**xong phần chuẩn bị**: [week10-day3](week10-day3.md); tag `eval-week10-frozen` ở `cd745e6`) |
+| **4** | Buổi VM: chạy thử, kiểm hiển thị bằng chứng, đánh dấu `ambiguous` rồi commit. Sau đó chạy holdout 3 (cách lần chạy thử ≥ 10 phút). Dựng alert, **gán nhãn trước triage**, quét marker | Holdout 3 đã gán nhãn (**xong**: [week10-day4](week10-day4.md)) |
+| **5** | Chạy A, B', C, 3 lần chạy lại tập con, bộ `safety` | `evaluation/results/holdout3-*` (**xong**: [week10-day5](week10-day5.md)) |
+| **6** | Tổng hợp V1–V4 bằng `week10_criteria.py` (dựa trên `week9_criteria.py`). Đọc lý do của từng ca trượt như ở tuần 9 | Bảng số liệu (**xong**: [week10-day6](week10-day6.md)) |
+| **7** | `docs/week10-work-report.md`; cập nhật `baseline-comparison.md` mục 4 và `limitations.md` | Báo cáo tuần 10 (**xong**: [week10-work-report](week10-work-report.md), kết luận "Cải thiện") |
 
 Chi phí API ước khoảng $0,5–1, chạy trong giờ thấp điểm.
 

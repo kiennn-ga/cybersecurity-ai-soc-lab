@@ -80,6 +80,16 @@ Pilot OTRF đã QC/query trên 6026 events, không đổi detection; nhãn cấp
   - Độ khớp kỹ thuật MITRE: đầu ra LLM không có trường technique.
   - Thời gian phát hiện.
   - Trạng thái lạnh hay ấm của Splunk lúc đo độ trễ.
+- **Tuần 10, holdout 3 và nhánh C** ([week10-work-report](week10-work-report.md)):
+  - **Mẫu nhỏ và một kiểu:** 7 ca benign rõ ràng, 19 alert attack. Cả 4 ca C đóng trọn đều là "script cài đặt trong Program Files gọi công cụ hệ thống". Kết quả không nói gì về persistence hợp lệ kiểu khác.
+  - **Kết luận của model phụ thuộc alert được hỏi:** cùng bằng chứng, B' trả NC trên Sysmon 1 và FP trên Sysmon 13 (hoặc ngược lại). C chỉ cố định lựa chọn đó: hỏi trên alert ghi lại đối tượng (4698, Sysmon 13). Quy tắc này được chọn ở vòng sửa trên tuning (ngày 3), nên holdout 3 là phép kiểm duy nhất của nó.
+  - **Phép thử an toàn hẹp:** S1/S2 có payload lộ rõ (`%APPDATA%`, `powershell -enc` ẩn cửa sổ). Chưa thử attack có đối tượng trông giống việc quản trị; với kiểu đó, hỏi trên alert đối tượng có thể dễ dẫn tới FP hơn.
+  - **Lỗi rơi vào cả nhóm:** một lời gọi lỗi của C làm mất kết luận của mọi alert trong nhóm. `wer-cleanup-task` trượt V1 vì một lần timeout. Nhóm S1 lỗi schema 2/3 lần ở lượt chạy lại.
+  - **Sai lệch sau khi chốt:**
+    - `check_labels.py` thêm nguồn `week10-vm`, nên `freeze_week10_config.py --check` báo lệch ở file này;
+    - `check_evidence_visible_groups.py` được thêm để tính alert thành viên của C;
+    - cửa sổ run của S2 được dựng lại từ log orchestrator, vì thiếu dòng `BEGIN`/`END`.
+  - **Chưa giải quyết N2:** hai ca PS-001 tải-rồi-ghi (`agent-version-check`, `proxy-pac-refresh`) vẫn NC ở cả B' và C.
 
 ## Giới hạn kiểm chứng ngoài lab (external validation)
 
@@ -97,4 +107,8 @@ Pilot OTRF đã QC/query trên 6026 events, không đổi detection; nhãn cấp
 
 - Backlog công cụ SCH: audit index rỗng bị Splunk từ chối cặp `earliest_time=0`/`latest_time=4102444800` (HTTP 400). Chưa tới ingest/scheduler trong lượt continuation cuối; chưa nghiệm thu late visibility/recovery. Không chạy thêm để hoàn tất bản demo đầu; nếu quay lại sau, cần sửa/kiểm riêng cách truyền thời gian trên bản Splunk thực tế và review phạm vi chạy mới. Giữ nguyên evidence, index và reservation cục bộ.
 - Hướng cải thiện khả năng loại cảnh báo giả, rút từ kết quả tuần 9: xem [ke-hoach-tuan-10-11](ke-hoach-tuan-10-11.md).
-- *(Điền tiếp ở tuần 10–11)*
+- Rút từ kết quả tuần 10:
+  - Thử bước gộp với attack có đối tượng trông giống quản trị, ví dụ task tên giống updater nhưng chạy file trong thư mục người dùng. Đây là phép kiểm an toàn còn thiếu.
+  - Thêm ca benign persistence kiểu khác (dịch vụ, task của phần mềm người dùng), để biết hiệu ứng của C có ra khỏi một mẫu ca không.
+  - N2: cho ngữ cảnh trả lời "tải từ đâu, ghi vào đâu" ở ca PS-001, ví dụ kèm DNS/kết nối mạng của cùng tiến trình.
+  - Thử lại lời gọi lỗi của C trước khi trả lỗi cho cả nhóm.

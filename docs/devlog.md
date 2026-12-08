@@ -104,7 +104,7 @@ Nếu phải sửa luật baseline hoặc prompt sau khi đã khóa: ghi rõ ở
 - **IP:**
   - `192.168.53.x` (mạng lab) được giữ, xem Bảng quyết định.
   - `192.0.2.x` là dải dành cho tài liệu (TEST-NET-1), dùng trong test.
-  - `10.6.0.5` thuộc dataset OTRF công khai.
+  - `10.6.0.5` là phiên bản Splunk, không phải IP (ghi nhầm là IP OTRF ở bản đầu của mục này, sửa ngày 4).
   - Hai IP public duy nhất nằm trong danh sách loại trừ Digicert của `sysmon/sysmonconfig.xml` gốc.
 - **Đã thay:** tên laptop (3 chỗ) và IP WSL (3 chỗ) trong `lab/network.md`, `docs/attack-scenarios.md`, `docs/bao-cao-tuan-4.md`, `docs/week8-day4.md`. Lịch sử git vẫn còn giá trị cũ; mức lộ thấp (tên máy cá nhân, IP NAT nội bộ của WSL), nên không viết lại lịch sử.
 - **`.gitignore`:** đã có `.env`, `.local/`, `logs/`, `tmp/`, dataset và đĩa VM. Thêm khối cho file làm việc tuần 5 chưa track; sau đó `git status` không còn file chưa track. `tmp/` không có file nào được track.

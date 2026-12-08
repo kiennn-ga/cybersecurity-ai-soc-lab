@@ -111,14 +111,14 @@ Phần này cho thấy dịch vụ vẫn trả báo cáo khi Splunk không cho �
 ```powershell
 $env:LLM_PROVIDER = 'mock'
 $env:ENRICHMENT_ENABLED = 'true'
-python -m uvicorn main:app --app-dir ai-service --host 127.0.0.1 --port 8000
+python -m uvicorn main:app --app-dir ai-service --host 127.0.0.1 --port 8001
 ```
 
 Trong cửa sổ PowerShell thứ hai:
 
 ```powershell
 $body = Get-Content -Raw -Encoding UTF8 .\ai-service\tests\fixtures\week7\ps-001-4104-enrichment.json
-Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:8000/triage?mode=llm' -ContentType 'application/json' -Body $body |
+Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:8001/triage?mode=llm' -ContentType 'application/json' -Body $body |
     ConvertTo-Json -Depth 8
 ```
 

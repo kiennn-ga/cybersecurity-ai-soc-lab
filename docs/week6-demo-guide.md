@@ -35,7 +35,7 @@ Nếu muốn trình bày dịch vụ đang chạy, mở PowerShell tại thư m�
 
 ```powershell
 $env:LLM_PROVIDER = 'mock'
-python -m uvicorn main:app --app-dir ai-service --host 127.0.0.1 --port 8000
+python -m uvicorn main:app --app-dir ai-service --host 127.0.0.1 --port 8001
 ```
 
 Trong cửa sổ PowerShell thứ hai, cũng tại thư mục gốc repo, gửi cùng một fixture qua hai chế độ.
@@ -43,7 +43,7 @@ Trong cửa sổ PowerShell thứ hai, cũng tại thư mục gốc repo, gửi 
 ```powershell
 $body = Get-Content -Raw -Encoding UTF8 .\ai-service\tests\fixtures\payloads\ps-001-4104.json
 foreach ($mode in 'baseline', 'llm') {
-    Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:8000/triage?mode=$mode" -ContentType 'application/json' -Body $body |
+    Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:8001/triage?mode=$mode" -ContentType 'application/json' -Body $body |
         ConvertTo-Json -Depth 8
 }
 ```

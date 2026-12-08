@@ -89,7 +89,12 @@ python -B .\tools\export_week7_demo.py                             # demo bật/
 ```
 
 - **Với Splunk thật và model thật:** xem [hướng dẫn demo tuần 7](docs/week7-demo-guide.md).
-- **Khởi động lại lab đã có:** đặt `SPLUNK_PASSWORD` và ghim `SPLUNK_VERSION` trong `.env`, rồi chạy `docker compose up -d splunk`. Splunk Web ở `http://localhost:8000`. Compose dùng hai volume có sẵn (`splunk-lab_splunk_var`, `splunk-lab_splunk_etc`). App `soc_lab` và đường log từ VM được cài theo [hồ sơ tuần 5](docs/week5-acceptance-summary.md).
+- **Chạy Splunk:**
+  1. Đặt `SPLUNK_PASSWORD` và ghim `SPLUNK_VERSION` (lab dùng `10.6.0.5`) trong `.env`.
+  2. Chạy `docker compose up -d splunk`. Splunk Web ở `http://localhost:8000`.
+
+  Compose dùng hai volume external, `splunk-lab_splunk_var` và `splunk-lab_splunk_etc`. **Trên máy mới, tạo chúng trước** bằng `docker volume create splunk-lab_splunk_var` và `docker volume create splunk-lab_splunk_etc`. Để cài app `soc_lab` (mặc định tắt), chép thư mục `splunk-config/apps/soc_lab` vào `/opt/splunk/etc/apps/` của container, rồi khởi động lại container. Đường log từ VM được cài theo [hồ sơ tuần 5](docs/week5-acceptance-summary.md). Các bước đã kiểm trên clone sạch: [week11-day4](docs/week11-day4.md).
+- **Chạy dịch vụ triage:** `python -m uvicorn main:app --app-dir ai-service --host 127.0.0.1 --port 8001`. Dịch vụ đọc cấu hình từ biến môi trường, không tự đọc `.env`. Không dùng cổng 8000, vì Splunk Web đã chiếm.
 - **Chạy đánh giá:**
   - dựng alert: `evaluation/build_alert_set.py`;
   - chạy các nhánh: `evaluation/run_triage_eval.py`;
@@ -107,7 +112,7 @@ python -B .\tools\export_week7_demo.py                             # demo bật/
 | `ai-service/` | Dịch vụ triage: baseline, LLM, ngữ cảnh Splunk, che danh tính, gộp theo hoạt động |
 | `evaluation/` | Nhãn, splits, runner, script tiêu chí, kết quả (`results/*/calls.csv`) |
 | `tests/` | Test offline |
-| `docs/` | Kế hoạch, báo cáo tuần, kiến trúc, giới hạn, [devlog](docs/devlog.md) |
+| `docs/` | Kế hoạch, báo cáo tuần, kiến trúc, giới hạn, [devlog](docs/devlog.md). Bắt đầu từ [hướng dẫn đọc tài liệu](docs/README.md) |
 
 ## 6. Giới hạn chính
 

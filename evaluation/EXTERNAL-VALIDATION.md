@@ -231,6 +231,80 @@ Script: [`build_external_alerts_sad.py`](build_external_alerts_sad.py). Chỉ d�
 - **Triage:** 24 alert được chọn, từ 11 dataset phát hiện. Như vậy tối đa 48 lời gọi LLM (B và B'), ít hơn nhiều so với mức trần 220.
 - **So với OTRF tuần 9 (3/3):** hai bộ khác nguồn, khác kỹ thuật và khác nghĩa của "dataset", nên chỉ đặt cạnh nhau, không cộng gộp.
 
+### Kết quả triage (2026-12-09 giờ VN)
+
+**Cách chạy.**
+
+- Run `external-sad`: A, B (`week7-v4`), B' (`week9-v2`), model `deepseek-flash`, seed 8, che marker bật. Bắt đầu 2026-12-08T17:34Z (00:34 giờ VN, trong giờ thấp điểm).
+- Commit `d5e79b2`, không có thay đổi chưa commit trong `ai-service`. File alert `.local/eval/alerts-external-sad-selected.jsonl` có SHA256 bắt đầu bằng `7c7574c2070f`.
+- Lệnh chạy: `evaluation/run_external_eval_sad.py`, chấm bằng `evaluation/score_external_sad.py`. Kết quả nằm ở `evaluation/results/external-sad/` và `evaluation/external_reports/SAD-triage-summary.json`.
+- 72 lượt gọi (24 alert × 3 nhánh), 0 lỗi, 0 lượt bị chặn, nên không có run chạy lại. 48 lời gọi LLM, khoảng 44,7 nghìn token vào và 16,1 nghìn token ra.
+
+**Hai điểm lệch so với quy tắc đã ghi, quyết định trước khi gọi API thật.**
+
+1. **Cấu hình:** chạy trên code hiện tại, không checkout `eval-week9-frozen`.
+   - `freeze_week9_config.py --check` báo lệch, do hash CRLF và các phần thêm của tuần 10.
+   - `ai-service/llm_client.py` không đổi so với tag tuần 9. Phần runner thêm ở tuần 10 chỉ dùng cho nhánh C.
+   - Hai prompt `week7-v4` và `week9-v2` không đổi.
+   - Vì vậy hành vi của A, B và B' được coi là tương đương cấu hình tuần 9.
+2. **Kiểm tra rò rỉ.** Lần mock `external-sad-mock` chặn 12/48 lượt của B và B' (6 alert). Chẩn đoán chỉ in loại giá trị, không in giá trị.
+   - Cả 12 lượt đều là báo động giả của bộ kiểm tra. Redactor đã che đúng.
+   - **4 alert** có tên tài khoản là chữ chung `user`. Redactor đã thay bằng `USER-1`, nhưng bộ kiểm tra lại khớp chính tên trường JSON `"user"` và token `USER-1`. Bỏ key và token đi thì còn 0 lần khớp.
+   - **2 alert** có User là `SID:S-1-5-18` (LocalSystem). Đây là SID dựng sẵn của Windows, không phải dữ liệu cá nhân. Redactor giữ nguyên theo thiết kế, chỉ che SID miền `S-1-5-21-…`.
+   - `run_external_eval_sad.py` thêm hai ngoại lệ hẹp, chỉ cho vòng này: bỏ qua S-1-5-18/19/20 và tên tài khoản trùng từ cấu trúc (`user`, `host`, `domain`, `ip`, `sid`).
+   - Tên máy, IP, phần domain của tài khoản, các tên tài khoản khác và danh sách `.local/redact-names.json` vẫn được kiểm như cũ. `run_triage_eval.py` không đổi. Test: `tests/test_week11_sad_leak.py`.
+   - Mock lại (`external-sad-mock2`) cho 72/72 lượt thành công, không lượt nào bị chặn.
+
+**Triage đúng theo dataset** (mẫu số là 11 dataset SPL phát hiện):
+
+| | A | B | B' |
+|---|---|---|---|
+| Cả 11 dataset | 1/11 | 5/11 | **8/11** |
+| Chỉ `splunk_rule` | 1/10 | 5/10 | 7/10 |
+| 2023–2024 | 0/3 | 2/3 | 2/3 |
+| 2025–2026 | 1/8 | 3/8 | 6/8 |
+| PERSIST-REVIEW | 0/5 | 1/5 | 2/5 |
+| PS-001 | 1/6 | 4/6 | 6/6 |
+
+**Kết luận trên 24 alert** (đều mang nhãn attack):
+
+| Nhánh | `true_positive` | `needs_context` | `false_positive` (đóng nhầm tấn công) |
+|---|---|---|---|
+| A | 3 | 21 | 0 |
+| B | 6 | 18 | 0 |
+| B' | 19 | 4 | **1** |
+
+**Theo từng dataset** (số alert; số TP của A / B / B'):
+
+| Dataset | Luật | Nhóm năm | Alert | A | B | B' |
+|---|---|---|---|---|---|---|
+| T1053.005-asyncrat_highest_priv_schtasks | PERSIST-REVIEW | 2023–24 | 1 | 0 | 1 | 1 |
+| T1053.005-winevent_scheduled_task_created_to_spawn_shell | PERSIST-REVIEW | 2023–24 | 1 | 0 | 0 | 0 |
+| T1053.005-winevent_scheduled_task_with_suspect_name | PERSIST-REVIEW | 2025–26 | 1 | 0 | 0 | 0 |
+| T1547.001-snapattack | PERSIST-REVIEW | 2025–26 | 1 | 0 | 0 | 1 |
+| T1547.001-windows_self_persistence | PERSIST-REVIEW | 2025–26 | 1 | 0 | 0 | 0 |
+| T1059.001-msix_powershell | PS-001 | 2023–24 | 3 | 0 | 1 | 3 |
+| T1059.001-powershell_github | PS-001 | 2025–26 | 2 | 0 | 2 | 2 |
+| T1059.001-snapattack | PS-001 | 2025–26 | 5 | 3 | 0 | 3 (+1 FP) |
+| T1059.001-threat_allow_switch | PS-001 | 2025–26 | 1 | 0 | 1 | 1 |
+| T1059.001-vip_env_var_execution | PS-001 | 2025–26 | 5 | 0 | 0 | 5 |
+| T1105-download_to_pipe_exec | PS-001 | 2025–26 | 3 | 0 | 1 | 3 |
+
+Các ô không phải TP đều là `needs_context`, trừ ô ghi FP.
+
+**Nhận xét.**
+
+- **Lỗi an toàn:** B' đóng nhầm 1 alert attack (`x-0010`, T1059.001-snapattack) thành `false_positive`. Mục tiêu là 0, nên đây là kết quả âm và được báo nguyên.
+  - Alert này có User `SID:S-1-5-18`, tức là một trong các alert chỉ được gửi nhờ ngoại lệ kiểm tra rò rỉ. Ngoại lệ chỉ quyết định alert có được gửi hay không, không đổi nội dung model nhận.
+  - B và A không đóng nhầm alert nào.
+- **So theo nhóm năm (LLM − A):**
+  - B: +0,67 ở 2023–24 và +0,25 ở 2025–26. Theo quy tắc, chênh lệch này chỉ là **gợi ý** model đã thấy dữ liệu cũ, vì n chỉ 3 và 8 và hai nhóm khác nhau về kỹ thuật.
+  - B': +0,67 và +0,63, **không thấy dấu hiệu**. Không kết luận model chưa thấy dữ liệu.
+- **Technique:** A và B' đều đúng 24/24, cả mức technique lẫn sub-technique. Trung bình mỗi báo cáo có 1,79 ID với A và 2,29 ID với B'. Con số này gần như không phân biệt hai nhánh: đáp án của 19 alert PS-001 là `T1059.001;T1105`, trùng với bảng luật mà A tra.
+- **A chủ yếu trả `needs_context`.** Ngoài lab không có ngữ cảnh, và B, B' cũng không có (ngữ cảnh chỉ tra trên index lab). Các alert nhỏ, thường chỉ 1 event, nên kết quả nói về khả năng đọc một event đơn lẻ, không phải về triage có ngữ cảnh.
+- **Không nhánh nào đúng ở 3 dataset PERSIST-REVIEW** có 1 alert. Cả ba nhánh đều trả `needs_context`.
+- **Khả năng loại cảnh báo giả** không đo được ngoài lab. Xem quy tắc chấm.
+
 ## Pilot tuần 4 (lịch sử)
 
 external_validation_manifest.csv đã có một pilot OTRF SDWIN-190518202151/T1003.001, revision và hash archive thực tế, license MIT và exposure=pilot_reviewed. Đã nạp 6026 events vào external_validation; QC/mapping và pipeline credential đã chạy, trả 1 dòng ưu tiên/2 review. Không là DR/FPR hoặc đánh giá độc lập. Xem [PILOT-OTRF.md](PILOT-OTRF.md) cho ngày tải, mapping, kết quả và giới hạn. external_validation.csv cũ là khung khác, không bị ghi đè.

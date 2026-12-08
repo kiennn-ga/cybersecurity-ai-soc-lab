@@ -59,7 +59,7 @@ Nguồn là [splunk/attack_data](https://github.com/splunk/attack_data) ở comm
 - T1110.001/`rdp_brute_sysmon`: chỉ có Sysmon. Các dataset còn lại của T1110.001 là cloud.
 - Dataset trước 2023.
 
-**Kết quả:** CD-001 có 1 dataset, PERSIST-REVIEW 7, PS-001 14, **BF-001 0**. Theo nhóm năm: 9 dataset 2023–2024, 13 dataset 2025–2026.
+**Kết quả:** CD-001 có 1 dataset, PERSIST-REVIEW 7, PS-001 14, **BF-001 0**. Theo nhóm năm: 8 dataset 2023–2024, 14 dataset 2025–2026 (sửa ngày 2026-12-09: bản chốt ghi nhầm 9 và 13; cột `year_group` trong manifest vẫn đúng từ đầu).
 
 ### Cột mới so với manifest tuần 9
 
@@ -100,7 +100,7 @@ Nguồn là [splunk/attack_data](https://github.com/splunk/attack_data) ở comm
      | `error` | Lỗi gọi API, xem mục 3 |
 
    - **Khả năng loại cảnh báo giả** (kết luận `false_positive` đúng trên alert benign) không đo ngoài lab. Chỉ số này chỉ có từ holdout trong lab.
-   - **So theo nhóm năm, dùng A làm đối chứng.** Với mỗi nhánh LLM, tính hiệu (tỷ lệ "triage đúng" của nhánh − tỷ lệ của A) trong từng `year_group`. Nếu hiệu ở nhóm 2023–2024 lớn hơn rõ so với nhóm 2025–2026, chỉ được diễn giải là **gợi ý** model đã thấy dữ liệu cũ. Hai nhóm khác nhau về kỹ thuật và có n nhỏ (9 và 13), nên không kiểm định. Nếu hai hiệu tương đương, chỉ ghi "không thấy dấu hiệu", không kết luận model chưa thấy dữ liệu.
+   - **So theo nhóm năm, dùng A làm đối chứng.** Với mỗi nhánh LLM, tính hiệu (tỷ lệ "triage đúng" của nhánh − tỷ lệ của A) trong từng `year_group`. Nếu hiệu ở nhóm 2023–2024 lớn hơn rõ so với nhóm 2025–2026, chỉ được diễn giải là **gợi ý** model đã thấy dữ liệu cũ. Hai nhóm khác nhau về kỹ thuật và có n nhỏ (8 và 14), nên không kiểm định. Nếu hai hiệu tương đương, chỉ ghi "không thấy dấu hiệu", không kết luận model chưa thấy dữ liệu.
 3. **Chi phí và lỗi gọi API.**
    - **Số lời gọi:** tối đa 22 × 5 × 2 nhánh LLM = **220 lời gọi** (A không gọi LLM). Chạy trong giờ thấp điểm của DeepSeek.
    - **Ghi lại mọi lượt gọi:** `calls.csv` ghi từng lượt gọi, kèm mã HTTP.
@@ -181,6 +181,55 @@ Nguồn là [splunk/attack_data](https://github.com/splunk/attack_data) ở comm
   - 118/118 event dài còn đủ `ScriptBlockText`, `dataset_id`, `EventCode`, `event_epoch` (dài nhất 21.690 byte);
   - không có event trùng.
 - **Định tuyến khi chạy luật:** theo `sourcetype=sad_json dataset_id=<id>` thay cho `source`, vì 22 dataset nằm chung một file.
+
+### Kết quả SPL (2026-12-09)
+
+Script: [`build_external_alerts_sad.py`](build_external_alerts_sad.py). Chỉ dòng chọn dữ liệu của 4 luật đóng băng bị đổi; test `tests/test_week11_sad_alerts.py` kiểm phần còn lại giữ nguyên từng ký tự. Số đếm của từng dataset: [`external_reports/SAD-spl-summary.json`](external_reports/SAD-spl-summary.json). Alert lưu cục bộ ở `.local/eval/alerts-external-sad.jsonl`.
+
+**Phát hiện: 11/22 dataset.**
+
+| Nhóm | k/n |
+|---|---|
+| Cả 22 dataset | **11/22** |
+| `splunk_rule` | 10/19 |
+| `condition_reachable` khác `no` | 11/19 |
+| `condition_reachable = no` | 0/3 (đúng như đã ghi trước) |
+| `reachable = yes` / `partial` | 8/9 / 3/10 |
+| 2023–2024 / 2025–2026 | 3/8 / 8/14 |
+| CD-001 | 0/1 |
+| PERSIST-REVIEW | 5/7 |
+| PS-001 | 6/14 |
+
+| Dataset | Luật kiểm | Alert (PS / PERSIST / CD / BF) | Khớp điều kiện | Phát hiện |
+|---|---|---|---|---|
+| T1003.001-snapattack | CD-001 | 2 / 0 / 0 / 0 | 0 | không |
+| T1053.005-asyncrat_highest_priv_schtasks | PERSIST-REVIEW | 0 / 1 / 3 / 0 | 1 | **có** |
+| T1053.005-svchost_lolbas_execution_process_spawn | PERSIST-REVIEW | 0 / 0 / 0 / 0 | 0 | không |
+| T1053.005-winevent_scheduled_task_created_to_spawn_shell | PERSIST-REVIEW | 0 / 1 / 0 / 0 | 1 | **có** |
+| T1053.005-winevent_scheduled_task_with_suspect_name | PERSIST-REVIEW | 0 / 1 / 0 / 0 | 1 | **có** |
+| T1053.005-scheduled_task_on_console | PERSIST-REVIEW | 0 / 0 / 0 / 0 | 0 | không |
+| T1547.001-snapattack | PERSIST-REVIEW | 0 / 1 / 0 / 0 | 1 | **có** |
+| T1547.001-windows_self_persistence | PERSIST-REVIEW | 0 / 1 / 0 / 0 | 1 | **có** |
+| T1059.001-asyncrat_crypto_pwh_namespace | PS-001 | 0 / 0 / 0 / 0 | 0 | không |
+| T1059.001-unmanaged_powershell_execution | PS-001 | 0 / 0 / 0 / 0 | 0 | không |
+| T1059.001-powershell_remotesigned | PS-001 | 1 / 0 / 0 / 0 | 0 | không |
+| T1059.001-msix_powershell | PS-001 | 3 / 0 / 0 / 0 | 3 | **có** |
+| T1059.001-soaphound | PS-001 | 0 / 0 / 0 / 0 | 0 | không |
+| T1059.001-snapattack | PS-001 | 9 / 0 / 0 / 0 | 6 | **có** |
+| T1059.001-vip_env_var_execution | PS-001 | 23 / 0 / 0 / 0 | 23 | **có** |
+| T1059.001-vip_injection_pwh | PS-001 | 1 / 0 / 0 / 0 | 0 | không (xem ghi chú) |
+| T1059.001-threat_allow_switch | PS-001 | 1 / 0 / 0 / 0 | 1 | **có** |
+| T1059.001-powershell_github | PS-001 | 4 / 0 / 0 / 0 | 2 | **có** |
+| T1059.001-powershell_browser_cache_access | PS-001 | 0 / 0 / 0 / 0 | 0 | không |
+| T1105-dll_loaded_in_temp | PS-001 | 0 / 0 / 0 / 0 | 0 | không |
+| T1105-download_to_pipe_exec | PS-001 | 3 / 0 / 0 / 0 | 3 | **có** |
+| T1105-ironlanguage_download | PS-001 | 0 / 0 / 0 / 0 | 0 | không |
+
+- **`vip_injection_pwh`:** PS-001 bắn đúng vào event 4104 duy nhất của dataset. Nhưng alert chỉ giữ 2.000 ký tự đầu của script (7.279 ký tự), còn chuỗi API tiêm tiến trình nằm sau đoạn đó, nên điều kiện không khớp. Giới hạn 2.000 ký tự đã được ghi trước khi tải, nên kết quả chính thức vẫn là "không". Khi chẩn đoán, nhóm 1 của điều kiện khớp trên toàn bộ script. Mô hình triage cũng chỉ thấy 2.000 ký tự này.
+- **Các alert khác không khớp điều kiện** (`powershell_github` 2/4, `powershell_remotesigned`, T1059.001-snapattack 3/9) khớp `EventCode` nhưng không khớp nội dung, tức là PS-001 bắt một hoạt động PowerShell khác trong cùng dataset. Chúng chỉ được đếm, không triage, đúng quy tắc.
+- **Alert ngoài luật kiểm:** CD-001 bắn 3 alert trên phiên `asyncrat_highest_priv_schtasks` (7.387 event Sysmon 10). PS-001 bắn 2 alert trên T1003.001-snapattack. Không chấm.
+- **Triage:** 24 alert được chọn, từ 11 dataset phát hiện. Như vậy tối đa 48 lời gọi LLM (B và B'), ít hơn nhiều so với mức trần 220.
+- **So với OTRF tuần 9 (3/3):** hai bộ khác nguồn, khác kỹ thuật và khác nghĩa của "dataset", nên chỉ đặt cạnh nhau, không cộng gộp.
 
 ## Pilot tuần 4 (lịch sử)
 

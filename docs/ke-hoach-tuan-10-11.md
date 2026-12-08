@@ -133,7 +133,7 @@ Giữ nguyên nội dung mục 4 của [ke-hoach-tuan-9-10](ke-hoach-tuan-9-10.m
 1. rà soát lộ key và IP (**xong** 08/12, [devlog](devlog.md));
 2. README và `architecture.md` (**xong** 08/12, kèm [báo cáo triage mẫu](samples/triage-report-sample.md));
 3. `related-work.md` (**xong** 08/12: 8 nguồn, [related-work](related-work.md));
-4. dựng lại từ clone sạch (08/12: phần offline đã kiểm chứng, phần Docker chờ chạy theo [week11-day4](week11-day4.md));
+4. dựng lại từ clone sạch (**xong** 08/12: offline và Splunk trong Docker đều đạt, [week11-day4](week11-day4.md));
 5. video và slide;
 6. báo cáo cuối và mô tả CV;
 7. dự phòng, rồi gộp vào `main`.

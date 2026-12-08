@@ -7,9 +7,9 @@ Ngày 2026-12-08. Kế hoạch: [ke-hoach-tuan-9-10](ke-hoach-tuan-9-10.md) mụ
 
 **Không dựng lại VM.** Cấu hình VM đã có trong [lab/](../lab/).
 
-Có hai phần:
-- **Phần A:** đã chạy và kiểm chứng trên clone sạch.
-- **Phần B:** Splunk trong Docker. Bước này cần bật Docker Desktop, nên do người dùng chạy theo runsheet bên dưới, rồi ghi kết quả vào bảng B.6.
+**Kết quả: đạt.** Hai phần đều đã chạy và kiểm chứng trên clone sạch:
+- **Phần A:** offline.
+- **Phần B:** Splunk trong Docker, do người dùng chạy theo runsheet bên dưới, kết quả ở bảng B.6.
 
 ## A. Offline: đã kiểm chứng
 
@@ -42,7 +42,7 @@ Không cần Splunk, VM hay khóa API cho phần này.
 
 **Vì sao không chạy thẳng `docker compose up`:** lab hiện tại đã dùng tên container `splunk_siem`, hai volume `splunk-lab_splunk_*` và các cổng 8000/8089/9997. Một file compose phụ đổi các thứ đó, để bản kiểm tra **không đụng vào lab**.
 
-Chưa kiểm chứng: lúc viết, Docker Desktop đang tắt. Các tag `!override` cần Docker Compose 2.24 trở lên; máy đang có v5.5.1.
+Các tag `!override` cần Docker Compose 2.24 trở lên. Lượt kiểm chứng dùng Docker Compose v5.5.1.
 
 ### B.1. Chuẩn bị
 
@@ -118,17 +118,19 @@ Kỳ vọng:
 - **Lệnh 1:** 5 dòng, là 5 index trong `splunk-config/default/indexes.conf`.
 - **Lệnh 2:** 4 saved search của app `soc_lab`, đều `disabled = 1`, đúng như cấu hình trong repo.
 
-### B.6. Kết quả (điền sau khi chạy)
+### B.6. Kết quả (08/12/2026)
+
+Clone mới từ GitHub, nhánh `chore/week11-packaging` (commit `f23bc35`). Splunk của lab (`splunk_siem`) tắt trong lúc kiểm tra.
 
 | Bước | Kỳ vọng | Kết quả |
 |---|---|---|
-| B.4 `up -d` | Container `splunk_fresh` lên `(healthy)` | |
-| B.4 Splunk Web | Đăng nhập được ở cổng 18000 | |
-| B.4 cài app | `docker cp` và `restart` không lỗi; lại `(healthy)` | |
-| B.5 index | 5 index | |
-| B.5 saved search | 4 saved search, `disabled = 1` | |
+| B.4 `up -d` | Container `splunk_fresh` lên `(healthy)` | **Đạt.** Tạo mới network `soc-lab-fresh`, hai volume `soc-clean_fresh_*` và container. Dùng image `splunk/splunk:10.6.0.5` có sẵn. `(healthy)` sau khoảng 1 phút |
+| B.4 Splunk Web | Đăng nhập được ở cổng 18000 | Không ghi lại riêng. Đăng nhập REST bằng `admin` ở cổng 18089 thành công (B.5) |
+| B.4 cài app | `docker cp` và `restart` không lỗi; lại `(healthy)` | **Đạt.** Chép 47,9 kB; `(healthy)` lại sau khoảng 1 phút |
+| B.5 index | 5 index | **Đạt:** `external_validation`, `windows_powershell`, `windows_security`, `windows_sysmon`, `windows_system` |
+| B.5 saved search | 4 saved search, `disabled = 1` | **Đạt:** `SOC Lab - BF-001`, `CD-001`, `PERSIST-REVIEW`, `PS-001`, đều `disabled = 1` |
 
-Gặp lỗi ở bước nào thì ghi nguyên thông báo lỗi vào cột kết quả. Tài liệu sẽ được sửa theo lỗi đó.
+Không phải sửa tài liệu ở phần B.
 
 ### B.7. Dọn
 

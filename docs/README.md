@@ -129,7 +129,7 @@ Repo có gần 100 file Markdown, viết dần qua 11 tuần. File này chỉ n�
 | [baseline-comparison.md](baseline-comparison.md) | Protocol chung và bảng tổng hợp tuần 8–10 |
 | [week8-eval-protocol.md](week8-eval-protocol.md) | Protocol chi tiết của vòng 1 |
 | [evaluation.md](evaluation.md) | Nhật ký đánh giá từ tuần 4; mục 4 là ngoài lab |
-| [evaluation/EXTERNAL-VALIDATION.md](../evaluation/EXTERNAL-VALIDATION.md) | Manifest dữ liệu ngoài lab |
+| [evaluation/EXTERNAL-VALIDATION.md](../evaluation/EXTERNAL-VALIDATION.md) | Manifest dữ liệu ngoài lab: OTRF (tuần 9) và vòng bổ sung Splunk Attack Data (tuần 11, đã chốt, chưa chạy) |
 | [evaluation/PILOT-OTRF.md](../evaluation/PILOT-OTRF.md), [PUBLIC-BACKGROUND-SOURCES.md](../evaluation/PUBLIC-BACKGROUND-SOURCES.md) | Pilot OTRF tuần 4, nguồn dữ liệu công khai đã dự trù |
 | [evaluation/results/holdout-ds-masked/blind_summary.md](../evaluation/results/holdout-ds-masked/blind_summary.md) | Tóm tắt chấm mù tuần 8 (tự sinh) |
 | [evaluation/results/tuning9-ds-1/week9-compare.md](../evaluation/results/tuning9-ds-1/week9-compare.md), [tuning9-ds-2](../evaluation/results/tuning9-ds-2/week9-compare.md) | So sánh prompt trên tuning tuần 9 (tự sinh) |

@@ -172,6 +172,16 @@ Nguồn là [splunk/attack_data](https://github.com/splunk/attack_data) ở comm
   - `ironlanguage_download` có thêm Security 4688, loại event mà không luật lab nào đọc.
 - **118 event 4104 dài hơn 10.000 byte:** 108 ở `powershell_remotesigned`, 6 ở T1059.001-snapattack, 2 ở T1003.001-snapattack, 2 ở `svchost_lolbas`. Nếu nạp bằng sourcetype `_json` mặc định như tuần 9, Splunk sẽ cắt các event này và chúng mất field. Cách xử lý cần quyết trước khi nạp.
 
+### Nạp vào Splunk (2026-12-09)
+
+- **Cách nạp:** 22 file JSONL được gộp thành `sad_all_normalized.jsonl` (12.879 event, SHA256 `6dbf7f54…9083b`). Người dùng upload một lần qua Splunk Web vào index `external_validation`, host `external-holdout-input`.
+- **Sourcetype `sad_json`** (app Search & Reporting) là bản sao của `_json`, với `SHOULD_LINEMERGE = false` và `TRUNCATE = 0`, để 118 event 4104 dài hơn 10.000 byte không bị cắt. `_json` và các sourcetype của lab không đổi.
+- **Kiểm bằng tài khoản chỉ đọc** ([`external_reports/SAD-all-ingest.json`](external_reports/SAD-all-ingest.json)):
+  - 12.879/12.879 event, khớp từng dataset;
+  - 118/118 event dài còn đủ `ScriptBlockText`, `dataset_id`, `EventCode`, `event_epoch` (dài nhất 21.690 byte);
+  - không có event trùng.
+- **Định tuyến khi chạy luật:** theo `sourcetype=sad_json dataset_id=<id>` thay cho `source`, vì 22 dataset nằm chung một file.
+
 ## Pilot tuần 4 (lịch sử)
 
 external_validation_manifest.csv đã có một pilot OTRF SDWIN-190518202151/T1003.001, revision và hash archive thực tế, license MIT và exposure=pilot_reviewed. Đã nạp 6026 events vào external_validation; QC/mapping và pipeline credential đã chạy, trả 1 dòng ưu tiên/2 review. Không là DR/FPR hoặc đánh giá độc lập. Xem [PILOT-OTRF.md](PILOT-OTRF.md) cho ngày tải, mapping, kết quả và giới hạn. external_validation.csv cũ là khung khác, không bị ghi đè.

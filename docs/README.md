@@ -66,7 +66,7 @@ Repo có gần 100 file Markdown, viết dần qua 11 tuần. File này chỉ n�
 
 - Tuần 1–3 không có báo cáo riêng: kết quả nằm trong [bao-cao-tuan-4](bao-cao-tuan-4.md) và [devlog](devlog.md).
 - Tuần 9 ngày 1–2 được ghi trong [week9-work-report](week9-work-report.md) và [evaluation/EXTERNAL-VALIDATION.md](../evaluation/EXTERNAL-VALIDATION.md).
-- Tuần 11 được theo dõi trong [ke-hoach-tuan-10-11](ke-hoach-tuan-10-11.md) mục 4 và [devlog](devlog.md). Ngày 4 (dựng lại từ clone sạch): [week11-day4](week11-day4.md).
+- Tuần 11 được theo dõi trong [ke-hoach-tuan-10-11](ke-hoach-tuan-10-11.md) mục 4 và [devlog](devlog.md). Ngày 4 (dựng lại từ clone sạch): [week11-day4](week11-day4.md). Ngày 5 (kịch bản video demo): [week11-day5-video](week11-day5-video.md).
 
 **Tóm tắt từng tuần:**
 - **4:** chốt bộ luật SPL v2 và pilot OTRF.

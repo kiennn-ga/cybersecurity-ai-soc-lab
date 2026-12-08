@@ -130,8 +130,8 @@ Chi phí API ước khoảng $0,5–1, chạy trong giờ thấp điểm.
 
 Giữ nguyên nội dung mục 4 của [ke-hoach-tuan-9-10](ke-hoach-tuan-9-10.md):
 
-1. rà soát lộ key và IP;
-2. README và `architecture.md`;
+1. rà soát lộ key và IP (**xong** 08/12, [devlog](devlog.md));
+2. README và `architecture.md` (**xong** 08/12, kèm [báo cáo triage mẫu](samples/triage-report-sample.md));
 3. `related-work.md`;
 4. dựng lại từ clone sạch;
 5. video và slide;

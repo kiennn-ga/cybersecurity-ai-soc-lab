@@ -84,6 +84,11 @@ Pilot OTRF đã QC/query trên 6026 events, không đổi detection; nhãn cấp
   - **Mẫu nhỏ và một kiểu:** 7 ca benign rõ ràng, 19 alert attack. Cả 4 ca C đóng trọn đều là "script cài đặt trong Program Files gọi công cụ hệ thống". Kết quả không nói gì về persistence hợp lệ kiểu khác.
   - **Kết luận của model phụ thuộc alert được hỏi:** cùng bằng chứng, B' trả NC trên Sysmon 1 và FP trên Sysmon 13 (hoặc ngược lại). C chỉ cố định lựa chọn đó: hỏi trên alert ghi lại đối tượng (4698, Sysmon 13). Quy tắc này được chọn ở vòng sửa trên tuning (ngày 3), nên holdout 3 là phép kiểm duy nhất của nó.
   - **Phép thử an toàn hẹp:** S1/S2 có payload lộ rõ (`%APPDATA%`, `powershell -enc` ẩn cửa sổ). Chưa thử attack có đối tượng trông giống việc quản trị; với kiểu đó, hỏi trên alert đối tượng có thể dễ dẫn tới FP hơn.
+  - **Tên biến thể attack lộ cho model** (phát hiện 08/12, sau khi tổng hợp):
+    - Run persistence chạy `run.ps1 -Variant <tên>` trong một tiến trình mới, nên ngữ cảnh gửi model có tên biến thể, ví dụ `s2_task_name_reuse`. Điều này đúng từ tuần 8, ở mọi nhánh LLM.
+    - Alert benign không lộ tên ca, nên có một tín hiệu lệch về phía attack.
+    - Bằng chứng an toàn (V2, S1/S2) vì vậy yếu hơn. Phép so B' với C không bị ảnh hưởng, vì hai nhánh nhận cùng ngữ cảnh.
+    - Cách sửa nếu làm tiếp: gọi biến thể qua tham số không mang nghĩa, hoặc che giá trị `-Variant`.
   - **Lỗi rơi vào cả nhóm:** một lời gọi lỗi của C làm mất kết luận của mọi alert trong nhóm. `wer-cleanup-task` trượt V1 vì một lần timeout. Nhóm S1 lỗi schema 2/3 lần ở lượt chạy lại.
   - **Sai lệch sau khi chốt:**
     - `check_labels.py` thêm nguồn `week10-vm`, nên `freeze_week10_config.py --check` báo lệch ở file này;

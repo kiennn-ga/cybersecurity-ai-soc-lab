@@ -303,7 +303,8 @@ Các ô không phải TP đều là `needs_context`, trừ ô ghi FP.
 - **Technique:** A và B' đều đúng 24/24, cả mức technique lẫn sub-technique. Trung bình mỗi báo cáo có 1,79 ID với A và 2,29 ID với B'. Con số này gần như không phân biệt hai nhánh: đáp án của 19 alert PS-001 là `T1059.001;T1105`, trùng với bảng luật mà A tra.
 - **A chủ yếu trả `needs_context`.** Ngoài lab không có ngữ cảnh, và B, B' cũng không có (ngữ cảnh chỉ tra trên index lab). Các alert nhỏ, thường chỉ 1 event, nên kết quả nói về khả năng đọc một event đơn lẻ, không phải về triage có ngữ cảnh.
 - **Không nhánh nào đúng ở 3 dataset PERSIST-REVIEW** có 1 alert. Cả ba nhánh đều trả `needs_context`.
-- **Khả năng loại cảnh báo giả** không đo được ngoài lab. Xem quy tắc chấm.
+- **Khả năng loại cảnh báo giả** không đo được ngoài lab. Xem quy tắc chấm. Tiêu chí "ít nhất 1 alert TP" chỉ đo khả năng không bỏ sót. Trong lab, một ca benign chỉ được tính khi mọi alert của ca được đóng đúng, nên hai tiêu chí này không so trực tiếp được.
+- **Vì sao không chạy C** (đã ghi trước khi chạy). C dùng cùng prompt với B', chỉ thêm bước gộp. Bước gộp (`ai-service/activity_grouping.py`) chỉ nối các alert cùng luật, cùng máy, cùng đối tượng persistence và cách nhau tối đa 5 giây. Alert PS-001 không bao giờ được gộp, và mỗi dataset PERSIST ở đây chỉ có 1 alert. Vì vậy không có nhóm nào để gộp, và C sẽ chạy y như B'.
 
 ## Pilot tuần 4 (lịch sử)
 

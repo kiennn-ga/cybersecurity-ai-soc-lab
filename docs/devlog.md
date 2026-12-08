@@ -19,12 +19,12 @@ Ghi ngắn gọn mỗi buổi làm việc: làm gì, vướng gì, quyết đị
 
 | Cổng | Yêu cầu | Ngày | Commit / tag |
 |---|---|---|---|
-| Nhãn chuẩn | `ground_truth.csv` và `splits.csv` được commit **trước** khi có kết quả đầu tiên | | |
-| Khóa baseline | Luật rule-based được khóa (tag `baseline-frozen`) trước khi xem kết quả AI | | |
+| Nhãn chuẩn | `ground_truth.csv` và `splits.csv` được commit **trước** khi có kết quả đầu tiên | 03/12/2026 (tuning); 07/12 (holdout); 08/12 (holdout 3) | `738b984` (nhãn tuning commit cùng lượt tuning đầu). Nhãn mỗi holdout commit trước triage: tag `eval-week8-frozen`, `eval-week9-frozen`, commit `0b5e1b2` |
+| Khóa baseline | Luật rule-based được khóa (tag `baseline-frozen`) trước khi xem kết quả AI | 07/12/2026 | Không dùng tên `baseline-frozen`. Luật khóa qua băm trong `run_config.json` (tag `eval-week8-frozen`, `b558193`), và tag `spl-frozen-v1` trỏ `2cbb084` (23/11). **Tag `spl-frozen-v1` đặt muộn** (07/12); SPL không đổi từ commit đó |
 | Quyết định lateral movement | Giữ; manual có bằng chứng, runner mới live/cleanup còn mở LATERAL-01 | 05/11/2026 | 892f553 (local; không xác nhận push) |
-| Mốc 1 | Tấn công → alert → webhook nhận được JSON (cuối tuần 5) | | |
-| Mốc 2 | Có bảng số liệu và biểu đồ đánh giá (cuối tuần 8) | | |
-| Rà soát bí mật | Không lộ API key, IP, hostname thật trước khi public | | |
+| Mốc 1 | Tấn công → alert → webhook nhận được JSON (cuối tuần 5) | 23/11/2026 | `cba2813` ([week5-acceptance-summary](week5-acceptance-summary.md): 5 POST từ 4 luật) |
+| Mốc 2 | Có bảng số liệu và biểu đồ đánh giá (cuối tuần 8) | 07/12/2026 | `86c89a1`, PR #15 ([week8-work-report](week8-work-report.md)) |
+| Rà soát bí mật | Không lộ API key, IP, hostname thật trước khi public | 08/12/2026 | Tuần 11 ngày 1, xem mục bên dưới |
 
 ---
 
@@ -32,7 +32,9 @@ Ghi ngắn gọn mỗi buổi làm việc: làm gì, vướng gì, quyết đị
 
 | Ngày | Quyết định | Lý do | Phương án đã loại |
 |---|---|---|---|
-| | | | |
+| 08/12/2026 | Giữ IP mạng lab `192.168.53.x` trong repo; chỉ thay tên laptop và IP WSL bằng `<HOST_NAME>`, `<WSL_IP>` | Subnet host-only riêng, không định tuyến ra ngoài; là một phần thiết kế lab, nằm trong code, nhãn, cấu hình forwarder và file đã chốt hash. Lịch sử git vẫn giữ các giá trị cũ | Thay mọi IP trong docs bằng placeholder (docs lệch với code, không xoá được khỏi lịch sử) |
+| 08/12/2026 | Giữ email liên hệ trong `SECURITY.md` | Chủ ý làm kênh báo lỗ hổng | Chỉ dùng Private vulnerability reporting của GitHub |
+| 08/12/2026 | File làm việc tuần 5 chưa track (~380 file) đưa vào `.gitignore`, giữ trên máy | Không bị add nhầm khi public; không xoá dữ liệu | Xoá; chuyển vào `.local/` |
 
 Nếu phải sửa luật baseline hoặc prompt sau khi đã khóa: ghi rõ ở đây (lý do, commit) thay vì sửa âm thầm.
 
@@ -90,3 +92,20 @@ Nếu phải sửa luật baseline hoặc prompt sau khi đã khóa: ghi rõ ở
 - **Chưa đạt / dời sang tuần sau:**
 - **Rủi ro mới:**
 - **Điều chỉnh kế hoạch (nếu có):**
+
+## 2026-12-08 (Tuần 11, ngày 1): rà soát key và IP trước khi public
+
+- **Key trong lịch sử:**
+  - `gitleaks git . --redact` quét 110 commit: không có leak.
+  - `git grep` trên mọi commit, theo các mẫu `sk-…`, `AKIA…`, `ghp_…`, `xox…`, private key: không khớp.
+- **Key trong cây làm việc:** `gitleaks dir . --redact` báo 12 phát hiện.
+  - 6 phát hiện ở `.env`, `.local/.env.backup*`: key thật, đều bị ignore và chưa từng commit.
+  - 6 phát hiện còn lại là báo nhầm: mã băm sha256 của file trong các báo cáo tuần 5 và `logs/`, bị bắt vì tên file có chữ "auth" hoặc "key".
+- **IP:**
+  - `192.168.53.x` (mạng lab) được giữ, xem Bảng quyết định.
+  - `192.0.2.x` là dải dành cho tài liệu (TEST-NET-1), dùng trong test.
+  - `10.6.0.5` thuộc dataset OTRF công khai.
+  - Hai IP public duy nhất nằm trong danh sách loại trừ Digicert của `sysmon/sysmonconfig.xml` gốc.
+- **Đã thay:** tên laptop (3 chỗ) và IP WSL (3 chỗ) trong `lab/network.md`, `docs/attack-scenarios.md`, `docs/bao-cao-tuan-4.md`, `docs/week8-day4.md`. Lịch sử git vẫn còn giá trị cũ; mức lộ thấp (tên máy cá nhân, IP NAT nội bộ của WSL), nên không viết lại lịch sử.
+- **`.gitignore`:** đã có `.env`, `.local/`, `logs/`, `tmp/`, dataset và đĩa VM. Thêm khối cho file làm việc tuần 5 chưa track; sau đó `git status` không còn file chưa track. `tmp/` không có file nào được track.
+- **Giữ:** email liên hệ trong `SECURITY.md` (chủ ý). Tên máy lab (`WIN10-CLIENT`, `DC-SERVER`, `lab.local`) là tên trong lab, không phải máy thật.

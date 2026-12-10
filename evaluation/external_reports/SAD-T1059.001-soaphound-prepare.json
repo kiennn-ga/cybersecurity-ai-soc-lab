@@ -1,0 +1,39 @@
+{
+  "dataset_id": "SAD-T1059.001-soaphound",
+  "target_rule": "PS-001",
+  "files": [
+    {
+      "file": "sysmon_soaphound.log",
+      "sha256": "99d01ead83b5a6d435c25fc101a1886a698ca0880c8da769d6914bbd23a475cc",
+      "bytes": 118213,
+      "events": 77
+    }
+  ],
+  "normalized_file": "evaluation/cache/sad/SAD-T1059.001-soaphound/sad_SAD-T1059.001-soaphound_normalized.jsonl",
+  "source": "sad_SAD-T1059.001-soaphound_normalized.jsonl",
+  "normalized_sha256": "2d475088452d80c67b1b8eb1c11bd9d1ccbb3da4a18d6f6b810fa0beef54d639",
+  "events": 77,
+  "events_over_splunk_truncate": 0,
+  "distinct_hosts": 1,
+  "channel_counts": {
+    "Microsoft-Windows-Sysmon/Operational": 77
+  },
+  "event_id_counts": {
+    "Microsoft-Windows-Sysmon/Operational:1": 29,
+    "Microsoft-Windows-Sysmon/Operational:11": 3,
+    "Microsoft-Windows-Sysmon/Operational:13": 10,
+    "Microsoft-Windows-Sysmon/Operational:2": 1,
+    "Microsoft-Windows-Sysmon/Operational:22": 6,
+    "Microsoft-Windows-Sysmon/Operational:3": 14,
+    "Microsoft-Windows-Sysmon/Operational:5": 14
+  },
+  "timestamp_source_counts": {
+    "UtcTime": 77
+  },
+  "missing_fields": {},
+  "first_event_utc": "2024-02-12T16:53:20.650000+00:00",
+  "last_event_utc": "2024-02-12T19:57:37.194000+00:00",
+  "window_seconds": 11056.544,
+  "prepared_at_utc": "2026-12-08T16:39:36Z",
+  "detection_rules_changed": false
+}

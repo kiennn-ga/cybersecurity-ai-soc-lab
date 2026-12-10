@@ -22,7 +22,7 @@ Mục tiêu tuần 4 là dùng dữ liệu hoạt động bình thường để 
 
 | Thành phần | Cấu hình sử dụng |
 |---|---|
-| Windows host | LAPTOP-231K3QCJ; mã nguồn tại D:\project1\cybersecurity-ai-soc-lab |
+| Windows host | <HOST_NAME>; mã nguồn tại D:\project1\cybersecurity-ai-soc-lab |
 | Máy điều khiển | WSL; có NetExec, Hydra và Nmap |
 | Domain Controller | DC-SERVER, 192.168.53.10 |
 | Windows client | WIN10-CLIENT, 192.168.53.20, Windows 10 Pro |

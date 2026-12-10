@@ -1,0 +1,33 @@
+{
+  "dataset_id": "SAD-T1053.005-scheduled_task_on_console",
+  "target_rule": "PERSIST-REVIEW",
+  "files": [
+    {
+      "file": "scheduled_task_on_console.log",
+      "sha256": "ddae693ab57a5a81cc71a6161c88f3729e90d6da42a9109a68b780fdb230bd81",
+      "bytes": 3176,
+      "events": 1
+    }
+  ],
+  "normalized_file": "evaluation/cache/sad/SAD-T1053.005-scheduled_task_on_console/sad_SAD-T1053.005-scheduled_task_on_console_normalized.jsonl",
+  "source": "sad_SAD-T1053.005-scheduled_task_on_console_normalized.jsonl",
+  "normalized_sha256": "156855f811c876bb88131ca23bae0456835a9e52ff2cf4e9740256497561635b",
+  "events": 1,
+  "events_over_splunk_truncate": 0,
+  "distinct_hosts": 1,
+  "channel_counts": {
+    "Microsoft-Windows-Sysmon/Operational": 1
+  },
+  "event_id_counts": {
+    "Microsoft-Windows-Sysmon/Operational:1": 1
+  },
+  "timestamp_source_counts": {
+    "UtcTime": 1
+  },
+  "missing_fields": {},
+  "first_event_utc": "2026-10-19T13:00:07.060000+00:00",
+  "last_event_utc": "2026-10-19T13:00:07.060000+00:00",
+  "window_seconds": 0.0,
+  "prepared_at_utc": "2026-12-08T16:39:36Z",
+  "detection_rules_changed": false
+}

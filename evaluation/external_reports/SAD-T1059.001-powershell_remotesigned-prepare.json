@@ -1,0 +1,55 @@
+{
+  "dataset_id": "SAD-T1059.001-powershell_remotesigned",
+  "target_rule": "PS-001",
+  "files": [
+    {
+      "file": "windows-powershell-xml.log",
+      "sha256": "91c6880f060c56a02d3333801d9cf54034de683b1d4c6a173b2f58449362b889",
+      "bytes": 3329275,
+      "events": 1658
+    },
+    {
+      "file": "remotesigned_sysmon.log",
+      "sha256": "a47baee10e74c0f675a26a9f3153a35109938a6570b9b75cb5047be03eea78c5",
+      "bytes": 2017,
+      "events": 1
+    },
+    {
+      "file": "windows-powershell-remote-xml.log",
+      "sha256": "98cb1b14a2c3d5cd8dde1d432f93a38e50b6eef6410b023c0436cf74bcae4569",
+      "bytes": 1804,
+      "events": 2
+    }
+  ],
+  "normalized_file": "evaluation/cache/sad/SAD-T1059.001-powershell_remotesigned/sad_SAD-T1059.001-powershell_remotesigned_normalized.jsonl",
+  "source": "sad_SAD-T1059.001-powershell_remotesigned_normalized.jsonl",
+  "normalized_sha256": "404e552caedd27e7e3c9836a25015a5a075a0e599acfb6a81d231d503e210378",
+  "events": 1661,
+  "events_over_splunk_truncate": 108,
+  "distinct_hosts": 2,
+  "channel_counts": {
+    "Microsoft-Windows-PowerShell/Operational": 1660,
+    "Microsoft-Windows-Sysmon/Operational": 1
+  },
+  "event_id_counts": {
+    "Microsoft-Windows-PowerShell/Operational:40961": 15,
+    "Microsoft-Windows-PowerShell/Operational:40962": 15,
+    "Microsoft-Windows-PowerShell/Operational:4100": 1,
+    "Microsoft-Windows-PowerShell/Operational:4103": 6,
+    "Microsoft-Windows-PowerShell/Operational:4104": 254,
+    "Microsoft-Windows-PowerShell/Operational:4105": 677,
+    "Microsoft-Windows-PowerShell/Operational:4106": 677,
+    "Microsoft-Windows-PowerShell/Operational:53504": 15,
+    "Microsoft-Windows-Sysmon/Operational:1": 1
+  },
+  "timestamp_source_counts": {
+    "SystemTime": 1660,
+    "UtcTime": 1
+  },
+  "missing_fields": {},
+  "first_event_utc": "2023-06-16T12:09:05.766226+00:00",
+  "last_event_utc": "2023-06-22T13:55:09.484000+00:00",
+  "window_seconds": 524763.718,
+  "prepared_at_utc": "2026-12-08T16:39:36Z",
+  "detection_rules_changed": false
+}

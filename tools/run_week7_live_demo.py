@@ -163,7 +163,16 @@ def main_cli() -> int:
     parser.add_argument("--alert", "--event-key", dest="event_key", default=DEMO_EVENT_KEY,
                         help="event_key of the PS-001 alert (v1:<64 hex>)")
     parser.add_argument("--around", type=float, default=DEMO_TIME, help="epoch near the alert, for the lookup")
+    parser.add_argument("--out-dir", default=None,
+                        help="write the files here instead of evaluation/week7_demo/live; must be inside .local/ "
+                             "(used for a demo recording, so the committed demo files stay as they are)")
     args = parser.parse_args()
+    out_dir = OUTPUT_DIR
+    if args.out_dir:
+        out_dir = (ROOT / args.out_dir).resolve()
+        if not out_dir.is_relative_to((ROOT / ".local").resolve()):
+            print("FAIL_WEEK7_LIVE_DEMO: --out-dir must be inside .local/", file=sys.stderr)
+            return 2
     if not re.fullmatch(r"v1:[0-9a-f]{64}", args.event_key):
         print("FAIL_WEEK7_LIVE_DEMO: --alert must be an event_key (v1:<64 hex>)", file=sys.stderr)
         return 2  # the value goes into SPL, so it is validated first
@@ -220,7 +229,8 @@ def main_cli() -> int:
         "independent_cross_check": checks,
         "grounding": {"without_context": grounding(without, alert, res_off),
                       "with_context": grounding(with_ctx, alert, res_on)},
-        "reproduce": "python -B tools/run_week7_live_demo.py --alert " + args.event_key,
+        "reproduce": "python -B tools/run_week7_live_demo.py --alert " + args.event_key
+                     + ("" if args.event_key == DEMO_EVENT_KEY else f" --around {args.around:.3f}"),
     }
 
     files = {"without_context.json": without, "with_context.json": with_ctx, "trace.json": trace}
@@ -230,7 +240,7 @@ def main_cli() -> int:
         "So sánh trước và sau khi bổ sung ngữ cảnh (alert lab thật, Splunk thật)",
         without, with_ctx, model_input(alert, res_off), model_input(alert, res_on),
         {**trace["runs"]["with_context"], "rest_source": "splunk_live"},
-        [f"- Cảnh báo: PS-001/4104 trên lab, `event_key {args.event_key[:14]}…`, máy `{trace['alert_host_tag']}`.",
+        [f"- Cảnh báo: PS-001/{row.get('EventCode', '?')} trên lab, `event_key {args.event_key[:14]}…`, máy `{trace['alert_host_tag']}`.",
          f"- Splunk thật {version}, tài khoản `{cfg.username}`, TLS ghim chứng chỉ. LLM: mock. "
          f"Prompt: `{PROMPT_VERSION}`. Ghi lúc {trace['recorded_at']}.",
          f"- Độ trễ REST lượt này: {res_on.rest_latency_ms} ms. "
@@ -242,10 +252,10 @@ def main_cli() -> int:
         print(f"FAIL_WEEK7_LIVE_DEMO: refusing to write, sensitive values found: {leaks}", file=sys.stderr)
         return 1
 
-    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    out_dir.mkdir(parents=True, exist_ok=True)
     for name, text in texts.items():
-        (OUTPUT_DIR / name).write_text(text, encoding="utf-8")
-        print(f"{(OUTPUT_DIR / name).relative_to(ROOT).as_posix()} (written)")
+        (out_dir / name).write_text(text, encoding="utf-8", newline="\n")
+        print(f"{(out_dir / name).relative_to(ROOT).as_posix()} (written)")
 
     ok = (not res_off.rest_called and res_on.status == "ok" and checks and all(c["match"] for c in checks)
           and trace["grounding"]["with_context"]["all_evidence_grounded"]

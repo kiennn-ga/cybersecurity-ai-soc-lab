@@ -69,7 +69,7 @@ Sai lệch (`holdout_deviations.csv`):
 [runsheet](week8-day4-attack-runsheet.md).
 
 **Quyết định hạ tầng trong buổi:**
-- Máy tấn công BF là **Ubuntu/WSL** (`LAPTOP-231K3QCJ`), không phải Kali: runner là NetExec (`nxc rdp`), Python thuần.
+- Máy tấn công BF là **Ubuntu/WSL** (`<HOST_NAME>`), không phải Kali: runner là NetExec (`nxc rdp`), Python thuần.
 - Đích BF = **DC-SERVER (192.168.53.10)**, không phải WIN10 — khớp đăng ký plan và nơi benign BF đã ghi 4625 (cùng host/index, không gây nhiễu so sánh). DC RDP/firewall/audit vốn baseline-on nên không phải dựng/hoàn nguyên; chỉ bật/tắt account.
 - Thêm variant `base` (control T1059.001 benign: `powershell -Command` trần) vào `run.ps1`.
 

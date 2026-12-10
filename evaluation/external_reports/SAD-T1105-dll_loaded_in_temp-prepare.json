@@ -1,0 +1,33 @@
+{
+  "dataset_id": "SAD-T1105-dll_loaded_in_temp",
+  "target_rule": "PS-001",
+  "files": [
+    {
+      "file": "module_loaded_in_temp.log",
+      "sha256": "f190e90bdefef1523b5af5bade0c217c33efbd0eb8497ea2e812f805c8b1ef72",
+      "bytes": 3034,
+      "events": 2
+    }
+  ],
+  "normalized_file": "evaluation/cache/sad/SAD-T1105-dll_loaded_in_temp/sad_SAD-T1105-dll_loaded_in_temp_normalized.jsonl",
+  "source": "sad_SAD-T1105-dll_loaded_in_temp_normalized.jsonl",
+  "normalized_sha256": "c5ac3115cffc0329c6611cc93186340f20b193e59d6511f102a51c66480ff186",
+  "events": 2,
+  "events_over_splunk_truncate": 0,
+  "distinct_hosts": 1,
+  "channel_counts": {
+    "Microsoft-Windows-Sysmon/Operational": 2
+  },
+  "event_id_counts": {
+    "Microsoft-Windows-Sysmon/Operational:7": 2
+  },
+  "timestamp_source_counts": {
+    "UtcTime": 2
+  },
+  "missing_fields": {},
+  "first_event_utc": "2025-08-20T10:48:18.637000+00:00",
+  "last_event_utc": "2025-08-20T10:53:41.685000+00:00",
+  "window_seconds": 323.048,
+  "prepared_at_utc": "2026-12-08T16:39:36Z",
+  "detection_rules_changed": false
+}

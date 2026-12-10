@@ -1,0 +1,33 @@
+{
+  "dataset_id": "SAD-T1053.005-winevent_scheduled_task_with_suspect_name",
+  "target_rule": "PERSIST-REVIEW",
+  "files": [
+    {
+      "file": "windows-xml.log",
+      "sha256": "4af0e2d1b8dfae2e6e7cd18dcb85db50a028effc8d46f9fe3cfc21b633b2e6c0",
+      "bytes": 3373,
+      "events": 1
+    }
+  ],
+  "normalized_file": "evaluation/cache/sad/SAD-T1053.005-winevent_scheduled_task_with_suspect_name/sad_SAD-T1053.005-winevent_scheduled_task_with_suspect_name_normalized.jsonl",
+  "source": "sad_SAD-T1053.005-winevent_scheduled_task_with_suspect_name_normalized.jsonl",
+  "normalized_sha256": "fc6cb82e7a10466b851eaf70cba0a8d09759bc8bd4ada31d6ffd87617e304682",
+  "events": 1,
+  "events_over_splunk_truncate": 0,
+  "distinct_hosts": 1,
+  "channel_counts": {
+    "Security": 1
+  },
+  "event_id_counts": {
+    "Security:4698": 1
+  },
+  "timestamp_source_counts": {
+    "SystemTime": 1
+  },
+  "missing_fields": {},
+  "first_event_utc": "2025-02-06T20:42:02.163660+00:00",
+  "last_event_utc": "2025-02-06T20:42:02.163660+00:00",
+  "window_seconds": 0.0,
+  "prepared_at_utc": "2026-12-08T16:39:36Z",
+  "detection_rules_changed": false
+}

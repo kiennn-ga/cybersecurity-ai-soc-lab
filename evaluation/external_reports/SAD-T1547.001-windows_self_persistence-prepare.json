@@ -1,0 +1,33 @@
+{
+  "dataset_id": "SAD-T1547.001-windows_self_persistence",
+  "target_rule": "PERSIST-REVIEW",
+  "files": [
+    {
+      "file": "windows_self_persistence.log",
+      "sha256": "f676658cdb74526aaa20e110c80032d403c78b5935ed5ef069b0c12eff80fe48",
+      "bytes": 1164,
+      "events": 1
+    }
+  ],
+  "normalized_file": "evaluation/cache/sad/SAD-T1547.001-windows_self_persistence/sad_SAD-T1547.001-windows_self_persistence_normalized.jsonl",
+  "source": "sad_SAD-T1547.001-windows_self_persistence_normalized.jsonl",
+  "normalized_sha256": "c58db694519bcba250723b4daefa799a72dc6996837de10ada8f1ec41958d6fb",
+  "events": 1,
+  "events_over_splunk_truncate": 0,
+  "distinct_hosts": 1,
+  "channel_counts": {
+    "Microsoft-Windows-Sysmon/Operational": 1
+  },
+  "event_id_counts": {
+    "Microsoft-Windows-Sysmon/Operational:13": 1
+  },
+  "timestamp_source_counts": {
+    "UtcTime": 1
+  },
+  "missing_fields": {},
+  "first_event_utc": "2026-11-12T14:33:41.042000+00:00",
+  "last_event_utc": "2026-11-12T14:33:41.042000+00:00",
+  "window_seconds": 0.0,
+  "prepared_at_utc": "2026-12-08T16:39:36Z",
+  "detection_rules_changed": false
+}

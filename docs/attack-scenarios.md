@@ -164,9 +164,9 @@ Với threshold = 20, sự kiện 4740 (khóa tài khoản) vẫn xuất hiện 
 
 **Kết quả kiểm tra thực tế (2026-10-09):** WSL2 chạy NAT mặc định, Win10 ghi nhận
 nguồn tấn công là **`192.168.53.1`** (IP máy thật) trong trường `IpAddress` của event 4625.
-KHÔNG thấy IP `172.28.111.231` trong log.
+KHÔNG thấy IP `<WSL_IP>` trong log.
 
-**Quan sát bổ sung (2026-10-10):** IP WSL2 (`172.28.111.231`) không đổi sau khi
+**Quan sát bổ sung (2026-10-10):** IP WSL2 (`<WSL_IP>`) không đổi sau khi
 restart Windows host — do Hyper-V giữ nguyên GUID và MAC cho WSL2 VM. Tuy nhiên,
 điều này không ảnh hưởng đến rule SPL vì IP WSL2 không bao giờ xuất hiện trong log.
 

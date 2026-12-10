@@ -1,0 +1,33 @@
+{
+  "dataset_id": "SAD-T1059.001-asyncrat_crypto_pwh_namespace",
+  "target_rule": "PS-001",
+  "files": [
+    {
+      "file": "windows-powershell-xml.log",
+      "sha256": "7616cda17c5804f4bcd2e780db02bcdd7491a7ff9fb5c751f649201fcc56ae31",
+      "bytes": 2224,
+      "events": 1
+    }
+  ],
+  "normalized_file": "evaluation/cache/sad/SAD-T1059.001-asyncrat_crypto_pwh_namespace/sad_SAD-T1059.001-asyncrat_crypto_pwh_namespace_normalized.jsonl",
+  "source": "sad_SAD-T1059.001-asyncrat_crypto_pwh_namespace_normalized.jsonl",
+  "normalized_sha256": "7fd0d4ca009f7ce1ff12448ea12f9114648a0d0364eb4460af5b2322b1ed6d2b",
+  "events": 1,
+  "events_over_splunk_truncate": 0,
+  "distinct_hosts": 1,
+  "channel_counts": {
+    "Microsoft-Windows-PowerShell/Operational": 1
+  },
+  "event_id_counts": {
+    "Microsoft-Windows-PowerShell/Operational:4104": 1
+  },
+  "timestamp_source_counts": {
+    "SystemTime": 1
+  },
+  "missing_fields": {},
+  "first_event_utc": "2023-01-24T14:00:53.632273+00:00",
+  "last_event_utc": "2023-01-24T14:00:53.632273+00:00",
+  "window_seconds": 0.0,
+  "prepared_at_utc": "2026-12-08T16:39:36Z",
+  "detection_rules_changed": false
+}

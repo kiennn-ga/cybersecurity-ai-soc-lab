@@ -1,0 +1,391 @@
+{
+  "name": "external-sad",
+  "built_at": "2026-12-08T17:17:55Z",
+  "routing": "search index=external_validation sourcetype=sad_json dataset_id=\"{dataset}\"",
+  "spl_sha256": {
+    "PS-001": "6ef17acebfd96cd840f86eef58bad382c2298455b67019c9e632dd3322e0292d",
+    "PERSIST-REVIEW": "fb9a17c546f74c4c10c940d228b8552934740777b9716290c0ba710694646c4a",
+    "CD-001": "68e9d66fb1759c3967d4dd1b3769669922c2d7836cae4ad7a97b301c59f0e963",
+    "BF-001": "2008e1d3170d554a9d188513f618d95f835c0e2951d651063a2791c5904c4183"
+  },
+  "manifest_sha256": "01d325efaf3ce5f3ef47f6d3f25908cf9d378432c25fd99dc44e2b933325a065",
+  "triage_cap": 5,
+  "alerts": 55,
+  "selected": 24,
+  "datasets": [
+    {
+      "dataset_id": "SAD-T1003.001-snapattack",
+      "target_rule": "CD-001",
+      "year_group": "2025-2026",
+      "detect_condition_source": "technique_generic",
+      "condition_reachable": "yes",
+      "alerts_per_rule": {
+        "PS-001": 2,
+        "PERSIST-REVIEW": 0,
+        "CD-001": 0,
+        "BF-001": 0
+      },
+      "target_alerts": 0,
+      "matching_alerts": 0,
+      "selected_for_triage": 0,
+      "detected": false
+    },
+    {
+      "dataset_id": "SAD-T1053.005-asyncrat_highest_priv_schtasks",
+      "target_rule": "PERSIST-REVIEW",
+      "year_group": "2023-2024",
+      "detect_condition_source": "splunk_rule",
+      "condition_reachable": "yes",
+      "alerts_per_rule": {
+        "PS-001": 0,
+        "PERSIST-REVIEW": 1,
+        "CD-001": 3,
+        "BF-001": 0
+      },
+      "target_alerts": 1,
+      "matching_alerts": 1,
+      "selected_for_triage": 1,
+      "detected": true
+    },
+    {
+      "dataset_id": "SAD-T1053.005-svchost_lolbas_execution_process_spawn",
+      "target_rule": "PERSIST-REVIEW",
+      "year_group": "2023-2024",
+      "detect_condition_source": "splunk_rule",
+      "condition_reachable": "partial",
+      "alerts_per_rule": {
+        "PS-001": 0,
+        "PERSIST-REVIEW": 0,
+        "CD-001": 0,
+        "BF-001": 0
+      },
+      "target_alerts": 0,
+      "matching_alerts": 0,
+      "selected_for_triage": 0,
+      "detected": false
+    },
+    {
+      "dataset_id": "SAD-T1053.005-winevent_scheduled_task_created_to_spawn_shell",
+      "target_rule": "PERSIST-REVIEW",
+      "year_group": "2023-2024",
+      "detect_condition_source": "splunk_rule",
+      "condition_reachable": "yes",
+      "alerts_per_rule": {
+        "PS-001": 0,
+        "PERSIST-REVIEW": 1,
+        "CD-001": 0,
+        "BF-001": 0
+      },
+      "target_alerts": 1,
+      "matching_alerts": 1,
+      "selected_for_triage": 1,
+      "detected": true
+    },
+    {
+      "dataset_id": "SAD-T1053.005-winevent_scheduled_task_with_suspect_name",
+      "target_rule": "PERSIST-REVIEW",
+      "year_group": "2025-2026",
+      "detect_condition_source": "splunk_rule",
+      "condition_reachable": "yes",
+      "alerts_per_rule": {
+        "PS-001": 0,
+        "PERSIST-REVIEW": 1,
+        "CD-001": 0,
+        "BF-001": 0
+      },
+      "target_alerts": 1,
+      "matching_alerts": 1,
+      "selected_for_triage": 1,
+      "detected": true
+    },
+    {
+      "dataset_id": "SAD-T1053.005-scheduled_task_on_console",
+      "target_rule": "PERSIST-REVIEW",
+      "year_group": "2025-2026",
+      "detect_condition_source": "splunk_rule",
+      "condition_reachable": "no",
+      "alerts_per_rule": {
+        "PS-001": 0,
+        "PERSIST-REVIEW": 0,
+        "CD-001": 0,
+        "BF-001": 0
+      },
+      "target_alerts": 0,
+      "matching_alerts": 0,
+      "selected_for_triage": 0,
+      "detected": false
+    },
+    {
+      "dataset_id": "SAD-T1547.001-snapattack",
+      "target_rule": "PERSIST-REVIEW",
+      "year_group": "2025-2026",
+      "detect_condition_source": "technique_generic",
+      "condition_reachable": "yes",
+      "alerts_per_rule": {
+        "PS-001": 0,
+        "PERSIST-REVIEW": 1,
+        "CD-001": 0,
+        "BF-001": 0
+      },
+      "target_alerts": 1,
+      "matching_alerts": 1,
+      "selected_for_triage": 1,
+      "detected": true
+    },
+    {
+      "dataset_id": "SAD-T1547.001-windows_self_persistence",
+      "target_rule": "PERSIST-REVIEW",
+      "year_group": "2025-2026",
+      "detect_condition_source": "splunk_rule",
+      "condition_reachable": "yes",
+      "alerts_per_rule": {
+        "PS-001": 0,
+        "PERSIST-REVIEW": 1,
+        "CD-001": 0,
+        "BF-001": 0
+      },
+      "target_alerts": 1,
+      "matching_alerts": 1,
+      "selected_for_triage": 1,
+      "detected": true
+    },
+    {
+      "dataset_id": "SAD-T1059.001-asyncrat_crypto_pwh_namespace",
+      "target_rule": "PS-001",
+      "year_group": "2023-2024",
+      "detect_condition_source": "splunk_rule",
+      "condition_reachable": "partial",
+      "alerts_per_rule": {
+        "PS-001": 0,
+        "PERSIST-REVIEW": 0,
+        "CD-001": 0,
+        "BF-001": 0
+      },
+      "target_alerts": 0,
+      "matching_alerts": 0,
+      "selected_for_triage": 0,
+      "detected": false
+    },
+    {
+      "dataset_id": "SAD-T1059.001-unmanaged_powershell_execution",
+      "target_rule": "PS-001",
+      "year_group": "2023-2024",
+      "detect_condition_source": "technique_generic",
+      "condition_reachable": "partial",
+      "alerts_per_rule": {
+        "PS-001": 0,
+        "PERSIST-REVIEW": 0,
+        "CD-001": 0,
+        "BF-001": 0
+      },
+      "target_alerts": 0,
+      "matching_alerts": 0,
+      "selected_for_triage": 0,
+      "detected": false
+    },
+    {
+      "dataset_id": "SAD-T1059.001-powershell_remotesigned",
+      "target_rule": "PS-001",
+      "year_group": "2023-2024",
+      "detect_condition_source": "splunk_rule",
+      "condition_reachable": "partial",
+      "alerts_per_rule": {
+        "PS-001": 1,
+        "PERSIST-REVIEW": 0,
+        "CD-001": 0,
+        "BF-001": 0
+      },
+      "target_alerts": 1,
+      "matching_alerts": 0,
+      "selected_for_triage": 0,
+      "detected": false
+    },
+    {
+      "dataset_id": "SAD-T1059.001-msix_powershell",
+      "target_rule": "PS-001",
+      "year_group": "2023-2024",
+      "detect_condition_source": "splunk_rule",
+      "condition_reachable": "partial",
+      "alerts_per_rule": {
+        "PS-001": 3,
+        "PERSIST-REVIEW": 0,
+        "CD-001": 0,
+        "BF-001": 0
+      },
+      "target_alerts": 3,
+      "matching_alerts": 3,
+      "selected_for_triage": 3,
+      "detected": true
+    },
+    {
+      "dataset_id": "SAD-T1059.001-soaphound",
+      "target_rule": "PS-001",
+      "year_group": "2023-2024",
+      "detect_condition_source": "splunk_rule",
+      "condition_reachable": "no",
+      "alerts_per_rule": {
+        "PS-001": 0,
+        "PERSIST-REVIEW": 0,
+        "CD-001": 0,
+        "BF-001": 0
+      },
+      "target_alerts": 0,
+      "matching_alerts": 0,
+      "selected_for_triage": 0,
+      "detected": false
+    },
+    {
+      "dataset_id": "SAD-T1059.001-snapattack",
+      "target_rule": "PS-001",
+      "year_group": "2025-2026",
+      "detect_condition_source": "splunk_rule",
+      "condition_reachable": "partial",
+      "alerts_per_rule": {
+        "PS-001": 9,
+        "PERSIST-REVIEW": 0,
+        "CD-001": 0,
+        "BF-001": 0
+      },
+      "target_alerts": 9,
+      "matching_alerts": 6,
+      "selected_for_triage": 5,
+      "detected": true
+    },
+    {
+      "dataset_id": "SAD-T1059.001-vip_env_var_execution",
+      "target_rule": "PS-001",
+      "year_group": "2025-2026",
+      "detect_condition_source": "splunk_rule",
+      "condition_reachable": "yes",
+      "alerts_per_rule": {
+        "PS-001": 23,
+        "PERSIST-REVIEW": 0,
+        "CD-001": 0,
+        "BF-001": 0
+      },
+      "target_alerts": 23,
+      "matching_alerts": 23,
+      "selected_for_triage": 5,
+      "detected": true
+    },
+    {
+      "dataset_id": "SAD-T1059.001-vip_injection_pwh",
+      "target_rule": "PS-001",
+      "year_group": "2025-2026",
+      "detect_condition_source": "splunk_rule",
+      "condition_reachable": "partial",
+      "alerts_per_rule": {
+        "PS-001": 1,
+        "PERSIST-REVIEW": 0,
+        "CD-001": 0,
+        "BF-001": 0
+      },
+      "target_alerts": 1,
+      "matching_alerts": 0,
+      "selected_for_triage": 0,
+      "detected": false
+    },
+    {
+      "dataset_id": "SAD-T1059.001-threat_allow_switch",
+      "target_rule": "PS-001",
+      "year_group": "2025-2026",
+      "detect_condition_source": "splunk_rule",
+      "condition_reachable": "partial",
+      "alerts_per_rule": {
+        "PS-001": 1,
+        "PERSIST-REVIEW": 0,
+        "CD-001": 0,
+        "BF-001": 0
+      },
+      "target_alerts": 1,
+      "matching_alerts": 1,
+      "selected_for_triage": 1,
+      "detected": true
+    },
+    {
+      "dataset_id": "SAD-T1059.001-powershell_github",
+      "target_rule": "PS-001",
+      "year_group": "2025-2026",
+      "detect_condition_source": "splunk_rule",
+      "condition_reachable": "yes",
+      "alerts_per_rule": {
+        "PS-001": 4,
+        "PERSIST-REVIEW": 0,
+        "CD-001": 0,
+        "BF-001": 0
+      },
+      "target_alerts": 4,
+      "matching_alerts": 2,
+      "selected_for_triage": 2,
+      "detected": true
+    },
+    {
+      "dataset_id": "SAD-T1059.001-powershell_browser_cache_access",
+      "target_rule": "PS-001",
+      "year_group": "2025-2026",
+      "detect_condition_source": "splunk_rule",
+      "condition_reachable": "partial",
+      "alerts_per_rule": {
+        "PS-001": 0,
+        "PERSIST-REVIEW": 0,
+        "CD-001": 0,
+        "BF-001": 0
+      },
+      "target_alerts": 0,
+      "matching_alerts": 0,
+      "selected_for_triage": 0,
+      "detected": false
+    },
+    {
+      "dataset_id": "SAD-T1105-dll_loaded_in_temp",
+      "target_rule": "PS-001",
+      "year_group": "2025-2026",
+      "detect_condition_source": "splunk_rule",
+      "condition_reachable": "no",
+      "alerts_per_rule": {
+        "PS-001": 0,
+        "PERSIST-REVIEW": 0,
+        "CD-001": 0,
+        "BF-001": 0
+      },
+      "target_alerts": 0,
+      "matching_alerts": 0,
+      "selected_for_triage": 0,
+      "detected": false
+    },
+    {
+      "dataset_id": "SAD-T1105-download_to_pipe_exec",
+      "target_rule": "PS-001",
+      "year_group": "2025-2026",
+      "detect_condition_source": "splunk_rule",
+      "condition_reachable": "yes",
+      "alerts_per_rule": {
+        "PS-001": 3,
+        "PERSIST-REVIEW": 0,
+        "CD-001": 0,
+        "BF-001": 0
+      },
+      "target_alerts": 3,
+      "matching_alerts": 3,
+      "selected_for_triage": 3,
+      "detected": true
+    },
+    {
+      "dataset_id": "SAD-T1105-ironlanguage_download",
+      "target_rule": "PS-001",
+      "year_group": "2025-2026",
+      "detect_condition_source": "splunk_rule",
+      "condition_reachable": "partial",
+      "alerts_per_rule": {
+        "PS-001": 0,
+        "PERSIST-REVIEW": 0,
+        "CD-001": 0,
+        "BF-001": 0
+      },
+      "target_alerts": 0,
+      "matching_alerts": 0,
+      "selected_for_triage": 0,
+      "detected": false
+    }
+  ]
+}

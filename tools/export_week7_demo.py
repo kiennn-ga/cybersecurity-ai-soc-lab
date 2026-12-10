@@ -150,7 +150,7 @@ def export_demo(check: bool) -> None:
                          "Run the exporter without --check.")
     if not check:
         OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-        md_path.write_text(comparison, encoding="utf-8")
+        md_path.write_text(comparison, encoding="utf-8", newline="\n")  # LF, as .gitattributes
     print(f"{md_rel} ({'unchanged' if md_existing == comparison else 'created' if md_existing is None else 'updated'})")
 
     for name, data in files.items():
@@ -169,7 +169,7 @@ def export_demo(check: bool) -> None:
             print(f"{rel} (unchanged)")
             continue
         OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-        path.write_text(text, encoding="utf-8")
+        path.write_text(text, encoding="utf-8", newline="\n")
         print(f"{rel} ({'unchanged' if same else 'created' if existing is None else 'updated'})")
 
     print(f"  without_context: {without['summary']}")

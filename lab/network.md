@@ -6,10 +6,10 @@
 
 | Máy | Vai trò | Hostname | IP | Ghi chú |
 |---|---|---|---|---|
-| Máy host | Chạy Splunk (Docker), dịch vụ AI, hypervisor | `LAPTOP-231K3QCJ` | `192.168.53.1` (IP trên mạng lab, theo `forwarder/outputs.conf`) | Cổng 9997 nhận log từ forwarder |
+| Máy host | Chạy Splunk (Docker), dịch vụ AI, hypervisor | `<HOST_NAME>` | `192.168.53.1` (IP trên mạng lab, theo `forwarder/outputs.conf`) | Cổng 9997 nhận log từ forwarder |
 | VM Windows 10 | Endpoint nạn nhân chính | `WIN10-CLIENT` | `192.168.53.20` | Sysmon, Splunk UF |
 | VM Windows Server | Domain Controller | `DC-SERVER` | `192.168.53.10` | Sysmon, Splunk UF; bật theo kịch bản |
-| Máy tấn công | Chạy script tấn công | `WSL2` | `172.28.111.231` | Xem mục "IP nguồn" bên dưới |
+| Máy tấn công | Chạy script tấn công | `WSL2` | `<WSL_IP>` | Xem mục "IP nguồn" bên dưới |
 
 - Hypervisor: `VMware® Workstation Pro 26H1u1` (phiên bản `26.0.1.25688693`)
 - Kiểu mạng của VM: `NAT`

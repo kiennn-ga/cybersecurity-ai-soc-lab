@@ -112,3 +112,16 @@ __pycache__/
 
 # Lab-local files (pinned Splunk certificate, etc.)
 .local/
+
+# Week 5 working files kept local only (probes, reviews, one-off tools and their tests).
+# Already-tracked files under these paths stay tracked.
+/evaluation/week5_probes/
+/evaluation/week5_reports/
+/evaluation/week5_acceptance.*.tmp
+/tests/helpers/app01_*_worker.py
+/tests/test_week5_*
+/tools/*week5*
+/tools/patch_soc_lab_actions.ps1
+/tools/test_webhook_restart.ps1
+/tools/test_webhook_transport.ps1
+/tools/webhook_transport_fixture.py

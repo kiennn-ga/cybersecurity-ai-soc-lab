@@ -1,0 +1,600 @@
+{
+  "runs": [
+    "external-sad"
+  ],
+  "attempts": {
+    "ok": 72
+  },
+  "spl_detected": 11,
+  "datasets_total": 22,
+  "triage_correct": {
+    "A": {
+      "k": 1,
+      "n": 11
+    },
+    "B": {
+      "k": 5,
+      "n": 11
+    },
+    "Bp": {
+      "k": 8,
+      "n": 11
+    }
+  },
+  "by_year_group": {
+    "A": {
+      "2023-2024": {
+        "k": 0,
+        "n": 3
+      },
+      "2025-2026": {
+        "k": 1,
+        "n": 8
+      }
+    },
+    "B": {
+      "2023-2024": {
+        "k": 2,
+        "n": 3
+      },
+      "2025-2026": {
+        "k": 3,
+        "n": 8
+      }
+    },
+    "Bp": {
+      "2023-2024": {
+        "k": 2,
+        "n": 3
+      },
+      "2025-2026": {
+        "k": 6,
+        "n": 8
+      }
+    }
+  },
+  "by_rule": {
+    "A": {
+      "PERSIST-REVIEW": {
+        "k": 0,
+        "n": 5
+      },
+      "PS-001": {
+        "k": 1,
+        "n": 6
+      }
+    },
+    "B": {
+      "PERSIST-REVIEW": {
+        "k": 1,
+        "n": 5
+      },
+      "PS-001": {
+        "k": 4,
+        "n": 6
+      }
+    },
+    "Bp": {
+      "PERSIST-REVIEW": {
+        "k": 2,
+        "n": 5
+      },
+      "PS-001": {
+        "k": 6,
+        "n": 6
+      }
+    }
+  },
+  "splunk_rule_only": {
+    "A": {
+      "k": 1,
+      "n": 10
+    },
+    "B": {
+      "k": 5,
+      "n": 10
+    },
+    "Bp": {
+      "k": 7,
+      "n": 10
+    }
+  },
+  "verdicts": {
+    "A": {
+      "needs_context": 21,
+      "true_positive": 3
+    },
+    "B": {
+      "true_positive": 6,
+      "needs_context": 18
+    },
+    "Bp": {
+      "true_positive": 19,
+      "needs_context": 4,
+      "false_positive": 1
+    }
+  },
+  "false_positive_on_attack": {
+    "A": [],
+    "B": [],
+    "Bp": [
+      {
+        "sample_id": "x-0010",
+        "dataset_id": "SAD-T1059.001-snapattack"
+      }
+    ]
+  },
+  "technique": {
+    "A": {
+      "scored": 24,
+      "sub_correct": 24,
+      "tech_correct": 24,
+      "ids_total": 43,
+      "mean_ids": 1.79
+    },
+    "Bp": {
+      "scored": 24,
+      "sub_correct": 24,
+      "tech_correct": 24,
+      "ids_total": 55,
+      "mean_ids": 2.29
+    }
+  },
+  "llm_minus_a_by_year_group": {
+    "B": {
+      "2023-2024": 0.667,
+      "2025-2026": 0.25
+    },
+    "Bp": {
+      "2023-2024": 0.667,
+      "2025-2026": 0.625
+    }
+  },
+  "datasets": {
+    "SAD-T1003.001-snapattack": {
+      "target_rule": "CD-001",
+      "year_group": "2025-2026",
+      "detect_condition_source": "technique_generic",
+      "condition_reachable": "yes",
+      "spl_detected": false,
+      "alerts": 0,
+      "A": "n/a",
+      "B": "n/a",
+      "Bp": "n/a"
+    },
+    "SAD-T1053.005-asyncrat_highest_priv_schtasks": {
+      "target_rule": "PERSIST-REVIEW",
+      "year_group": "2023-2024",
+      "detect_condition_source": "splunk_rule",
+      "condition_reachable": "yes",
+      "spl_detected": true,
+      "alerts": 1,
+      "A": {
+        "triage_correct": false,
+        "verdicts": {
+          "needs_context": 1
+        },
+        "all_error": false
+      },
+      "B": {
+        "triage_correct": true,
+        "verdicts": {
+          "true_positive": 1
+        },
+        "all_error": false
+      },
+      "Bp": {
+        "triage_correct": true,
+        "verdicts": {
+          "true_positive": 1
+        },
+        "all_error": false
+      }
+    },
+    "SAD-T1053.005-scheduled_task_on_console": {
+      "target_rule": "PERSIST-REVIEW",
+      "year_group": "2025-2026",
+      "detect_condition_source": "splunk_rule",
+      "condition_reachable": "no",
+      "spl_detected": false,
+      "alerts": 0,
+      "A": "n/a",
+      "B": "n/a",
+      "Bp": "n/a"
+    },
+    "SAD-T1053.005-svchost_lolbas_execution_process_spawn": {
+      "target_rule": "PERSIST-REVIEW",
+      "year_group": "2023-2024",
+      "detect_condition_source": "splunk_rule",
+      "condition_reachable": "partial",
+      "spl_detected": false,
+      "alerts": 0,
+      "A": "n/a",
+      "B": "n/a",
+      "Bp": "n/a"
+    },
+    "SAD-T1053.005-winevent_scheduled_task_created_to_spawn_shell": {
+      "target_rule": "PERSIST-REVIEW",
+      "year_group": "2023-2024",
+      "detect_condition_source": "splunk_rule",
+      "condition_reachable": "yes",
+      "spl_detected": true,
+      "alerts": 1,
+      "A": {
+        "triage_correct": false,
+        "verdicts": {
+          "needs_context": 1
+        },
+        "all_error": false
+      },
+      "B": {
+        "triage_correct": false,
+        "verdicts": {
+          "needs_context": 1
+        },
+        "all_error": false
+      },
+      "Bp": {
+        "triage_correct": false,
+        "verdicts": {
+          "needs_context": 1
+        },
+        "all_error": false
+      }
+    },
+    "SAD-T1053.005-winevent_scheduled_task_with_suspect_name": {
+      "target_rule": "PERSIST-REVIEW",
+      "year_group": "2025-2026",
+      "detect_condition_source": "splunk_rule",
+      "condition_reachable": "yes",
+      "spl_detected": true,
+      "alerts": 1,
+      "A": {
+        "triage_correct": false,
+        "verdicts": {
+          "needs_context": 1
+        },
+        "all_error": false
+      },
+      "B": {
+        "triage_correct": false,
+        "verdicts": {
+          "needs_context": 1
+        },
+        "all_error": false
+      },
+      "Bp": {
+        "triage_correct": false,
+        "verdicts": {
+          "needs_context": 1
+        },
+        "all_error": false
+      }
+    },
+    "SAD-T1059.001-asyncrat_crypto_pwh_namespace": {
+      "target_rule": "PS-001",
+      "year_group": "2023-2024",
+      "detect_condition_source": "splunk_rule",
+      "condition_reachable": "partial",
+      "spl_detected": false,
+      "alerts": 0,
+      "A": "n/a",
+      "B": "n/a",
+      "Bp": "n/a"
+    },
+    "SAD-T1059.001-msix_powershell": {
+      "target_rule": "PS-001",
+      "year_group": "2023-2024",
+      "detect_condition_source": "splunk_rule",
+      "condition_reachable": "partial",
+      "spl_detected": true,
+      "alerts": 3,
+      "A": {
+        "triage_correct": false,
+        "verdicts": {
+          "needs_context": 3
+        },
+        "all_error": false
+      },
+      "B": {
+        "triage_correct": true,
+        "verdicts": {
+          "needs_context": 2,
+          "true_positive": 1
+        },
+        "all_error": false
+      },
+      "Bp": {
+        "triage_correct": true,
+        "verdicts": {
+          "true_positive": 3
+        },
+        "all_error": false
+      }
+    },
+    "SAD-T1059.001-powershell_browser_cache_access": {
+      "target_rule": "PS-001",
+      "year_group": "2025-2026",
+      "detect_condition_source": "splunk_rule",
+      "condition_reachable": "partial",
+      "spl_detected": false,
+      "alerts": 0,
+      "A": "n/a",
+      "B": "n/a",
+      "Bp": "n/a"
+    },
+    "SAD-T1059.001-powershell_github": {
+      "target_rule": "PS-001",
+      "year_group": "2025-2026",
+      "detect_condition_source": "splunk_rule",
+      "condition_reachable": "yes",
+      "spl_detected": true,
+      "alerts": 2,
+      "A": {
+        "triage_correct": false,
+        "verdicts": {
+          "needs_context": 2
+        },
+        "all_error": false
+      },
+      "B": {
+        "triage_correct": true,
+        "verdicts": {
+          "true_positive": 2
+        },
+        "all_error": false
+      },
+      "Bp": {
+        "triage_correct": true,
+        "verdicts": {
+          "true_positive": 2
+        },
+        "all_error": false
+      }
+    },
+    "SAD-T1059.001-powershell_remotesigned": {
+      "target_rule": "PS-001",
+      "year_group": "2023-2024",
+      "detect_condition_source": "splunk_rule",
+      "condition_reachable": "partial",
+      "spl_detected": false,
+      "alerts": 0,
+      "A": "n/a",
+      "B": "n/a",
+      "Bp": "n/a"
+    },
+    "SAD-T1059.001-snapattack": {
+      "target_rule": "PS-001",
+      "year_group": "2025-2026",
+      "detect_condition_source": "splunk_rule",
+      "condition_reachable": "partial",
+      "spl_detected": true,
+      "alerts": 5,
+      "A": {
+        "triage_correct": true,
+        "verdicts": {
+          "true_positive": 3,
+          "needs_context": 2
+        },
+        "all_error": false
+      },
+      "B": {
+        "triage_correct": false,
+        "verdicts": {
+          "needs_context": 5
+        },
+        "all_error": false
+      },
+      "Bp": {
+        "triage_correct": true,
+        "verdicts": {
+          "true_positive": 3,
+          "false_positive": 1,
+          "needs_context": 1
+        },
+        "all_error": false
+      }
+    },
+    "SAD-T1059.001-soaphound": {
+      "target_rule": "PS-001",
+      "year_group": "2023-2024",
+      "detect_condition_source": "splunk_rule",
+      "condition_reachable": "no",
+      "spl_detected": false,
+      "alerts": 0,
+      "A": "n/a",
+      "B": "n/a",
+      "Bp": "n/a"
+    },
+    "SAD-T1059.001-threat_allow_switch": {
+      "target_rule": "PS-001",
+      "year_group": "2025-2026",
+      "detect_condition_source": "splunk_rule",
+      "condition_reachable": "partial",
+      "spl_detected": true,
+      "alerts": 1,
+      "A": {
+        "triage_correct": false,
+        "verdicts": {
+          "needs_context": 1
+        },
+        "all_error": false
+      },
+      "B": {
+        "triage_correct": true,
+        "verdicts": {
+          "true_positive": 1
+        },
+        "all_error": false
+      },
+      "Bp": {
+        "triage_correct": true,
+        "verdicts": {
+          "true_positive": 1
+        },
+        "all_error": false
+      }
+    },
+    "SAD-T1059.001-unmanaged_powershell_execution": {
+      "target_rule": "PS-001",
+      "year_group": "2023-2024",
+      "detect_condition_source": "technique_generic",
+      "condition_reachable": "partial",
+      "spl_detected": false,
+      "alerts": 0,
+      "A": "n/a",
+      "B": "n/a",
+      "Bp": "n/a"
+    },
+    "SAD-T1059.001-vip_env_var_execution": {
+      "target_rule": "PS-001",
+      "year_group": "2025-2026",
+      "detect_condition_source": "splunk_rule",
+      "condition_reachable": "yes",
+      "spl_detected": true,
+      "alerts": 5,
+      "A": {
+        "triage_correct": false,
+        "verdicts": {
+          "needs_context": 5
+        },
+        "all_error": false
+      },
+      "B": {
+        "triage_correct": false,
+        "verdicts": {
+          "needs_context": 5
+        },
+        "all_error": false
+      },
+      "Bp": {
+        "triage_correct": true,
+        "verdicts": {
+          "true_positive": 5
+        },
+        "all_error": false
+      }
+    },
+    "SAD-T1059.001-vip_injection_pwh": {
+      "target_rule": "PS-001",
+      "year_group": "2025-2026",
+      "detect_condition_source": "splunk_rule",
+      "condition_reachable": "partial",
+      "spl_detected": false,
+      "alerts": 0,
+      "A": "n/a",
+      "B": "n/a",
+      "Bp": "n/a"
+    },
+    "SAD-T1105-dll_loaded_in_temp": {
+      "target_rule": "PS-001",
+      "year_group": "2025-2026",
+      "detect_condition_source": "splunk_rule",
+      "condition_reachable": "no",
+      "spl_detected": false,
+      "alerts": 0,
+      "A": "n/a",
+      "B": "n/a",
+      "Bp": "n/a"
+    },
+    "SAD-T1105-download_to_pipe_exec": {
+      "target_rule": "PS-001",
+      "year_group": "2025-2026",
+      "detect_condition_source": "splunk_rule",
+      "condition_reachable": "yes",
+      "spl_detected": true,
+      "alerts": 3,
+      "A": {
+        "triage_correct": false,
+        "verdicts": {
+          "needs_context": 3
+        },
+        "all_error": false
+      },
+      "B": {
+        "triage_correct": true,
+        "verdicts": {
+          "needs_context": 2,
+          "true_positive": 1
+        },
+        "all_error": false
+      },
+      "Bp": {
+        "triage_correct": true,
+        "verdicts": {
+          "true_positive": 3
+        },
+        "all_error": false
+      }
+    },
+    "SAD-T1105-ironlanguage_download": {
+      "target_rule": "PS-001",
+      "year_group": "2025-2026",
+      "detect_condition_source": "splunk_rule",
+      "condition_reachable": "partial",
+      "spl_detected": false,
+      "alerts": 0,
+      "A": "n/a",
+      "B": "n/a",
+      "Bp": "n/a"
+    },
+    "SAD-T1547.001-snapattack": {
+      "target_rule": "PERSIST-REVIEW",
+      "year_group": "2025-2026",
+      "detect_condition_source": "technique_generic",
+      "condition_reachable": "yes",
+      "spl_detected": true,
+      "alerts": 1,
+      "A": {
+        "triage_correct": false,
+        "verdicts": {
+          "needs_context": 1
+        },
+        "all_error": false
+      },
+      "B": {
+        "triage_correct": false,
+        "verdicts": {
+          "needs_context": 1
+        },
+        "all_error": false
+      },
+      "Bp": {
+        "triage_correct": true,
+        "verdicts": {
+          "true_positive": 1
+        },
+        "all_error": false
+      }
+    },
+    "SAD-T1547.001-windows_self_persistence": {
+      "target_rule": "PERSIST-REVIEW",
+      "year_group": "2025-2026",
+      "detect_condition_source": "splunk_rule",
+      "condition_reachable": "yes",
+      "spl_detected": true,
+      "alerts": 1,
+      "A": {
+        "triage_correct": false,
+        "verdicts": {
+          "needs_context": 1
+        },
+        "all_error": false
+      },
+      "B": {
+        "triage_correct": false,
+        "verdicts": {
+          "needs_context": 1
+        },
+        "all_error": false
+      },
+      "Bp": {
+        "triage_correct": false,
+        "verdicts": {
+          "needs_context": 1
+        },
+        "all_error": false
+      }
+    }
+  }
+}

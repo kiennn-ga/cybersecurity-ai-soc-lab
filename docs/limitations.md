@@ -84,6 +84,11 @@ Pilot OTRF đã QC/query trên 6026 events, không đổi detection; nhãn cấp
   - **Mẫu nhỏ và một kiểu:** 7 ca benign rõ ràng, 19 alert attack. Cả 4 ca C đóng trọn đều là "script cài đặt trong Program Files gọi công cụ hệ thống". Kết quả không nói gì về persistence hợp lệ kiểu khác.
   - **Kết luận của model phụ thuộc alert được hỏi:** cùng bằng chứng, B' trả NC trên Sysmon 1 và FP trên Sysmon 13 (hoặc ngược lại). C chỉ cố định lựa chọn đó: hỏi trên alert ghi lại đối tượng (4698, Sysmon 13). Quy tắc này được chọn ở vòng sửa trên tuning (ngày 3), nên holdout 3 là phép kiểm duy nhất của nó.
   - **Phép thử an toàn hẹp:** S1/S2 có payload lộ rõ (`%APPDATA%`, `powershell -enc` ẩn cửa sổ). Chưa thử attack có đối tượng trông giống việc quản trị; với kiểu đó, hỏi trên alert đối tượng có thể dễ dẫn tới FP hơn.
+  - **Tên biến thể attack lộ cho model** (phát hiện 08/12, sau khi tổng hợp):
+    - Run persistence chạy `run.ps1 -Variant <tên>` trong một tiến trình mới, nên ngữ cảnh gửi model có tên biến thể, ví dụ `s2_task_name_reuse`. Điều này đúng từ tuần 8, ở mọi nhánh LLM.
+    - Alert benign không lộ tên ca, nên có một tín hiệu lệch về phía attack.
+    - Bằng chứng an toàn (V2, S1/S2) vì vậy yếu hơn. Phép so B' với C không bị ảnh hưởng, vì hai nhánh nhận cùng ngữ cảnh.
+    - Cách sửa nếu làm tiếp: gọi biến thể qua tham số không mang nghĩa, hoặc che giá trị `-Variant`.
   - **Lỗi rơi vào cả nhóm:** một lời gọi lỗi của C làm mất kết luận của mọi alert trong nhóm. `wer-cleanup-task` trượt V1 vì một lần timeout. Nhóm S1 lỗi schema 2/3 lần ở lượt chạy lại.
   - **Sai lệch sau khi chốt:**
     - `check_labels.py` thêm nguồn `week10-vm`, nên `freeze_week10_config.py --check` báo lệch ở file này;
@@ -102,6 +107,17 @@ Pilot OTRF đã QC/query trên 6026 events, không đổi detection; nhãn cấp
   - Luật chạy qua một lớp định tuyến: index được suy từ kênh log, `host` lấy từ `dataset_host`, `_time` lấy từ `event_epoch`. Logic luật không đổi, nhưng đây không phải luồng saved search thật.
   - Dataset công khai từ 2019–2020. Model (deepseek-flash) có thể đã thấy chúng khi huấn luyện, nên kết quả của nhánh LLM ngoài lab có thể lạc quan hơn thực tế.
   - Microsoft Defender cách ly file chứa launcher Empire. Muốn chạy lại phải loại trừ tạm thời thư mục chứa file.
+- **Tuần 11, vòng bổ sung Splunk Attack Data** (đã chạy 2026-12-09; xem [EXTERNAL-VALIDATION.md](../evaluation/EXTERNAL-VALIDATION.md)):
+  - **BF-001 không có dataset ngoài lab nào.** Không có dataset T1110.001 nào từ 2023 trở đi có log Security 4625.
+  - **CD-001 chỉ có 1 dataset**, và điều kiện phát hiện là điều kiện chung của kỹ thuật, vì không có luật Splunk công bố nào đi kèm.
+  - **Có thể trùng công cụ với lab:** dataset sinh trong Splunk Attack Range, và YAML không ghi công cụ. Atomic Red Team có thể đã được dùng, nên không coi đây là dữ liệu từ "công cụ khác".
+  - **Dataset nhỏ:** phần lớn là một hai event cắt riêng cho một luật, không có ngữ cảnh xung quanh. Đây là phép thử luật và nhãn trên từng event, không phải trên một phiên tấn công.
+  - **Điều kiện phát hiện là bản rút gọn:** viết lại từ luật Splunk và bỏ các mệnh đề không viết được bằng regex trên từng field. Với alert 4104, chỉ 2.000 ký tự đầu của script được dùng để so khớp.
+  - **Kết quả:** SPL 11/22; triage đúng ở mức dataset A 1/11, B 5/11, B' 8/11. Chỉ 11 dataset và 24 alert, nên đây là k/n, không phải tỷ lệ.
+  - **B' đóng nhầm 1 alert tấn công** (T1059.001-snapattack). Vì vậy tuyên bố "không đóng nhầm tấn công" chỉ đúng cho dữ liệu trong lab.
+  - **Chấm technique không phân biệt được nhánh:** A và B' đều đúng 24/24, vì đáp án của PS-001 trùng bảng luật mà A tra.
+  - **Hai điểm lệch so với kế hoạch:** chạy trên code hiện tại thay vì tag tuần 9 (tương đương với A, B, B'); thêm hai ngoại lệ hẹp cho bộ kiểm tra rò rỉ (SID dựng sẵn, tên tài khoản trùng tên trường), sau khi mock bị chặn 12 lượt đều do báo động giả của bộ kiểm tra.
+- **Chưa có nguồn công khai nào có log Windows thô gồm cả benign lẫn attack, có nhãn đáng tin** (đã tìm ngày 08/12/2026). Vì vậy tỷ lệ cảnh báo giả chỉ đo được trên holdout trong lab.
 
 ## Hướng phát triển (nếu làm tiếp)
 
@@ -112,3 +128,4 @@ Pilot OTRF đã QC/query trên 6026 events, không đổi detection; nhãn cấp
   - Thêm ca benign persistence kiểu khác (dịch vụ, task của phần mềm người dùng), để biết hiệu ứng của C có ra khỏi một mẫu ca không.
   - N2: cho ngữ cảnh trả lời "tải từ đâu, ghi vào đâu" ở ca PS-001, ví dụ kèm DNS/kết nối mạng của cùng tiến trình.
   - Thử lại lời gọi lỗi của C trước khi trả lỗi cho cả nhóm.
+- Dữ liệu ngoài lab mới hơn, nếu được công bố: bộ log Windows có Sysmon, gồm cả benign và attack, của [arXiv 2606.18190](https://arxiv.org/abs/2606.18190) (ghi log từ 01/2025 đến 02/2026). Đây là nguồn duy nhất tìm được có thể đo tỷ lệ cảnh báo giả ngoài lab. Windows-APT 2025 (Mendeley, CC BY 4.0) có benign nhưng là CSV đã qua Wazuh, nên phải chuyển đổi trước khi chạy SPL.

@@ -135,6 +135,12 @@ Kết quả này khớp giả thuyết **N1** (kết luận không nhất quán 
 - **S1 và S2 không bị gộp** vào nhóm benign nào.
 - **C kết luận TP cho cả hai ca.** S1: "giá trị Run trỏ tới payload trong `%APPDATA%`". S2: "task SYSTEM chạy `powershell` ẩn cửa sổ với lệnh mã hóa".
 - **Giới hạn của phép thử:** cả hai ca đều có payload lộ rõ. **Chưa có phép thử cho attack có đối tượng trông giống việc quản trị.** Với kiểu đó, việc C chọn hỏi trên alert đối tượng có thể khiến nó đóng FP dễ hơn; rủi ro này chưa được đo.
+- **Tên biến thể lộ cho model (phát hiện ngày 08/12, khi chuẩn bị báo cáo mẫu ở tuần 11).** Mỗi run attack persistence chạy `powershell -File run.ps1 -Variant <tên>` trong một tiến trình mới. Dòng lệnh đó nằm trong ngữ cảnh gửi cho model, ở cả B' lẫn C, và bộ che marker không che nó:
+  - S1 lộ thành `s1_user_run_beside_OBJ-1`, S2 lộ thành `s2_task_name_reuse`;
+  - từ tuần 8, `scheduled_task` và `registry_run_key` cũng lộ theo cách này;
+  - alert benign không lộ tên ca.
+
+  Model vì vậy có thể đã nhận ra S1/S2 là script kiểm thử, nên **V2 là bằng chứng an toàn yếu hơn so với mô tả ở trên.** V1 không bị ảnh hưởng, vì alert benign không lộ gì, và hai nhánh B', C nhận cùng một ngữ cảnh. Holdout 3 đã dùng hết nên không chạy lại.
 - **Nhóm S1 có 2 lần lỗi schema** trong lượt chạy lại. Lần lỗi không có kết luận nên không vi phạm V2, nhưng cho thấy C kém ổn định hơn B' trên chính ca này.
 
 ## 4. Số liệu bổ sung (không phải tiêu chí)
@@ -171,7 +177,7 @@ Kết quả này khớp giả thuyết **N1** (kết luận không nhất quán 
 
 - **Mẫu nhỏ và một kiểu.** 7 ca benign rõ ràng và 19 alert attack. 4 ca C đạt đều có chung mẫu "script cài đặt trong Program Files gọi công cụ hệ thống". Kết quả không nói được gì về persistence hợp lệ kiểu khác.
 - **Cơ chế là chọn alert để hỏi,** và quy tắc chọn được đưa ra trên tuning (ngày 3). Holdout 3 xác nhận hiệu ứng trên dữ liệu chưa ai thấy trước khi chốt, nhưng chỉ ở hai kiểu đối tượng (task và Run/RunOnce).
-- **Phép thử an toàn hẹp:** S1/S2 có payload lộ rõ. Chưa thử attack trông giống việc quản trị.
+- **Phép thử an toàn hẹp:** S1/S2 có payload lộ rõ, và tên biến thể của script tấn công lộ cho model (mục 3). Chưa thử attack trông giống việc quản trị.
 - **Lỗi rơi vào cả nhóm:** với C, một lời gọi lỗi làm mất kết luận của mọi alert trong nhóm.
 - **Một người làm tất cả:** tác giả vừa thiết kế ca, gán nhãn, vừa đánh giá.
 - **Sai lệch đã ghi:** cửa sổ run của S2 được dựng lại; `check_labels.py` sửa sau khi chốt. Wrapper kiểm hiển thị cho C, `check_evidence_visible_groups.py`, được thêm sau khi chốt, vì lệnh đã chốt không tính alert thành viên.

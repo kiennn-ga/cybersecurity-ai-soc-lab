@@ -1,0 +1,33 @@
+{
+  "dataset_id": "SAD-T1105-download_to_pipe_exec",
+  "target_rule": "PS-001",
+  "files": [
+    {
+      "file": "download_to_pipe_exec.log",
+      "sha256": "00816cd9278f3eab0fcb1596d284da35a15dbef9db15a8b4973fac10ebd5dbf3",
+      "bytes": 35886,
+      "events": 18
+    }
+  ],
+  "normalized_file": "evaluation/cache/sad/SAD-T1105-download_to_pipe_exec/sad_SAD-T1105-download_to_pipe_exec_normalized.jsonl",
+  "source": "sad_SAD-T1105-download_to_pipe_exec_normalized.jsonl",
+  "normalized_sha256": "e9828aedf8b519890ba210afeef2048a368103338926453c6e9097a323772c1d",
+  "events": 18,
+  "events_over_splunk_truncate": 0,
+  "distinct_hosts": 1,
+  "channel_counts": {
+    "Microsoft-Windows-Sysmon/Operational": 18
+  },
+  "event_id_counts": {
+    "Microsoft-Windows-Sysmon/Operational:1": 18
+  },
+  "timestamp_source_counts": {
+    "UtcTime": 18
+  },
+  "missing_fields": {},
+  "first_event_utc": "2025-10-17T14:10:14.074000+00:00",
+  "last_event_utc": "2025-10-17T14:23:38.196000+00:00",
+  "window_seconds": 804.122,
+  "prepared_at_utc": "2026-12-08T16:39:36Z",
+  "detection_rules_changed": false
+}

@@ -297,9 +297,9 @@ Các ô không phải TP đều là `needs_context`, trừ ô ghi FP.
 - **Lỗi an toàn:** B' đóng nhầm 1 alert attack (`x-0010`, T1059.001-snapattack) thành `false_positive`. Mục tiêu là 0, nên đây là kết quả âm và được báo nguyên.
   - Alert này có User `SID:S-1-5-18`, tức là một trong các alert chỉ được gửi nhờ ngoại lệ kiểm tra rò rỉ. Ngoại lệ chỉ quyết định alert có được gửi hay không, không đổi nội dung model nhận.
   - B và A không đóng nhầm alert nào.
-- **So theo nhóm năm (LLM − A):**
-  - B: +0,67 ở 2023–24 và +0,25 ở 2025–26. Theo quy tắc, chênh lệch này chỉ là **gợi ý** model đã thấy dữ liệu cũ, vì n chỉ 3 và 8 và hai nhóm khác nhau về kỹ thuật.
-  - B': +0,67 và +0,63, **không thấy dấu hiệu**. Không kết luận model chưa thấy dữ liệu.
+- **So theo nhóm năm (LLM − A):** hiệu hai tỷ lệ dataset triage đúng trong cùng nhóm năm, không phải điểm chấm. A đúng 0/3 (2023–24) và 1/8 (2025–26).
+  - B: 2/3 và 3/8, tức +0,67 ở 2023–24 và +0,25 ở 2025–26. Theo quy tắc, chênh lệch này chỉ là **gợi ý** model đã thấy dữ liệu cũ, vì n chỉ 3 và 8 và hai nhóm khác nhau về kỹ thuật.
+  - B': 2/3 và 6/8, tức +0,67 và +0,63, **không thấy dấu hiệu**. Không kết luận model chưa thấy dữ liệu.
 - **Technique:** A và B' đều đúng 24/24, cả mức technique lẫn sub-technique. Trung bình mỗi báo cáo có 1,79 ID với A và 2,29 ID với B'. Con số này gần như không phân biệt hai nhánh: đáp án của 19 alert PS-001 là `T1059.001;T1105`, trùng với bảng luật mà A tra.
 - **A chủ yếu trả `needs_context`.** Ngoài lab không có ngữ cảnh, và B, B' cũng không có (ngữ cảnh chỉ tra trên index lab). Các alert nhỏ, thường chỉ 1 event, nên kết quả nói về khả năng đọc một event đơn lẻ, không phải về triage có ngữ cảnh.
 - **Không nhánh nào đúng ở 3 dataset PERSIST-REVIEW** có 1 alert. Cả ba nhánh đều trả `needs_context`.

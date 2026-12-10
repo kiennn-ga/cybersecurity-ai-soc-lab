@@ -9,7 +9,7 @@ Slide thuyết trình là một deck riêng; video được chiếu sau slide k�
 
 **Cách quay đã chọn: không gọi API, không cần VM.** Mọi cảnh dùng các lệnh offline đã kiểm chứng ở [week11-day4](week11-day4.md), cùng hai báo cáo thật của model đã lưu trong [samples/triage-report-sample.md](samples/triage-report-sample.md). Video vì vậy quay lại được bất cứ lúc nào và không tốn phí.
 
-Nếu muốn quay cảnh Splunk thật, xem mục 4 (tùy chọn).
+Từ 09/12 có thêm bản trực tiếp của cảnh 3: chạy kịch bản tấn công trên VM, rồi triage đúng alert đó từ Splunk thật trên host (LLM vẫn là mock). Bản offline giữ làm dự phòng.
 
 ## 1. Chuẩn bị (5 phút)
 
@@ -24,7 +24,7 @@ Nếu muốn quay cảnh Splunk thật, xem mục 4 (tùy chọn).
 
 ## 2. Kịch bản
 
-Tổng khoảng 1 phút 55 giây. Lời thoại là gợi ý; nói tự nhiên, không cần đọc nguyên văn.
+Tổng khoảng 1 phút 55 giây với bản offline, khoảng 2 phút 5 giây với cảnh 3 trực tiếp; các cảnh sau lùi tương ứng. Lời thoại là gợi ý; nói tự nhiên, không cần đọc nguyên văn.
 
 ### Cảnh 1 · 0:00–0:12 · Giới thiệu
 
@@ -47,7 +47,45 @@ foreach ($m in 'baseline','llm') { Invoke-RestMethod -Method Post -Uri "http://1
 
 **Kết quả đã kiểm (08/12):** `baseline` → `needs_context`, `low`; `llm` (mock) → `source = llm-mock`.
 
-### Cảnh 3 · 0:40–1:10 · Bật và tắt ngữ cảnh, bằng chứng `ctx-n`
+### Cảnh 3 · 0:40–1:20 · Tấn công thật trên VM, triage trên host (bản trực tiếp, thêm ngày 09/12)
+
+Cần VM WIN10-CLIENT và container `splunk_siem` đang chạy, tài khoản `soc_triage_reader` và chứng chỉ ghim đã có từ tuần 7 ([week7-demo-guide](week7-demo-guide.md) mục 3). Nếu lab không sẵn, dùng bản offline ngay dưới.
+
+**Màn hình 1:** cửa sổ VMware, PowerShell trên WIN10, đang ở thư mục `attacks\powershell`.
+
+```powershell
+.\run.ps1 -Variant encoded_command
+```
+
+**Lời:** "Trên máy nạn nhân, tôi chạy một kịch bản PowerShell mã hóa lệnh, kỹ thuật T1059.001. Sysmon và PowerShell ghi log, forwarder đẩy về Splunk."
+
+Cắt khoảng 1 phút chờ log về Splunk.
+
+**Màn hình 2:** terminal trên host.
+
+```powershell
+python -B tools/demo_find_recent_alert.py
+```
+
+Script in các alert PS-001 mới nhất (giờ, EventCode, `event_key` rút gọn), và in sẵn lệnh triage. Chép và chạy lệnh đó:
+
+```powershell
+python -B tools/run_week7_live_demo.py --alert <event_key> --around <epoch> --out-dir .local/demo-live
+```
+
+- Dừng ở các dòng `REST off/on: False/True, status: ok, rows: 2`, `independent cross-check: 2/2 rows match`, `evidence refs: ['ctx-1']` và `PASS_WEEK7_LIVE_DEMO`.
+- Mở `.local/demo-live/comparison.md` ở chế độ xem trước, cuộn qua bảng "Không ngữ cảnh / Có ngữ cảnh" và bảng các dòng `ctx-n`.
+
+**Lời:** "Luật PS-001 đã bắn. Tôi lấy đúng alert vừa sinh ra từ Splunk và gửi vào `/triage` hai lượt. Tắt ngữ cảnh thì dịch vụ không gọi Splunk. Bật ngữ cảnh thì dịch vụ gọi Splunk bằng tài khoản chỉ đọc, lấy hai sự kiện liên quan thành `ctx-1`, `ctx-2`, và một lần đọc độc lập xác nhận cả hai dòng khớp dữ liệu gốc. Bằng chứng trong báo cáo trỏ về `ctx-1`. LLM ở đây vẫn là mock để không gửi log lab ra ngoài."
+
+**Kết quả đã kiểm (09/12):** alert PS-001 từ Sysmon 1, REST 189–202 ms, 2/2 dòng khớp, `PASS_WEEK7_LIVE_DEMO`. Cả hai lượt: `llm-mock`, `needs_context`, `low`.
+
+**Lưu ý khi quay:**
+- Dấu nhắc PowerShell trên VM hiện đường dẫn có tên tài khoản lab. Đó là tài khoản lab, không phải tài khoản cá nhân; nếu không muốn lộ, đặt `function prompt { 'PS> ' }` trước khi quay.
+- Không mở file JSON trong `.local/demo-live/`. `comparison.md` đã qua bước kiểm rò rỉ của script (tên máy được thay bằng `host-…`), các file khác cũng vậy, nhưng chỉ cần chiếu `comparison.md`.
+- Luồng này lấy alert bằng một truy vấn SPL theo `event_key`, giống cách đánh giá dựng alert. Saved search tự chạy theo lịch và webhook tới `/triage` chưa được nối; không nói là "tự động".
+
+### Cảnh 3 (bản offline, dự phòng) · 0:40–1:10 · Bật và tắt ngữ cảnh, bằng chứng `ctx-n`
 
 **Màn hình:** terminal, rồi chuyển sang tab `comparison.md`.
 
@@ -70,9 +108,11 @@ python -B .\tools\export_week7_demo.py
 
 ### Cảnh 5 · 1:40–1:55 · Kết quả
 
-**Màn hình:** `README.md`, mục 2, bảng ba vòng đánh giá.
+**Màn hình:** `README.md`, mục 2: bảng ba vòng đánh giá, rồi cuộn xuống hai mục "Ngoài lab".
 
-**Lời:** "Ba vòng đánh giá, mỗi vòng một tập kiểm tra mới và tiêu chí đặt trước. LLM viết báo cáo tốt hơn, lọc cảnh báo giả chỉ cải thiện ở vòng ba, và không đóng nhầm tấn công nào trên dữ liệu này. Vì phép thử an toàn còn hẹp, LLM nên đề xuất, analyst quyết định."
+**Lời:** "Ba vòng đánh giá, mỗi vòng một tập kiểm tra mới và tiêu chí đặt trước. LLM viết báo cáo tốt hơn, lọc cảnh báo giả chỉ cải thiện ở vòng ba, và trong lab không đóng nhầm tấn công nào. Nhưng trên dữ liệu công khai Splunk Attack Data, nhánh B' đã đóng nhầm một cảnh báo tấn công. Vì vậy LLM nên đề xuất, analyst quyết định."
+
+(Sửa ngày 09/12: bản trước ghi "không đóng nhầm tấn công nào trên dữ liệu này", không còn đúng sau vòng Splunk Attack Data.)
 
 ### Sau khi quay
 
@@ -96,12 +136,12 @@ git status --short
 
 Lưu file video ngoài repo, vì file video lớn và không nên commit. Ghi đường dẫn hoặc link chia sẻ vào báo cáo cuối.
 
-## 4. Tùy chọn: cảnh Splunk thật
+## 4. Ghi chú về cảnh Splunk thật
 
 Chỉ thêm khi muốn cho thấy Splunk của lab. Cần:
 - bật container lab: `docker start splunk_siem`;
 - đã cấu hình tài khoản `soc_triage_reader` và chứng chỉ ghim.
 
-Làm theo [week7-demo-guide](week7-demo-guide.md) mục 3, "Mức 2: lab Splunk thật". Lệnh `tools/run_week7_live_demo.py` sinh `evaluation/week7_demo/live/comparison.md` với một alert lab thật và Splunk thật. Cảnh này thay cho cảnh 3.
+Đã thành bản trực tiếp của cảnh 3 (mục 2). Luôn chạy `tools/run_week7_live_demo.py` với `--out-dir .local/demo-live` khi quay: không có tùy chọn này, script ghi đè các file demo đã commit trong `evaluation/week7_demo/live/` (chỉ khác thời điểm ghi và độ trễ; khôi phục bằng `git checkout -- evaluation/week7_demo/live/`).
 
 Không gọi model thật trong video: tốn phí, và báo cáo thật đã có ở cảnh 4.

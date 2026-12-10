@@ -38,7 +38,7 @@ Quy mô nhỏ, gần với project này. Chỉ đọc README hoặc tóm tắt.
 ## 3. Dữ liệu và cấu hình mở đã dùng
 
 - **[OTRF Security-Datasets](https://github.com/OTRF/Security-Datasets)** (MIT): 3 dataset dùng cho kiểm chứng ngoài lab ở tuần 9. Đây là log có nhãn kịch bản, không phải benchmark triage. Xem [evaluation.md](evaluation.md) mục 4.
-- **[Splunk Attack Data](https://github.com/splunk/attack_data)** (Apache-2.0): 22 dataset từ 2023–2026 đã chốt cho vòng bổ sung ở tuần 11, chưa chạy. Xem [EXTERNAL-VALIDATION.md](../evaluation/EXTERNAL-VALIDATION.md).
+- **[Splunk Attack Data](https://github.com/splunk/attack_data)** (Apache-2.0): 22 dataset từ 2023–2026 cho vòng bổ sung ở tuần 11 (SPL 11/22; triage đúng mức dataset A 1/11, B 5/11, B' 8/11). Xem [EXTERNAL-VALIDATION.md](../evaluation/EXTERNAL-VALIDATION.md).
 - **[SwiftOnSecurity sysmon-config](https://github.com/SwiftOnSecurity/sysmon-config)** (CC BY 4.0): cấu hình Sysmon nền của lab.
 
 ## Khoảng trống project này lấp vào

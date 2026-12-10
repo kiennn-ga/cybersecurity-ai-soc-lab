@@ -45,6 +45,7 @@ Repo có gần 100 file Markdown, viết dần qua 11 tuần. File này chỉ n�
 | File | Nội dung |
 |---|---|
 | [README gốc](../README.md) | Giới thiệu, kết quả, bắt đầu nhanh |
+| [bao-cao-tong-ket-project-I.docx](bao-cao-tong-ket-project-I.docx) | Báo cáo tổng kết cuối kỳ (Word): hệ thống, phương pháp, kết quả ba vòng và ngoài lab, giới hạn, tiến độ |
 | [architecture.md](architecture.md) | Kiến trúc hiện tại, sơ đồ, ranh giới bảo mật |
 | [limitations.md](limitations.md) | Giới hạn theo từng phần và hướng phát triển |
 | [related-work.md](related-work.md) | Sản phẩm và nghiên cứu liên quan, khoảng trống project lấp vào |

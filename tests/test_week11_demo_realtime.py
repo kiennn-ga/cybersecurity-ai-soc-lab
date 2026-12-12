@@ -117,6 +117,31 @@ class ReceiverTests(unittest.TestCase):
         self.assertIn("Hai nhánh cùng kết luận: 1/2.", text)
         self.assertIn("| needs_context | 1 | 0 | 1 |", text)
 
+    def test_comparison_file_lists_every_context_row(self):
+        from splunk_context import ContextRow, EnrichmentResult
+
+        rows = [ContextRow("ctx-1", "100", "1", "process", {"IntegrityLevel": "High", "User": "OTHERDOM\\svc_backup"}),
+                ContextRow("ctx-2", "101", "1", "child_process", {"Image": "C:\\Windows\\System32\\conhost.exe"}),
+                ContextRow("ctx-3", "102", "3", "process_io", {"DestinationIp": "10.9.8.7", "DestinationPort": "8080"})]
+        capture = receiver.ContextCapture(lambda alert, row, remaining: EnrichmentResult("ok", rows=rows))
+        result = capture(None, {}, 1.0)
+        self.assertIs(capture.last, result)
+        lab = self.lab()
+        for row in rows:
+            lab.learn_fields(row.fields)
+        text = receiver.alert_markdown(self.ITEM, (200, self.BASE, 0.004), (200, self.LLM, None, 2.5),
+                                       150.0, 160.0, lab, rows)
+        self.assertIn("**ctx-1** · chính tiến trình đó · EventCode 1", text)
+        self.assertIn("B' có trích", text.split("**ctx-1**")[1].split("\n")[0])
+        self.assertNotIn("B' có trích", text.split("**ctx-2**")[1].split("\n")[0])
+        self.assertIn("- IntegrityLevel: `High`", text)
+        self.assertIn("conhost.exe", text)
+        for name in ("svc_backup", "OTHERDOM", "10.9.8.7"):
+            self.assertNotIn(name, text)
+        empty = receiver.alert_markdown(self.ITEM, (200, self.BASE, 0.004), (200, self.LLM, None, 2.5),
+                                        150.0, 160.0, lab, [])
+        self.assertIn("(không có dòng nào)", empty)
+
     def test_branch_a_uses_the_evaluated_week8_profile(self):
         frozen = json.loads(receiver.FROZEN.read_text(encoding="utf-8"))["settings"]
         self.assertEqual(receiver.triage_env("mock", {}, frozen)["BASELINE_PROFILE"], "week8")

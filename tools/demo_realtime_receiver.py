@@ -18,14 +18,15 @@ week9-v2, i.e. branch B'. With --llm deepseek:
 On screen and in the comparison file, lab names are replaced by readable labels (<HOST>,
 <USER>, <DOMAIN>, <IP>, S-1-5-21-<DOMAIN_ID>-<RID>). Everything is written to
 .local/demo-realtime/ (ignored by git): so-sanh-<start>.md, one Markdown file per session with
-both branches side by side and a running summary, and one JSON file per alert with both full
-reports and the real names. The API key is read from .env and never printed.
+both branches side by side, the Splunk context rows B' was given and a running summary, and one
+JSON file per alert with both full reports, the context rows and the real names. The API key is read from .env and never printed.
 
     python -B tools/demo_realtime_receiver.py --llm mock        # rehearsal, nothing leaves the host
     python -B tools/demo_realtime_receiver.py --llm deepseek    # recording
 """
 
 import argparse
+import dataclasses
 import json
 import os
 import queue
@@ -56,6 +57,13 @@ PROMPT = "week9-v2"  # branch B'
 EVENT_KEY_RE = re.compile(r"v1:[0-9a-f]{64}")
 MAX_BODY = 256 * 1024
 OFF_PEAK_HOURS = set(range(17, 24)) | set(range(0, 8)) | {11, 12}
+RELATIONS = {
+    "process": "chính tiến trình đó",
+    "child_process": "tiến trình con",
+    "parent_process": "tiến trình cha",
+    "process_io": "mạng/file của tiến trình",
+    "process_access": "truy cập tiến trình khác",
+}
 SID_RE = re.compile(r"(?<![A-Za-z0-9])S-1-5-21(?:-[0-9]+){3}-([0-9]+)")
 
 
@@ -136,6 +144,22 @@ class Labeler:
         if parts is not None:
             self.add("domains", parts[0] or "")
             self.add("users", parts[1] or "")
+
+    def learn_fields(self, fields: dict) -> None:
+        """Names in a Splunk context row: account fields, domain fields and IP fields."""
+        from redaction import split_account
+
+        for key, value in fields.items():
+            value = str(value or "")
+            if key.endswith("DomainName"):
+                self.add("domains", value)
+            elif key.endswith(("Ip", "IpAddress")):
+                self.add("ips", value)
+            elif key == "User" or key.endswith("UserName"):
+                parts = split_account(value)
+                if parts is not None:
+                    self.add("domains", parts[0] or "")
+                    self.add("users", parts[1] or "")
 
     def __call__(self, text: object) -> str:
         text = SID_RE.sub(r"S-1-5-21-<DOMAIN_ID>-\1", str(text if text is not None else ""))
@@ -230,9 +254,29 @@ def _evidence_lines(report: dict, lab: Labeler, limit: int = 300) -> list[str]:
     return lines or ["- (không có)"]
 
 
+def context_lines(rows: list | None, cited: set[str], lab: Labeler, limit: int = 300) -> list[str]:
+    """Every Splunk context row B' was given, cited by B' or not, names replaced by labels."""
+    if not rows:
+        return ["- (không có dòng nào)"]
+    lines = []
+    for row in rows:
+        try:
+            when = f"{datetime.fromtimestamp(float(row.time)):%H:%M:%S}"
+        except (TypeError, ValueError):
+            when = str(row.time)
+        mark = " · B' có trích" if row.id in cited else ""
+        lines.append(f"- **{row.id}** · {RELATIONS.get(row.relation, row.relation)} · EventCode {row.event_code} · {when}{mark}")
+        for key, value in row.fields.items():
+            value = " ".join(lab(value).split())
+            if len(value) > limit:
+                value = value[:limit] + "…"
+            lines.append(f"  - {key}: `{value.replace('`', chr(39))}`")
+    return lines
+
+
 def alert_markdown(item: dict, base: tuple[int, dict, float], llm: tuple[int, dict, dict | None, float],
-                   received: float, done: float, lab: Labeler) -> str:
-    """Section of the session comparison file for one alert."""
+                   received: float, done: float, lab: Labeler, context: list | None = None) -> str:
+    """Section of the session comparison file for one alert. context: the Splunk rows B' got."""
     row = item["result"]
     base_status, base_report, base_s = base
     llm_status, llm_report, call, llm_s = llm
@@ -268,12 +312,15 @@ def alert_markdown(item: dict, base: tuple[int, dict, float], llm: tuple[int, di
     out += [f"| {name} | {_cell(x)} | {_cell(y)} |" for name, x, y in rows]
     out.append(f"| Bước tiếp theo | {steps(base_report, a_ok)} | {steps(llm_report, b_ok)} |")
     if b_ok:
-        context = f"Ngữ cảnh Splunk của B': {enrichment.get('status', '-')}, {enrichment.get('rows_used', 0)} dòng"
+        ctx_note = f"Ngữ cảnh Splunk của B': {enrichment.get('status', '-')}, {enrichment.get('rows_used', 0)} dòng"
         if call and call.get("model"):
-            context += f"; model {call['model']}, token {call.get('prompt', '?')}/{call.get('completion', '?')}"
-        out += ["", context + "."]
+            ctx_note += f"; model {call['model']}, token {call.get('prompt', '?')}/{call.get('completion', '?')}"
+        out += ["", ctx_note + "."]
     out += ["", "**Bằng chứng A**", ""] + (_evidence_lines(base_report, lab) if a_ok else ["- (lỗi)"])
     out += ["", "**Bằng chứng B'**", ""] + (_evidence_lines(llm_report, lab) if b_ok else ["- (lỗi)"])
+    cited = {ev.get("ref") for ev in (llm_report.get("evidence") or []) if ev.get("ref")} if b_ok else set()
+    out += ["", "**Ngữ cảnh Splunk B' đã nhận** (nhánh A không dùng ngữ cảnh)", ""]
+    out += context_lines(context, cited, lab)
     return "\n".join(out) + "\n"
 
 
@@ -304,10 +351,24 @@ def session_markdown(started: float, model: str, results: list[tuple[str, str]],
     return "\n".join(lines) + "\n" + "\n".join(sections)
 
 
+class ContextCapture:
+    """Wraps main.lookup_context to keep the Splunk rows of the last lookup; the report
+    itself only says how many rows were used."""
+
+    def __init__(self, real_lookup):
+        self.real_lookup = real_lookup
+        self.last = None
+
+    def __call__(self, alert, row, remaining):
+        self.last = self.real_lookup(alert, row, remaining)
+        return self.last
+
+
 class Worker(threading.Thread):
-    def __init__(self, jobs: queue.Queue, names: dict, recorder: rte.ProviderRecorder, model: str = "mock"):
+    def __init__(self, jobs: queue.Queue, names: dict, recorder: rte.ProviderRecorder, model: str = "mock",
+                 capture: ContextCapture | None = None):
         super().__init__(daemon=True)
-        self.jobs, self.names, self.recorder, self.model = jobs, names, recorder, model
+        self.jobs, self.names, self.recorder, self.model, self.capture = jobs, names, recorder, model, capture
         self.lab = Labeler(names)
         self.started = time.time()
         self.session_file = OUT_DIR / f"so-sanh-{datetime.fromtimestamp(self.started):%Y%m%d-%H%M%S}.md"
@@ -334,10 +395,15 @@ class Worker(threading.Thread):
                 self.lab.learn_row(item["result"])
                 base = self._post(client, "baseline", payload)  # branch A: local, no provider call
                 before = len(self.recorder.calls)
+                if self.capture is not None:
+                    self.capture.last = None
                 llm_status, llm_report, llm_s = self._post(client, "llm", payload)  # branch B'
                 done = time.time()
                 call = self.recorder.calls[-1] if len(self.recorder.calls) > before else None
                 llm = (llm_status, llm_report, call, llm_s)
+                context = list(self.capture.last.rows) if self.capture is not None and self.capture.last else []
+                for ctx in context:
+                    self.lab.learn_fields(ctx.fields)
                 print("\n".join(format_report(item, base, llm, received, done, self.lab)), flush=True)
                 key = item["result"]["event_key"]
                 record = {"received": received, "done": done, "search": item["_search"], "sid": item["_sid"],
@@ -345,12 +411,13 @@ class Worker(threading.Thread):
                           "A": {"http": base[0], "seconds": base[2], "report": base[1]},
                           "B_prime": {"http": llm_status, "seconds": llm_s, "report": llm_report,
                                       "provider_call": {k: v for k, v in (call or {}).items()
-                                                        if k not in ("sent", "content")}}}
+                                                        if k not in ("sent", "content")},
+                                      "context_rows": [dataclasses.asdict(r) for r in context]}}
                 name = f"{datetime.fromtimestamp(received):%Y%m%d-%H%M%S}-{key[3:15]}.json"
                 (OUT_DIR / name).write_text(json.dumps(record, ensure_ascii=False, indent=2), encoding="utf-8")
                 self.results.append((_branch(base[0], base[1])["verdict"],
                                      _branch(llm_status, llm_report, call)["verdict"]))
-                self.sections.append(alert_markdown(item, base, llm, received, done, self.lab))
+                self.sections.append(alert_markdown(item, base, llm, received, done, self.lab, context))
                 self.session_file.write_text(session_markdown(self.started, self.model, self.results,
                                                               self.sections), encoding="utf-8")
                 print(f"  So sánh lưu tại {self.session_file.relative_to(ROOT)}", flush=True)
@@ -416,9 +483,10 @@ def main_cli() -> int:
 
     recorder = rte.ProviderRecorder(llm_client.httpx2.post)
     jobs: queue.Queue = queue.Queue()
-    with patch.object(llm_client.httpx2, "post", recorder):
+    capture = ContextCapture(main.lookup_context)
+    with patch.object(llm_client.httpx2, "post", recorder), patch.object(main, "lookup_context", capture):
         model = env.get("LLM_MODEL") if args.llm == "deepseek" else "mock"
-        Worker(jobs, names, recorder, model).start()
+        Worker(jobs, names, recorder, model, capture).start()
         server = ThreadingHTTPServer((args.bind, args.port), make_handler(jobs, set(), threading.Lock()))
         print(f"Đang chờ webhook từ Splunk tại http://{args.bind}:{args.port}/webhook "
               f"(A: rule-based; B': {model}, prompt {PROMPT}, ngữ cảnh Splunk bật). Ctrl+C để dừng.", flush=True)

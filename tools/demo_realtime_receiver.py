@@ -1,9 +1,10 @@
-"""Week 11 real-time demo: Splunk alert webhook -> POST /triage (LLM + Splunk context) -> console.
+"""Week 11 real-time demo: Splunk alert webhook -> POST /triage, rule-based and LLM -> console.
 
 The lab Splunk runs the saved search "SOC Lab - PS-001" every minute and sends each new
 alert to this receiver as a webhook (switch it on and off with tools/demo_realtime_splunk.py).
-The receiver passes the webhook body unchanged to the triage service's POST /triage
-(mode=llm, in-process, same code as uvicorn) and prints the report for the analyst.
+The receiver passes the webhook body unchanged to the triage service's POST /triage twice,
+in-process (same code as uvicorn): mode=baseline (branch A, rule-based, week 8 profile) and
+mode=llm (branch B'), and prints both answers side by side, then the B' report.
 
 LLM settings are the frozen week 9 ones (evaluation/run_config_week9.json) with prompt
 week9-v2, i.e. branch B'. With --llm deepseek:
@@ -68,6 +69,7 @@ def triage_env(llm: str, dotenv: dict[str, str], frozen: dict[str, str]) -> dict
     from .env; the LLM settings come from the frozen week 9 config."""
     env = {k: v for k, v in dotenv.items() if k.startswith(("SPLUNK_", "ENRICHMENT_", "TRIAGE_"))}
     env.update({k: v for k, v in frozen.items() if k.startswith(("LLM_", "ENRICHMENT_", "TRIAGE_", "SPLUNK_"))})
+    env["BASELINE_PROFILE"] = frozen.get("BASELINE_PROFILE", "week8")  # branch A as evaluated
     env["ENRICHMENT_ENABLED"] = "true"
     env["LLM_PROMPT_VERSION"] = PROMPT
     env["LLM_PROVIDER"] = llm
@@ -103,9 +105,29 @@ def mask(text: str, pattern: re.Pattern | None) -> str:
     return pattern.sub("<lab>", text) if pattern is not None and text else (text or "")
 
 
-def format_report(item: dict, status: int, report: dict, call: dict | None, received: float,
-                  done: float, pattern: re.Pattern | None) -> list[str]:
+def _branch(status: int, report: dict, call: dict | None = None) -> dict:
+    """Short view of one branch's answer for the comparison table."""
+    if status != 200:
+        error = (report.get("error") or {}) if isinstance(report, dict) else {}
+        reason = "LEAK_BLOCKED" if call and call.get("leak") else str(error.get("code", status))
+        return {"verdict": f"LỖI {reason}", "severity": "-", "mitre": "-", "evidence": "-"}
+    evidence = report.get("evidence") or []
+    in_alert = sum(1 for ev in evidence if not ev.get("ref"))
+    in_ctx = len(evidence) - in_alert
+    return {"verdict": str(report.get("verdict", "?")).upper(),
+            "severity": str(report.get("severity", "?")).upper(),
+            "mitre": ", ".join(report.get("mitre_techniques") or []) or "-",
+            "evidence": f"{in_alert} trường alert" + (f", {in_ctx} dòng ngữ cảnh" if in_ctx else "")}
+
+
+def format_report(item: dict, base: tuple[int, dict, float], llm: tuple[int, dict, dict | None, float],
+                  received: float, done: float, pattern: re.Pattern | None) -> list[str]:
+    """Console block for one alert: branch A (rule-based) and branch B' (LLM + Splunk context)
+    side by side, then the B' report. base = (status, report, seconds);
+    llm = (status, report, provider call or None, seconds)."""
     row = item["result"]
+    base_status, base_report, base_s = base
+    llm_status, llm_report, call, llm_s = llm
     try:
         event_time = float(row.get("soc_time_text") or row.get("_time"))
     except (TypeError, ValueError):
@@ -120,30 +142,36 @@ def format_report(item: dict, status: int, report: dict, call: dict | None, rece
         lines.append(f"  Sự kiện lúc {datetime.fromtimestamp(event_time):%H:%M:%S} -> báo cáo lúc "
                      f"{datetime.fromtimestamp(done):%H:%M:%S} ({done - event_time:.0f} s từ sự kiện, "
                      f"triage {done - received:.1f} s)")
-    if status != 200:
-        error = (report.get("error") or {}) if isinstance(report, dict) else {}
-        reason = "LEAK_BLOCKED (request not sent)" if call and call.get("leak") else error.get("code", status)
-        lines.append(f"  Triage lỗi: {reason}")
-        return lines
-    verdict = str(report.get("verdict", "?")).upper()
-    severity = str(report.get("severity", "?")).upper()
-    mitre = ", ".join(report.get("mitre_techniques") or []) or "-"
-    lines.append(f"  Kết luận: {verdict}   Mức độ: {severity}   ATT&CK: {mitre}")
-    lines.append(f"  Tóm tắt: {mask(str(report.get('summary', '')), pattern)}")
-    evidence = []
-    for item_ev in report.get("evidence") or []:
-        ref = item_ev.get("ref")
-        evidence.append(f"{ref} {item_ev.get('field')}" if ref else f"alert {item_ev.get('field')}")
-    lines.append(f"  Bằng chứng: {'; '.join(evidence) or '-'}")
-    for step in (report.get("next_steps") or [])[:3]:
-        lines.append(f"  - {mask(str(step), pattern)}")
-    enrichment = report.get("enrichment") or {}
-    tail = (f"  Ngữ cảnh Splunk: {enrichment.get('status', '-')}, {enrichment.get('rows_used', 0)} dòng, "
-            f"REST {enrichment.get('rest_latency_ms', '-')} ms · LLM {enrichment.get('llm_latency_ms', '-')} ms")
-    if call and call.get("model"):
-        tail += f" · {call['model']} · token {call.get('prompt', '?')}/{call.get('completion', '?')}"
-    lines.append(tail)
-    lines.append("  Đề xuất cho analyst; LLM không tự đóng cảnh báo.")
+    a, b = _branch(base_status, base_report), _branch(llm_status, llm_report, call)
+    enrichment = (llm_report.get("enrichment") or {}) if llm_status == 200 else {}
+    llm_time = f"{llm_s:.1f} s"
+    if enrichment:
+        llm_time += f" (REST {enrichment.get('rest_latency_ms', '-')} ms, LLM {enrichment.get('llm_latency_ms', '-')} ms)"
+    a_mitre = a["mitre"] + (" (bảng rule)" if a["mitre"] != "-" else "")
+    width = 30
+    lines += [
+        f"  {'':12}{'A · rule-based':<{width}}B' · LLM + ngữ cảnh Splunk",
+        f"  {'Kết luận':<12}{a['verdict']:<{width}}{b['verdict']}",
+        f"  {'Mức độ':<12}{a['severity']:<{width}}{b['severity']}",
+        f"  {'ATT&CK':<12}{a_mitre:<{width}}{b['mitre']}",
+        f"  {'Bằng chứng':<12}{a['evidence']:<{width}}{b['evidence']}",
+        f"  {'Thời gian':<12}{f'{base_s * 1000:.0f} ms':<{width}}{llm_time}",
+    ]
+    if base_status == 200:
+        lines.append(f"  A  tóm tắt: {mask(str(base_report.get('summary', '')), pattern)}")
+    if llm_status == 200:
+        lines.append(f"  B' tóm tắt: {mask(str(llm_report.get('summary', '')), pattern)}")
+        refs = []
+        for ev in llm_report.get("evidence") or []:
+            refs.append(f"{ev['ref']} {ev.get('field')}" if ev.get("ref") else f"alert {ev.get('field')}")
+        lines.append(f"  B' bằng chứng: {'; '.join(refs) or '-'}")
+        for step in (llm_report.get("next_steps") or [])[:3]:
+            lines.append(f"  - {mask(str(step), pattern)}")
+        tail = f"  Ngữ cảnh Splunk: {enrichment.get('status', '-')}, {enrichment.get('rows_used', 0)} dòng"
+        if call and call.get("model"):
+            tail += f" · {call['model']} · token {call.get('prompt', '?')}/{call.get('completion', '?')}"
+        lines.append(tail)
+    lines.append("  Cả hai là đề xuất cho analyst; không nhánh nào tự đóng cảnh báo.")
     return lines
 
 
@@ -151,6 +179,16 @@ class Worker(threading.Thread):
     def __init__(self, jobs: queue.Queue, names: dict, recorder: rte.ProviderRecorder):
         super().__init__(daemon=True)
         self.jobs, self.names, self.recorder = jobs, names, recorder
+
+    @staticmethod
+    def _post(client, mode: str, payload: dict) -> tuple[int, dict, float]:
+        start = time.perf_counter()
+        try:
+            response = client.post("/triage", params={"mode": mode}, json=payload)
+            status, report = response.status_code, response.json()
+        except Exception as error:  # keep the receiver alive for the next alert
+            status, report = 500, {"error": {"code": type(error).__name__}}
+        return status, report, time.perf_counter() - start
 
     def run(self) -> None:
         OUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -160,19 +198,20 @@ class Worker(threading.Thread):
                 payload = {"result": item["result"]}
                 pattern = rte.leak_terms(payload, self.names)
                 self.recorder.terms = pattern
+                base = self._post(client, "baseline", payload)  # branch A: local, no provider call
                 before = len(self.recorder.calls)
-                try:
-                    response = client.post("/triage", params={"mode": "llm"}, json=payload)
-                    status, report = response.status_code, response.json()
-                except Exception as error:  # keep the receiver alive for the next alert
-                    status, report = 500, {"error": {"code": type(error).__name__}}
+                llm_status, llm_report, llm_s = self._post(client, "llm", payload)  # branch B'
                 done = time.time()
                 call = self.recorder.calls[-1] if len(self.recorder.calls) > before else None
-                print("\n".join(format_report(item, status, report, call, received, done, pattern)), flush=True)
+                print("\n".join(format_report(item, base, (llm_status, llm_report, call, llm_s),
+                                              received, done, pattern)), flush=True)
                 key = item["result"]["event_key"]
                 record = {"received": received, "done": done, "search": item["_search"], "sid": item["_sid"],
-                          "event_key": key, "http": status, "report": report,
-                          "provider_call": {k: v for k, v in (call or {}).items() if k not in ("sent", "content")}}
+                          "event_key": key,
+                          "A": {"http": base[0], "seconds": base[2], "report": base[1]},
+                          "B_prime": {"http": llm_status, "seconds": llm_s, "report": llm_report,
+                                      "provider_call": {k: v for k, v in (call or {}).items()
+                                                        if k not in ("sent", "content")}}}
                 name = f"{datetime.fromtimestamp(received):%Y%m%d-%H%M%S}-{key[3:15]}.json"
                 (OUT_DIR / name).write_text(json.dumps(record, ensure_ascii=False, indent=2), encoding="utf-8")
 
@@ -203,7 +242,7 @@ def make_handler(jobs: queue.Queue, seen: set[str], lock: threading.Lock):
                 jobs.put((time.time(), item))
                 row = item["result"]
                 print(f"[{datetime.now():%H:%M:%S}] webhook từ Splunk: {row.get('rule_id')} "
-                      f"EventCode {row.get('EventCode')} -> /triage ...", flush=True)
+                      f"EventCode {row.get('EventCode')} -> /triage (A và B') ...", flush=True)
             self._reply(status, reason)
 
         def log_message(self, *_args) -> None:  # no request lines with client details
@@ -242,7 +281,7 @@ def main_cli() -> int:
         server = ThreadingHTTPServer((args.bind, args.port), make_handler(jobs, set(), threading.Lock()))
         model = env.get("LLM_MODEL") if args.llm == "deepseek" else "mock"
         print(f"Đang chờ webhook từ Splunk tại http://{args.bind}:{args.port}/webhook "
-              f"(LLM: {model}, prompt {PROMPT}, ngữ cảnh Splunk bật). Ctrl+C để dừng.", flush=True)
+              f"(A: rule-based; B': {model}, prompt {PROMPT}, ngữ cảnh Splunk bật). Ctrl+C để dừng.", flush=True)
         try:
             server.serve_forever()
         except KeyboardInterrupt:

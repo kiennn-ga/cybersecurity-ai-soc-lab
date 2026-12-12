@@ -60,11 +60,35 @@ class ReceiverTests(unittest.TestCase):
         report = {"verdict": "true_positive", "severity": "high", "summary": "labuser ran it on WIN10-CLIENT",
                   "next_steps": ["Isolate win10-client"], "evidence": [{"field": "CommandLine"}],
                   "mitre_techniques": ["T1059.001"]}
-        text = "\n".join(receiver.format_report(item, 200, report, None, 150.0, 160.0, pattern))
+        base = {"verdict": "needs_context", "severity": "high", "summary": "PS-001 reported event code 1.",
+                "evidence": [{"field": "Image"}, {"field": "CommandLine"}], "mitre_techniques": ["T1059.001"]}
+        text = "\n".join(receiver.format_report(item, (200, base, 0.004), (200, report, None, 2.5),
+                                                150.0, 160.0, pattern))
         self.assertNotIn("WIN10-CLIENT", text.upper())
         self.assertNotIn("labuser", text)
         self.assertIn("TRUE_POSITIVE", text)
         self.assertIn("60 s", text)
+
+    def test_comparison_shows_both_branches_on_one_line_each(self):
+        item = {"result": {"rule_id": "PS-001", "EventCode": "1", "host": "h", "event_key": KEY,
+                           "soc_time_text": "100"}, "_search": "SOC Lab - PS-001", "_sid": "s1"}
+        base = {"verdict": "needs_context", "severity": "high", "summary": "s", "evidence": [{"field": "Image"}],
+                "mitre_techniques": ["T1059.001"]}
+        llm = {"verdict": "true_positive", "severity": "high", "summary": "s", "next_steps": [],
+               "evidence": [{"field": "CommandLine"}, {"field": "Image", "ref": "ctx-1"}],
+               "enrichment": {"status": "ok", "rows_used": 1, "rest_latency_ms": 300, "llm_latency_ms": 2000}}
+        lines = receiver.format_report(item, (200, base, 0.004), (200, llm, None, 2.5), 150.0, 160.0, None)
+        verdict = next(line for line in lines if line.strip().startswith("Kết luận"))
+        self.assertLess(verdict.index("NEEDS_CONTEXT"), verdict.index("TRUE_POSITIVE"))
+        evidence = next(line for line in lines if line.strip().startswith("Bằng chứng"))
+        self.assertIn("1 trường alert, 1 dòng ngữ cảnh", evidence)
+        failed = receiver.format_report(item, (200, base, 0.004), (502, {"error": {"code": "LLM_TIMEOUT"}}, None, 30.0),
+                                        150.0, 180.0, None)
+        self.assertTrue(any("LỖI LLM_TIMEOUT" in line for line in failed))
+
+    def test_branch_a_uses_the_evaluated_week8_profile(self):
+        frozen = json.loads(receiver.FROZEN.read_text(encoding="utf-8"))["settings"]
+        self.assertEqual(receiver.triage_env("mock", {}, frozen)["BASELINE_PROFILE"], "week8")
 
 
 class SplunkSwitchTests(unittest.TestCase):

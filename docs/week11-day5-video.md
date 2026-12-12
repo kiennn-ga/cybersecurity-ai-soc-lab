@@ -84,34 +84,43 @@ Tùy chọn, nếu muốn một tấn công rõ hơn: `download_cradle` (tải s
 **Màn hình 2:** chuyển sang terminal 1 và chờ. Sau khoảng 1–2 phút (forwarder đẩy log, rồi lượt chạy tiếp theo của saved search) sẽ hiện:
 
 ```text
-[23:21:00] webhook từ Splunk: PS-001 EventCode 1 -> /triage (A và B') ...
+[00:39:00] webhook từ Splunk: PS-001 EventCode 4104 -> /triage (A và B') ...
 ------------------------------------------------------------------------
-[23:21:00] ALERT PS-001 · EventCode 1 · <HOST> · SOC Lab - PS-001
-  Sự kiện lúc 23:20:16 -> báo cáo lúc 23:21:03 (47 s từ sự kiện, triage 2.6 s)
+[00:39:00] ALERT PS-001 · EventCode 4104 · <HOST> · SOC Lab - PS-001
+  Sự kiện lúc 00:38:07 -> báo cáo lúc 00:39:11 (64 s từ sự kiện, triage 10.8 s)
               A · rule-based                B' · LLM + ngữ cảnh Splunk
-  Kết luận    TRUE_POSITIVE                 TRUE_POSITIVE
+  Kết luận    NEEDS_CONTEXT                 TRUE_POSITIVE
   Mức độ      MEDIUM                        HIGH
-  ATT&CK      T1059.001, T1105 (bảng rule)  T1059.001, T1027
-  Bằng chứng  6 trường alert                4 trường alert, 2 dòng ngữ cảnh
-  Thời gian   11 ms                         2.6 s (REST 297 ms, LLM 1977 ms)
-  A  tóm tắt: PS-001 matched a baseline condition: encoded PowerShell command.
-  B' tóm tắt: PowerShell was launched with -NoProfile -EncodedCommand, executing a base64-encoded payload under a high-integrity user context; obfuscated encoded commands are a malicious indicator and the rule PS-001 matches this behavior.
-  B' bằng chứng: alert Image; alert CommandLine; alert ParentImage; alert User; ctx-1 IntegrityLevel; ctx-2 Image
-  - Decode the base64 EncodedCommand to determine the full payload and intent
-  - Check for additional child processes or network connections spawned by this PowerShell instance
-  - Review prior PowerShell activity and parent process lineage for <USER> on <HOST>
-  Ngữ cảnh Splunk: ok, 2 dòng · deepseek-flash · token 1656/406
+  ATT&CK      T1059.001, T1105 (bảng rule)  T1059.001, T1105, T1027
+  Bằng chứng  5 trường alert                3 trường alert, 3 dòng ngữ cảnh
+  Thời gian   6 ms                          3.4 s (REST 509 ms, LLM 2909 ms)
+  A  tóm tắt: PS-001 reported event code 4104. Review the evidence and confirm whether the activity was expected.
+  B' tóm tắt: PowerShell 4104 script block defines a download cradle that fetches a payload from an external IP and, in Execute phase, pins content before IEX; a child PowerShell process was spawned with an -EncodedCommand argument, indicating obfuscated execution.
+  B' bằng chứng: alert Image; alert EventCode; alert CommandLine; ctx-3 CommandLine; ctx-3 ParentImage; ctx-3 User
+  - Decode the -EncodedCommand in ctx-3 to confirm what it executes
+  - Check whether http://<IP>:8080/sample_payload.ps1 was actually retrieved and any file written to disk
+  - Review the cradle_helpers.ps1 and run.ps1 scripts referenced by the script block
+  Ngữ cảnh Splunk: ok, 3 dòng · deepseek-flash · token 2189/1054
   Cả hai là đề xuất cho analyst; không nhánh nào tự đóng cảnh báo.
-  So sánh lưu tại .local\demo-realtime\so-sanh-20261212-232000.md
+  So sánh lưu tại .local\demo-realtime\so-sanh-20261213-003659.md
 ```
 
 Mỗi alert được hỏi hai nhánh trên cùng payload: A (rule-based, profile `week8` như lúc đánh giá, chạy cục bộ, không gọi ra ngoài) rồi B' (DeepSeek + ngữ cảnh Splunk). Bảng đầu đặt hai kết luận cạnh nhau; phần dưới là tóm tắt của A và báo cáo đầy đủ của B'. Tên máy, tài khoản, domain và IP hiện thành nhãn `<HOST>`, `<USER>`, `<DOMAIN>`, `<IP>` (tên thứ hai cùng loại thành `<HOST_2>`…), SID thành `S-1-5-21-<DOMAIN_ID>-<RID>`; cùng một tên giữ cùng nhãn suốt phiên.
 
 Mỗi phiên receiver ghi một file so sánh `.local/demo-realtime/so-sanh-<giờ bắt đầu>.md`, cập nhật sau mỗi alert: phần tổng kết (số alert, số alert hai nhánh cùng kết luận dạng k/n, bảng kết luận A × B'), rồi mỗi alert một bảng hai cột (kết luận, mức độ, ATT&CK, bằng chứng, thời gian, tóm tắt, bước tiếp theo) và danh sách bằng chứng có giá trị của từng nhánh, đã thay tên bằng nhãn. Các alert demo không có nhãn đúng/sai, nên file chỉ cho biết hai nhánh khác nhau ở đâu, không cho biết nhánh nào đúng. Mở file này ở cuối video nếu muốn cho thấy kết quả cả phiên. Mỗi alert còn một file JSON với báo cáo đầy đủ của cả hai nhánh và tên thật, chỉ để bạn tra lại.
 
-Khối trên ghép từ hai nguồn, chưa phải một lần chạy duy nhất: cột B' là kết quả thật lúc 23:20 (bản receiver chỉ có B'); cột A là kết quả của A trên một alert mô phỏng cùng dạng (Sysmon 1, `-EncodedCommand`), thử bằng mock lúc 23:57. A là luật cố định nên với alert Sysmon 1 có `-EncodedCommand` sẽ luôn ra `true_positive` (điều kiện "encoded PowerShell command" của profile `week8`); số trường bằng chứng và thời gian có thể khác. Như vậy với alert này hai nhánh cùng kết luận; khác nhau ở mức độ, kỹ thuật ATT&CK (A lấy theo bảng của rule, B' đọc từ dòng lệnh), bằng chứng có ngữ cảnh Splunk và tóm tắt giải thích được. Với alert 4104 hoặc ca benign, hai nhánh có thể khác kết luận. Nói đúng như màn hình hiện, không chọn lần chạy để B' trông tốt hơn.
+Khối trên là kết quả thật, alert thứ tư của lần chạy 13/12 lúc 00:38 (`encoded_command`, DeepSeek). Cả lần chạy ra 4 alert; tổng kết trong file so sánh: hai nhánh cùng kết luận 2/4.
 
-Đây là kết quả thật lần chạy 12/12 lúc 23:20 (DeepSeek); lần quay có thể khác về chữ và số. Số alert mỗi lần chạy không cố định: alert Sysmon 1 (dòng lệnh `-EncodedCommand`) luôn có; alert 4104 chỉ có khi khối script chứa `FromBase64String`, `iex`, `Net.WebClient`… và là lần biên dịch đầu trong phiên. Lần chạy đầu trong cửa sổ mới (12/12, 23:18, mock) ra 4 alert, ít nhất 3 cái là 4104; lần chạy lại trong cùng cửa sổ (23:20) ra đúng 1 alert Sysmon 1. Mỗi alert hiện một khối và là một lần gọi DeepSeek (nhánh A không gọi ra ngoài) (khoảng 2 nghìn token). Muốn màn hình gọn thì quay lần chạy chỉ ra alert Sysmon 1; nếu có thêm khối 4104, đọc cả chúng, không cắt bỏ. Cắt video lúc chờ nếu cần, nhưng giữ dòng "từ sự kiện … s".
+| Alert | A | B' |
+|---|---|---|
+| Sysmon 1, dòng lệnh `-EncodedCommand` | `true_positive`, medium | `true_positive`, high |
+| 4104 thứ nhất | `needs_context`, medium | `true_positive`, medium |
+| 4104 thứ hai | `true_positive`, medium (điều kiện "download and execute") | `true_positive`, high |
+| 4104 thứ ba (khối trên) | `needs_context`, medium | `true_positive`, high |
+
+Cần nói đúng khi quay: `run.ps1` nạp (dot-source) file của mọi biến thể, nên ba alert 4104 là PowerShell ghi lại **mã định nghĩa hàm** của `download_cradle.ps1`, `obfuscated.ps1`…, không phải lệnh tải đã chạy. Lần này chỉ `encoded_command` chạy thật; payload của nó (ctx-3) giải mã ra `Write-Host "T1059.001 encoded marker"`, vô hại. B' viết "defines a download cradle" (đúng là định nghĩa) và bước tiếp theo yêu cầu kiểm xem payload có thật sự được tải không, nhưng vẫn kết luận `true_positive`, mức `high`, và gọi IP của host lab là "external IP" (sai: đó là máy host trong lab). Với khối chỉ có định nghĩa hàm, `needs_context` của A thận trọng hơn. Không nói B' "đúng hơn" ở alert này; nói hai nhánh khác nhau và vì sao. Các alert demo không có nhãn, nên tỷ lệ 2/4 chỉ là mức đồng thuận, không phải độ chính xác.
+
+Lần quay có thể khác về chữ và số. Số alert mỗi lần chạy không cố định: alert Sysmon 1 (dòng lệnh `-EncodedCommand`) luôn có; alert 4104 chỉ có khi khối script chứa `FromBase64String`, `iex`, `Net.WebClient`… và là lần biên dịch đầu trong phiên. Lần chạy đầu trong cửa sổ mới (12/12, 23:18, mock) ra 4 alert, ít nhất 3 cái là 4104; lần chạy lại trong cùng cửa sổ (23:20) ra đúng 1 alert Sysmon 1. Mỗi alert hiện một khối và là một lần gọi DeepSeek, khoảng 2–3 nghìn token (nhánh A không gọi ra ngoài). Muốn màn hình gọn thì quay lần chạy chỉ ra alert Sysmon 1; nếu có thêm khối 4104, đọc cả chúng, không cắt bỏ. Cắt video lúc chờ nếu cần, nhưng giữ dòng "từ sự kiện … s".
 
 **Lời:** "Splunk tự chạy luật mỗi phút, thấy alert và đẩy webhook. Dịch vụ triage lấy thêm ngữ cảnh từ Splunk bằng tài khoản chỉ đọc, che tên máy, tài khoản và IP, rồi mới gửi cho DeepSeek. Cùng một alert được chấm bởi hai nhánh: luật cố định và LLM có ngữ cảnh, đặt cạnh nhau. Báo cáo của LLM có kết luận, mức độ, kỹ thuật ATT&CK và bằng chứng trỏ về từng dòng log. Từ lúc tấn công tới lúc có báo cáo khoảng một phút, và đây vẫn là đề xuất cho analyst, không tự đóng cảnh báo."
 
@@ -126,11 +135,13 @@ python -B tools/demo_realtime_splunk.py disable --rules all
 **Đã kiểm (12/12):**
 
 - 21:30: container Splunk gọi được receiver qua `host.docker.internal`; một webhook mô phỏng đúng định dạng Splunk với alert PS-001 thật đi qua `/triage` với mock và với DeepSeek (REST 727 ms, LLM 3,9 s, không request nào bị chặn vì rò rỉ, tên lab hiện thành `<lab>`).
-- 23:18–23:21: luồng đầy đủ với `enable` thật. Chạy `encoded_command` trên WIN10, Splunk tự chạy saved search và tự gửi webhook, không gõ lệnh nào giữa chừng. Với mock: 4 alert, 35–36 s từ sự kiện tới báo cáo. Với DeepSeek: 1 alert Sysmon 1, 47 s từ sự kiện tới báo cáo, `true_positive`, `high` (khối mẫu ở trên). `enable_allowlist = false`.
+- 23:18–23:21: luồng đầy đủ với `enable` thật. Chạy `encoded_command` trên WIN10, Splunk tự chạy saved search và tự gửi webhook, không gõ lệnh nào giữa chừng. Với mock: 4 alert, 35–36 s từ sự kiện tới báo cáo. Với DeepSeek: 1 alert Sysmon 1, 47 s từ sự kiện tới báo cáo, `true_positive`, `high`. `enable_allowlist = false`.
+- 13/12, 00:38–00:39: receiver hai nhánh với DeepSeek, `encoded_command` trên WIN10. 4 alert (1 Sysmon 1, 3 khối 4104), 55–64 s từ sự kiện tới báo cáo, B' 2,3–3,4 s mỗi alert, A 5–11 ms. Hai nhánh cùng kết luận 2/4; file so sánh không còn tên lab (đã kiểm theo danh sách tên lab).
 
 **Lưu ý khi quay:**
 
 - Với `encoded_command`, payload chỉ giải mã một chuỗi vô hại. Trên alert 4104 của biến thể này (thử 21:30), DeepSeek trả `needs_context`, mức `medium`, ATT&CK `T1059.001, T1027`, với lý do không thấy tải hay chạy payload. Trên alert Sysmon 1 (thử 23:20), DeepSeek trả `true_positive`, mức `high`, cùng hai kỹ thuật, dựa vào dòng lệnh `-EncodedCommand` và tiến trình chạy quyền cao. Hai alert của cùng một lần tấn công có thể có kết luận khác nhau; đó là điều nên nói khi quay nếu cả hai cùng hiện. Kết luận nào cũng là kết quả thật; nói đúng như màn hình hiện, không chỉnh.
+- Lần 13/12 (00:38), cùng biến thể nhưng B' trả `true_positive` cho cả ba alert 4104, khác lần thử 21:30 (`needs_context`): lần này B' nhận thêm dòng ngữ cảnh có tiến trình con `-EncodedCommand`. Kết luận của B' trên cùng loại alert thay đổi theo ngữ cảnh lấy được; không trình bày một lần chạy như kết quả cố định.
 - Không nói đây là luồng vận hành đã nghiệm thu: lịch chạy của saved search vẫn là bản nháp, chỉ bật cho buổi quay (xem `docs/limitations.md`).
 
 ### Cảnh 3 (bản lấy alert thủ công, dự phòng) · 0:40–1:20 · Tấn công thật trên VM, triage trên host (thêm ngày 09/12)

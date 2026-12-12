@@ -15,15 +15,17 @@ week9-v2, i.e. branch B'. With --llm deepseek:
     is not sent, and the alert shows LEAK_BLOCKED;
   * outside DeepSeek's off-peak hours (VN time 17-24, 00-08, 11-13) it refuses to start
     unless --allow-peak is given.
-On screen, lab names in the report are replaced by <lab>; the full report is kept in
-.local/demo-realtime/ (ignored by git). The API key is read from .env and never printed.
+On screen and in the comparison file, lab names are replaced by readable labels (<HOST>,
+<USER>, <DOMAIN>, <IP>, S-1-5-21-<DOMAIN_ID>-<RID>). Everything is written to
+.local/demo-realtime/ (ignored by git): so-sanh-<start>.md, one Markdown file per session with
+both branches side by side and a running summary, and one JSON file per alert with both full
+reports and the real names. The API key is read from .env and never printed.
 
     python -B tools/demo_realtime_receiver.py --llm mock        # rehearsal, nothing leaves the host
     python -B tools/demo_realtime_receiver.py --llm deepseek    # recording
 """
 
 import argparse
-import hashlib
 import json
 import os
 import queue
@@ -54,14 +56,11 @@ PROMPT = "week9-v2"  # branch B'
 EVENT_KEY_RE = re.compile(r"v1:[0-9a-f]{64}")
 MAX_BODY = 256 * 1024
 OFF_PEAK_HOURS = set(range(17, 24)) | set(range(0, 8)) | {11, 12}
+SID_RE = re.compile(r"(?<![A-Za-z0-9])S-1-5-21(?:-[0-9]+){3}-([0-9]+)")
 
 
 def off_peak(hour: int) -> bool:
     return hour in OFF_PEAK_HOURS
-
-
-def host_tag(host: str) -> str:
-    return "host-" + hashlib.sha256(host.lower().encode("utf-8")).hexdigest()[:10]
 
 
 def triage_env(llm: str, dotenv: dict[str, str], frozen: dict[str, str]) -> dict[str, str]:
@@ -101,8 +100,48 @@ def accept(body: bytes, seen: set[str]) -> tuple[int, str, dict | None]:
     return 202, "queued", {"result": row, "_search": search, "_sid": str(payload.get("sid", ""))}
 
 
-def mask(text: str, pattern: re.Pattern | None) -> str:
-    return pattern.sub("<lab>", text) if pattern is not None and text else (text or "")
+class Labeler:
+    """Replaces lab names with readable labels (<HOST>, <USER>, <DOMAIN>, <IP>, a second one
+    of a kind gets _2, ...) for the screen and the comparison file. Labels stay the same for
+    the whole session. Names come from .local/redact-names.json and from each alert row (host,
+    src_ip, account); domain SIDs become S-1-5-21-<DOMAIN_ID>-<RID>. Matching uses the same
+    word boundaries as the evaluation leak guard."""
+
+    KINDS = {"hosts": "HOST", "domains": "DOMAIN", "users": "USER", "ips": "IP"}
+
+    def __init__(self, names: dict | None = None):
+        self.labels: dict[str, str] = {}
+        self.count: dict[str, int] = {}
+        self.pattern: re.Pattern | None = None
+        for kind in self.KINDS:
+            for value in (names or {}).get(kind, []):
+                self.add(kind, value)
+
+    def add(self, kind: str, value: str) -> None:
+        term = str(value or "").strip()
+        if len(term) < rte.MIN_LEAK_LEN or term.casefold() in ("n/a", "none") or term.casefold() in self.labels:
+            return
+        self.count[kind] = self.count.get(kind, 0) + 1
+        n = self.count[kind]
+        self.labels[term.casefold()] = f"<{self.KINDS[kind]}>" if n == 1 else f"<{self.KINDS[kind]}_{n}>"
+        alternatives = "|".join(re.escape(t) for t in sorted(self.labels, key=len, reverse=True))
+        self.pattern = re.compile(rf"(?<![A-Za-z0-9])(?:{alternatives})(?![A-Za-z0-9])", re.IGNORECASE)
+
+    def learn_row(self, row: dict) -> None:
+        from redaction import split_account
+
+        self.add("hosts", row.get("host", ""))
+        self.add("ips", row.get("src_ip", ""))
+        parts = split_account(str(row.get("User", "")))
+        if parts is not None:
+            self.add("domains", parts[0] or "")
+            self.add("users", parts[1] or "")
+
+    def __call__(self, text: object) -> str:
+        text = SID_RE.sub(r"S-1-5-21-<DOMAIN_ID>-\1", str(text if text is not None else ""))
+        if self.pattern is None:
+            return text
+        return self.pattern.sub(lambda m: self.labels.get(m.group(0).casefold(), "<LAB>"), text)
 
 
 def _branch(status: int, report: dict, call: dict | None = None) -> dict:
@@ -121,7 +160,7 @@ def _branch(status: int, report: dict, call: dict | None = None) -> dict:
 
 
 def format_report(item: dict, base: tuple[int, dict, float], llm: tuple[int, dict, dict | None, float],
-                  received: float, done: float, pattern: re.Pattern | None) -> list[str]:
+                  received: float, done: float, lab: "Labeler") -> list[str]:
     """Console block for one alert: branch A (rule-based) and branch B' (LLM + Splunk context)
     side by side, then the B' report. base = (status, report, seconds);
     llm = (status, report, provider call or None, seconds)."""
@@ -135,7 +174,7 @@ def format_report(item: dict, base: tuple[int, dict, float], llm: tuple[int, dic
     lines = [
         "-" * 72,
         f"[{datetime.fromtimestamp(received):%H:%M:%S}] ALERT {row.get('rule_id', '?')} · "
-        f"EventCode {row.get('EventCode', '?')} · {host_tag(str(row.get('host', '')))} · "
+        f"EventCode {row.get('EventCode', '?')} · {lab(row.get('host', '?'))} · "
         f"{item['_search']}",
     ]
     if event_time is not None:
@@ -158,15 +197,15 @@ def format_report(item: dict, base: tuple[int, dict, float], llm: tuple[int, dic
         f"  {'Thời gian':<12}{f'{base_s * 1000:.0f} ms':<{width}}{llm_time}",
     ]
     if base_status == 200:
-        lines.append(f"  A  tóm tắt: {mask(str(base_report.get('summary', '')), pattern)}")
+        lines.append(f"  A  tóm tắt: {lab(base_report.get('summary', ''))}")
     if llm_status == 200:
-        lines.append(f"  B' tóm tắt: {mask(str(llm_report.get('summary', '')), pattern)}")
+        lines.append(f"  B' tóm tắt: {lab(llm_report.get('summary', ''))}")
         refs = []
         for ev in llm_report.get("evidence") or []:
             refs.append(f"{ev['ref']} {ev.get('field')}" if ev.get("ref") else f"alert {ev.get('field')}")
         lines.append(f"  B' bằng chứng: {'; '.join(refs) or '-'}")
         for step in (llm_report.get("next_steps") or [])[:3]:
-            lines.append(f"  - {mask(str(step), pattern)}")
+            lines.append(f"  - {lab(step)}")
         tail = f"  Ngữ cảnh Splunk: {enrichment.get('status', '-')}, {enrichment.get('rows_used', 0)} dòng"
         if call and call.get("model"):
             tail += f" · {call['model']} · token {call.get('prompt', '?')}/{call.get('completion', '?')}"
@@ -175,10 +214,105 @@ def format_report(item: dict, base: tuple[int, dict, float], llm: tuple[int, dic
     return lines
 
 
+def _cell(text: object) -> str:
+    """One Markdown table cell: no line breaks, no column separators."""
+    return " ".join(str(text if text is not None else "").split()).replace("|", "\\|") or "-"
+
+
+def _evidence_lines(report: dict, lab: Labeler, limit: int = 300) -> list[str]:
+    lines = []
+    for ev in report.get("evidence") or []:
+        value = " ".join(lab(ev.get("value", "")).split())
+        if len(value) > limit:
+            value = value[:limit] + "…"
+        where = ev.get("ref") or "alert"
+        lines.append(f"- {where} · {ev.get('field')}: `{value.replace('`', chr(39))}`")
+    return lines or ["- (không có)"]
+
+
+def alert_markdown(item: dict, base: tuple[int, dict, float], llm: tuple[int, dict, dict | None, float],
+                   received: float, done: float, lab: Labeler) -> str:
+    """Section of the session comparison file for one alert."""
+    row = item["result"]
+    base_status, base_report, base_s = base
+    llm_status, llm_report, call, llm_s = llm
+    a, b = _branch(base_status, base_report), _branch(llm_status, llm_report, call)
+    try:
+        event_time = float(row.get("soc_time_text") or row.get("_time"))
+        timing = (f"Sự kiện {datetime.fromtimestamp(event_time):%H:%M:%S} → báo cáo "
+                  f"{datetime.fromtimestamp(done):%H:%M:%S} ({done - event_time:.0f} s từ sự kiện)")
+    except (TypeError, ValueError):
+        timing = f"Báo cáo {datetime.fromtimestamp(done):%H:%M:%S}"
+    enrichment = (llm_report.get("enrichment") or {}) if llm_status == 200 else {}
+    llm_time = f"{llm_s:.1f} s"
+    if enrichment:
+        llm_time += f" (REST {enrichment.get('rest_latency_ms', '-')} ms, LLM {enrichment.get('llm_latency_ms', '-')} ms)"
+    a_ok, b_ok = base_status == 200, llm_status == 200
+
+    def steps(report: dict, ok: bool) -> str:
+        return "<br>".join(_cell(lab(step)) for step in (report.get("next_steps") or [])) if ok else "-"
+
+    rows = [
+        ("Kết luận", a["verdict"].lower(), b["verdict"].lower()),
+        ("Mức độ", a["severity"].lower(), b["severity"].lower()),
+        ("ATT&CK", a["mitre"] + (" (bảng rule)" if a["mitre"] != "-" else ""), b["mitre"]),
+        ("Bằng chứng", a["evidence"], b["evidence"]),
+        ("Thời gian", f"{base_s * 1000:.0f} ms", llm_time),
+        ("Tóm tắt", lab(base_report.get("summary", "")) if a_ok else "-",
+         lab(llm_report.get("summary", "")) if b_ok else "-"),
+    ]
+    out = [f"## {datetime.fromtimestamp(received):%H:%M:%S} · {row.get('rule_id', '?')} · "
+           f"EventCode {row.get('EventCode', '?')} · {lab(row.get('host', '?'))}", "",
+           timing, "",
+           "| | A · rule-based | B' · LLM + ngữ cảnh Splunk |", "|---|---|---|"]
+    out += [f"| {name} | {_cell(x)} | {_cell(y)} |" for name, x, y in rows]
+    out.append(f"| Bước tiếp theo | {steps(base_report, a_ok)} | {steps(llm_report, b_ok)} |")
+    if b_ok:
+        context = f"Ngữ cảnh Splunk của B': {enrichment.get('status', '-')}, {enrichment.get('rows_used', 0)} dòng"
+        if call and call.get("model"):
+            context += f"; model {call['model']}, token {call.get('prompt', '?')}/{call.get('completion', '?')}"
+        out += ["", context + "."]
+    out += ["", "**Bằng chứng A**", ""] + (_evidence_lines(base_report, lab) if a_ok else ["- (lỗi)"])
+    out += ["", "**Bằng chứng B'**", ""] + (_evidence_lines(llm_report, lab) if b_ok else ["- (lỗi)"])
+    return "\n".join(out) + "\n"
+
+
+def session_markdown(started: float, model: str, results: list[tuple[str, str]], sections: list[str]) -> str:
+    """Whole comparison file: header, running summary, then one section per alert.
+    results holds (verdict A, verdict B') per alert, in upper case as on screen."""
+    answered = [(x, y) for x, y in results if not x.startswith("LỖI") and not y.startswith("LỖI")]
+    same = sum(1 for x, y in answered if x == y)
+    verdicts = ("TRUE_POSITIVE", "FALSE_POSITIVE", "NEEDS_CONTEXT")
+    lines = [
+        f"# So sánh A (rule-based) và B' (LLM) · phiên {datetime.fromtimestamp(started):%d/%m/%Y %H:%M}", "",
+        f"A: luật cố định, profile `week8`, chạy cục bộ. B': {model}, prompt `{PROMPT}`, ngữ cảnh Splunk bật. "
+        "Hai nhánh nhận cùng payload của từng alert Splunk gửi tới.", "",
+        "Tên máy, tài khoản, domain và IP của lab được thay bằng nhãn (`<HOST>`, `<USER>`, `<DOMAIN>`, `<IP>`, "
+        "SID thành `S-1-5-21-<DOMAIN_ID>-<RID>`); cùng một tên giữ cùng nhãn trong cả file. "
+        "B' cũng chỉ nhận dữ liệu đã che trước khi gửi cho model.", "",
+        "## Tổng kết", "",
+        f"- Số alert: {len(results)}; cả hai nhánh trả lời: {len(answered)}.",
+        f"- Hai nhánh cùng kết luận: {same}/{len(answered)}." if answered else "- Hai nhánh cùng kết luận: -.",
+        "- Các alert này không có nhãn đúng/sai: bảng dưới chỉ cho biết hai nhánh khác nhau ở đâu, "
+        "không phải nhánh nào đúng.", "",
+        "| A \\ B' | true_positive | false_positive | needs_context |", "|---|---|---|---|",
+    ]
+    for x in verdicts:
+        lines.append(f"| {x.lower()} | " + " | ".join(str(sum(1 for r in answered if r == (x, y)))
+                                                      for y in verdicts) + " |")
+    lines.append("")
+    return "\n".join(lines) + "\n" + "\n".join(sections)
+
+
 class Worker(threading.Thread):
-    def __init__(self, jobs: queue.Queue, names: dict, recorder: rte.ProviderRecorder):
+    def __init__(self, jobs: queue.Queue, names: dict, recorder: rte.ProviderRecorder, model: str = "mock"):
         super().__init__(daemon=True)
-        self.jobs, self.names, self.recorder = jobs, names, recorder
+        self.jobs, self.names, self.recorder, self.model = jobs, names, recorder, model
+        self.lab = Labeler(names)
+        self.started = time.time()
+        self.session_file = OUT_DIR / f"so-sanh-{datetime.fromtimestamp(self.started):%Y%m%d-%H%M%S}.md"
+        self.results: list[tuple[str, str]] = []
+        self.sections: list[str] = []
 
     @staticmethod
     def _post(client, mode: str, payload: dict) -> tuple[int, dict, float]:
@@ -196,15 +330,15 @@ class Worker(threading.Thread):
             while True:
                 received, item = self.jobs.get()
                 payload = {"result": item["result"]}
-                pattern = rte.leak_terms(payload, self.names)
-                self.recorder.terms = pattern
+                self.recorder.terms = rte.leak_terms(payload, self.names)  # evaluation leak guard
+                self.lab.learn_row(item["result"])
                 base = self._post(client, "baseline", payload)  # branch A: local, no provider call
                 before = len(self.recorder.calls)
                 llm_status, llm_report, llm_s = self._post(client, "llm", payload)  # branch B'
                 done = time.time()
                 call = self.recorder.calls[-1] if len(self.recorder.calls) > before else None
-                print("\n".join(format_report(item, base, (llm_status, llm_report, call, llm_s),
-                                              received, done, pattern)), flush=True)
+                llm = (llm_status, llm_report, call, llm_s)
+                print("\n".join(format_report(item, base, llm, received, done, self.lab)), flush=True)
                 key = item["result"]["event_key"]
                 record = {"received": received, "done": done, "search": item["_search"], "sid": item["_sid"],
                           "event_key": key,
@@ -214,6 +348,12 @@ class Worker(threading.Thread):
                                                         if k not in ("sent", "content")}}}
                 name = f"{datetime.fromtimestamp(received):%Y%m%d-%H%M%S}-{key[3:15]}.json"
                 (OUT_DIR / name).write_text(json.dumps(record, ensure_ascii=False, indent=2), encoding="utf-8")
+                self.results.append((_branch(base[0], base[1])["verdict"],
+                                     _branch(llm_status, llm_report, call)["verdict"]))
+                self.sections.append(alert_markdown(item, base, llm, received, done, self.lab))
+                self.session_file.write_text(session_markdown(self.started, self.model, self.results,
+                                                              self.sections), encoding="utf-8")
+                print(f"  So sánh lưu tại {self.session_file.relative_to(ROOT)}", flush=True)
 
 
 def make_handler(jobs: queue.Queue, seen: set[str], lock: threading.Lock):
@@ -277,9 +417,9 @@ def main_cli() -> int:
     recorder = rte.ProviderRecorder(llm_client.httpx2.post)
     jobs: queue.Queue = queue.Queue()
     with patch.object(llm_client.httpx2, "post", recorder):
-        Worker(jobs, names, recorder).start()
-        server = ThreadingHTTPServer((args.bind, args.port), make_handler(jobs, set(), threading.Lock()))
         model = env.get("LLM_MODEL") if args.llm == "deepseek" else "mock"
+        Worker(jobs, names, recorder, model).start()
+        server = ThreadingHTTPServer((args.bind, args.port), make_handler(jobs, set(), threading.Lock()))
         print(f"Đang chờ webhook từ Splunk tại http://{args.bind}:{args.port}/webhook "
               f"(A: rule-based; B': {model}, prompt {PROMPT}, ngữ cảnh Splunk bật). Ctrl+C để dừng.", flush=True)
         try:

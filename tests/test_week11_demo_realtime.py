@@ -53,38 +53,69 @@ class ReceiverTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             receiver.triage_env("deepseek", {}, frozen)
 
+    ITEM = {"result": {"rule_id": "PS-001", "EventCode": "1", "host": "WIN10-CLIENT", "event_key": KEY,
+                       "User": "LAB\\labuser", "soc_time_text": "100"}, "_search": "SOC Lab - PS-001", "_sid": "s1"}
+    BASE = {"verdict": "needs_context", "severity": "high", "summary": "PS-001 reported event code 1.",
+            "evidence": [{"field": "Image", "value": "powershell.exe"}], "mitre_techniques": ["T1059.001"],
+            "next_steps": ["Review the alert."]}
+    LLM = {"verdict": "true_positive", "severity": "high", "summary": "labuser ran it on WIN10-CLIENT | x",
+           "next_steps": ["Isolate win10-client"],
+           "evidence": [{"field": "CommandLine", "value": "C:\\Users\\labuser\\a.ps1 -enc AAA"},
+                        {"field": "User", "value": "S-1-5-21-111-222-333-500", "ref": "ctx-1"}],
+           "mitre_techniques": ["T1059.001"],
+           "enrichment": {"status": "ok", "rows_used": 1, "rest_latency_ms": 300, "llm_latency_ms": 2000}}
+
+    def lab(self):
+        lab = receiver.Labeler({"hosts": ["dc01"], "users": [], "domains": [], "ips": []})
+        lab.learn_row(self.ITEM["result"])
+        return lab
+
+    def test_labels_are_readable_and_stable(self):
+        lab = self.lab()
+        self.assertEqual(lab("labuser ran it on WIN10-CLIENT, then dc01"), "<USER> ran it on <HOST_2>, then <HOST>")
+        self.assertEqual(lab("C:\\Users\\LABUSER\\x"), "C:\\Users\\<USER>\\x")
+        self.assertEqual(lab("LAB\\labuser"), "<DOMAIN>\\<USER>")
+        self.assertEqual(lab("S-1-5-21-111-222-333-500"), "S-1-5-21-<DOMAIN_ID>-500")
+        self.assertEqual(lab("Administrators"), "Administrators")
+
     def test_screen_text_masks_lab_names(self):
-        pattern = re.compile(r"(?<![A-Za-z0-9])(?:WIN10-CLIENT|labuser)(?![A-Za-z0-9])", re.IGNORECASE)
-        item = {"result": {"rule_id": "PS-001", "EventCode": "1", "host": "WIN10-CLIENT", "event_key": KEY,
-                           "soc_time_text": "100"}, "_search": "SOC Lab - PS-001", "_sid": "s1"}
-        report = {"verdict": "true_positive", "severity": "high", "summary": "labuser ran it on WIN10-CLIENT",
-                  "next_steps": ["Isolate win10-client"], "evidence": [{"field": "CommandLine"}],
-                  "mitre_techniques": ["T1059.001"]}
-        base = {"verdict": "needs_context", "severity": "high", "summary": "PS-001 reported event code 1.",
-                "evidence": [{"field": "Image"}, {"field": "CommandLine"}], "mitre_techniques": ["T1059.001"]}
-        text = "\n".join(receiver.format_report(item, (200, base, 0.004), (200, report, None, 2.5),
-                                                150.0, 160.0, pattern))
+        text = "\n".join(receiver.format_report(self.ITEM, (200, self.BASE, 0.004), (200, self.LLM, None, 2.5),
+                                                150.0, 160.0, self.lab()))
         self.assertNotIn("WIN10-CLIENT", text.upper())
-        self.assertNotIn("labuser", text)
+        self.assertNotIn("labuser", text.lower())
+        self.assertIn("<USER> ran it on <HOST_2>", text)
         self.assertIn("TRUE_POSITIVE", text)
         self.assertIn("60 s", text)
 
     def test_comparison_shows_both_branches_on_one_line_each(self):
-        item = {"result": {"rule_id": "PS-001", "EventCode": "1", "host": "h", "event_key": KEY,
-                           "soc_time_text": "100"}, "_search": "SOC Lab - PS-001", "_sid": "s1"}
-        base = {"verdict": "needs_context", "severity": "high", "summary": "s", "evidence": [{"field": "Image"}],
-                "mitre_techniques": ["T1059.001"]}
-        llm = {"verdict": "true_positive", "severity": "high", "summary": "s", "next_steps": [],
-               "evidence": [{"field": "CommandLine"}, {"field": "Image", "ref": "ctx-1"}],
-               "enrichment": {"status": "ok", "rows_used": 1, "rest_latency_ms": 300, "llm_latency_ms": 2000}}
-        lines = receiver.format_report(item, (200, base, 0.004), (200, llm, None, 2.5), 150.0, 160.0, None)
+        lines = receiver.format_report(self.ITEM, (200, self.BASE, 0.004), (200, self.LLM, None, 2.5),
+                                       150.0, 160.0, self.lab())
         verdict = next(line for line in lines if line.strip().startswith("Kết luận"))
         self.assertLess(verdict.index("NEEDS_CONTEXT"), verdict.index("TRUE_POSITIVE"))
         evidence = next(line for line in lines if line.strip().startswith("Bằng chứng"))
         self.assertIn("1 trường alert, 1 dòng ngữ cảnh", evidence)
-        failed = receiver.format_report(item, (200, base, 0.004), (502, {"error": {"code": "LLM_TIMEOUT"}}, None, 30.0),
-                                        150.0, 180.0, None)
+        failed = receiver.format_report(self.ITEM, (200, self.BASE, 0.004),
+                                        (502, {"error": {"code": "LLM_TIMEOUT"}}, None, 30.0), 150.0, 180.0, self.lab())
         self.assertTrue(any("LỖI LLM_TIMEOUT" in line for line in failed))
+
+    def test_comparison_file_masks_names_and_counts_agreement(self):
+        lab = self.lab()
+        section = receiver.alert_markdown(self.ITEM, (200, self.BASE, 0.004), (200, self.LLM, None, 2.5),
+                                          150.0, 160.0, lab)
+        failed = receiver.alert_markdown(self.ITEM, (200, self.BASE, 0.004),
+                                         (502, {"error": {"code": "LLM_TIMEOUT"}}, None, 30.0), 150.0, 180.0, lab)
+        text = receiver.session_markdown(100.0, "deepseek-flash", [("NEEDS_CONTEXT", "TRUE_POSITIVE"),
+                                                                   ("NEEDS_CONTEXT", "NEEDS_CONTEXT"),
+                                                                   ("NEEDS_CONTEXT", "LỖI LLM_TIMEOUT")],
+                                         [section, failed])
+        self.assertNotIn("labuser", text.lower())
+        self.assertNotIn("WIN10-CLIENT", text.upper())
+        self.assertNotIn("333", text)
+        self.assertIn("| Kết luận | needs_context | true_positive |", text)
+        self.assertIn("<USER> ran it on <HOST_2> \\| x", text)  # cell separator escaped
+        self.assertIn("`C:\\Users\\<USER>\\a.ps1 -enc AAA`", text)
+        self.assertIn("Hai nhánh cùng kết luận: 1/2.", text)
+        self.assertIn("| needs_context | 1 | 0 | 1 |", text)
 
     def test_branch_a_uses_the_evaluated_week8_profile(self):
         frozen = json.loads(receiver.FROZEN.read_text(encoding="utf-8"))["settings"]

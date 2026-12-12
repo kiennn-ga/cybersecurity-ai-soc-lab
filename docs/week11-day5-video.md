@@ -86,7 +86,7 @@ Tùy chọn, nếu muốn một tấn công rõ hơn: `download_cradle` (tải s
 ```text
 [23:21:00] webhook từ Splunk: PS-001 EventCode 1 -> /triage (A và B') ...
 ------------------------------------------------------------------------
-[23:21:00] ALERT PS-001 · EventCode 1 · host-aa0293a5ea · SOC Lab - PS-001
+[23:21:00] ALERT PS-001 · EventCode 1 · <HOST> · SOC Lab - PS-001
   Sự kiện lúc 23:20:16 -> báo cáo lúc 23:21:03 (47 s từ sự kiện, triage 2.6 s)
               A · rule-based                B' · LLM + ngữ cảnh Splunk
   Kết luận    TRUE_POSITIVE                 TRUE_POSITIVE
@@ -99,12 +99,15 @@ Tùy chọn, nếu muốn một tấn công rõ hơn: `download_cradle` (tải s
   B' bằng chứng: alert Image; alert CommandLine; alert ParentImage; alert User; ctx-1 IntegrityLevel; ctx-2 Image
   - Decode the base64 EncodedCommand to determine the full payload and intent
   - Check for additional child processes or network connections spawned by this PowerShell instance
-  - Review prior PowerShell activity and parent process lineage for <lab> on <lab>
+  - Review prior PowerShell activity and parent process lineage for <USER> on <HOST>
   Ngữ cảnh Splunk: ok, 2 dòng · deepseek-flash · token 1656/406
   Cả hai là đề xuất cho analyst; không nhánh nào tự đóng cảnh báo.
+  So sánh lưu tại .local\demo-realtime\so-sanh-20261212-232000.md
 ```
 
-Mỗi alert được hỏi hai nhánh trên cùng payload: A (rule-based, profile `week8` như lúc đánh giá, chạy cục bộ, không gọi ra ngoài) rồi B' (DeepSeek + ngữ cảnh Splunk). Bảng đầu đặt hai kết luận cạnh nhau; phần dưới là tóm tắt của A và báo cáo đầy đủ của B'. Cả hai báo cáo lưu chung một file trong `.local/demo-realtime/`.
+Mỗi alert được hỏi hai nhánh trên cùng payload: A (rule-based, profile `week8` như lúc đánh giá, chạy cục bộ, không gọi ra ngoài) rồi B' (DeepSeek + ngữ cảnh Splunk). Bảng đầu đặt hai kết luận cạnh nhau; phần dưới là tóm tắt của A và báo cáo đầy đủ của B'. Tên máy, tài khoản, domain và IP hiện thành nhãn `<HOST>`, `<USER>`, `<DOMAIN>`, `<IP>` (tên thứ hai cùng loại thành `<HOST_2>`…), SID thành `S-1-5-21-<DOMAIN_ID>-<RID>`; cùng một tên giữ cùng nhãn suốt phiên.
+
+Mỗi phiên receiver ghi một file so sánh `.local/demo-realtime/so-sanh-<giờ bắt đầu>.md`, cập nhật sau mỗi alert: phần tổng kết (số alert, số alert hai nhánh cùng kết luận dạng k/n, bảng kết luận A × B'), rồi mỗi alert một bảng hai cột (kết luận, mức độ, ATT&CK, bằng chứng, thời gian, tóm tắt, bước tiếp theo) và danh sách bằng chứng có giá trị của từng nhánh, đã thay tên bằng nhãn. Các alert demo không có nhãn đúng/sai, nên file chỉ cho biết hai nhánh khác nhau ở đâu, không cho biết nhánh nào đúng. Mở file này ở cuối video nếu muốn cho thấy kết quả cả phiên. Mỗi alert còn một file JSON với báo cáo đầy đủ của cả hai nhánh và tên thật, chỉ để bạn tra lại.
 
 Khối trên ghép từ hai nguồn, chưa phải một lần chạy duy nhất: cột B' là kết quả thật lúc 23:20 (bản receiver chỉ có B'); cột A là kết quả của A trên một alert mô phỏng cùng dạng (Sysmon 1, `-EncodedCommand`), thử bằng mock lúc 23:57. A là luật cố định nên với alert Sysmon 1 có `-EncodedCommand` sẽ luôn ra `true_positive` (điều kiện "encoded PowerShell command" của profile `week8`); số trường bằng chứng và thời gian có thể khác. Như vậy với alert này hai nhánh cùng kết luận; khác nhau ở mức độ, kỹ thuật ATT&CK (A lấy theo bảng của rule, B' đọc từ dòng lệnh), bằng chứng có ngữ cảnh Splunk và tóm tắt giải thích được. Với alert 4104 hoặc ca benign, hai nhánh có thể khác kết luận. Nói đúng như màn hình hiện, không chọn lần chạy để B' trông tốt hơn.
 

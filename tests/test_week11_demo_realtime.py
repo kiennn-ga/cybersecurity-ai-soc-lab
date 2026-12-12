@@ -1,0 +1,108 @@
+"""Week 11 real-time demo: webhook receiver and Splunk demo switch, offline (no Splunk, no LLM)."""
+
+import json
+import re
+import sys
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+import demo_realtime_receiver as receiver  # noqa: E402
+import demo_realtime_splunk as switch  # noqa: E402
+
+KEY = "v1:" + "a" * 64
+
+
+def body(**payload) -> bytes:
+    return json.dumps(payload).encode("utf-8")
+
+
+class ReceiverTests(unittest.TestCase):
+    def test_accepts_soc_lab_webhook_once_per_event_key(self):
+        seen = set()
+        good = body(search_name="SOC Lab - PS-001", sid="s1", result={"event_key": KEY, "rule_id": "PS-001"})
+        status, reason, item = receiver.accept(good, seen)
+        self.assertEqual((status, reason), (202, "queued"))
+        self.assertEqual(item["result"]["event_key"], KEY)
+        self.assertEqual(receiver.accept(good, seen)[:2], (200, "duplicate"))
+
+    def test_rejects_other_bodies(self):
+        cases = [b"not json", body(result=[]), body(search_name="Other", result={"event_key": KEY}),
+                 body(search_name="SOC Lab - PS-001", result={"event_key": "v1:xyz"})]
+        for case in cases:
+            with self.subTest(case=case[:40]):
+                status, _, item = receiver.accept(case, set())
+                self.assertIsNone(item)
+                self.assertGreaterEqual(status, 400)
+
+    def test_off_peak_hours_match_deepseek_schedule(self):
+        self.assertEqual(sorted(h for h in range(24) if receiver.off_peak(h)),
+                         [0, 1, 2, 3, 4, 5, 6, 7, 11, 12, 17, 18, 19, 20, 21, 22, 23])
+
+    def test_env_uses_frozen_settings_and_takes_no_key_for_mock(self):
+        frozen = json.loads(receiver.FROZEN.read_text(encoding="utf-8"))["settings"]
+        dotenv = {"SPLUNK_HOST": "127.0.0.1", "DEEPSEEK_API_KEY": "sk-test", "OTHER": "x"}
+        env = receiver.triage_env("mock", dotenv, frozen)
+        self.assertEqual(env["LLM_PROVIDER"], "mock")
+        self.assertEqual(env["LLM_PROMPT_VERSION"], "week9-v2")
+        self.assertEqual(env["ENRICHMENT_ENABLED"], "true")
+        self.assertNotIn("DEEPSEEK_API_KEY", env)
+        self.assertNotIn("OTHER", env)
+        self.assertEqual(receiver.triage_env("deepseek", dotenv, frozen)["DEEPSEEK_API_KEY"], "sk-test")
+        with self.assertRaises(ValueError):
+            receiver.triage_env("deepseek", {}, frozen)
+
+    def test_screen_text_masks_lab_names(self):
+        pattern = re.compile(r"(?<![A-Za-z0-9])(?:WIN10-CLIENT|labuser)(?![A-Za-z0-9])", re.IGNORECASE)
+        item = {"result": {"rule_id": "PS-001", "EventCode": "1", "host": "WIN10-CLIENT", "event_key": KEY,
+                           "soc_time_text": "100"}, "_search": "SOC Lab - PS-001", "_sid": "s1"}
+        report = {"verdict": "true_positive", "severity": "high", "summary": "labuser ran it on WIN10-CLIENT",
+                  "next_steps": ["Isolate win10-client"], "evidence": [{"field": "CommandLine"}],
+                  "mitre_techniques": ["T1059.001"]}
+        text = "\n".join(receiver.format_report(item, 200, report, None, 150.0, 160.0, pattern))
+        self.assertNotIn("WIN10-CLIENT", text.upper())
+        self.assertNotIn("labuser", text)
+        self.assertIn("TRUE_POSITIVE", text)
+        self.assertIn("60 s", text)
+
+
+class SplunkSwitchTests(unittest.TestCase):
+    def test_disable_restores_committed_draft(self):
+        draft = switch.draft_values(switch.DEFAULT_CONF.read_text(encoding="utf-8"))
+        self.assertEqual(draft["disabled"], "1")
+        self.assertEqual(draft["is_scheduled"], "0")
+        self.assertEqual(draft["action.webhook"], "0")
+        self.assertEqual(draft["actions"], "")
+        self.assertEqual((draft["dispatch.earliest_time"], draft["dispatch.latest_time"]), ("-7m@m", "-2m@m"))
+
+    def test_disable_restores_each_rule_from_its_own_stanza(self):
+        conf = switch.DEFAULT_CONF.read_text(encoding="utf-8")
+        for rule in switch.RULES:
+            with self.subTest(rule=rule):
+                draft = switch.draft_values(conf, rule)
+                self.assertEqual((draft["disabled"], draft["is_scheduled"], draft["action.webhook"]), ("1", "0", "0"))
+        self.assertEqual(switch.draft_values(conf, "BF-001")["cron_schedule"], "2-59/5 * * * *")
+
+    def test_rule_list(self):
+        self.assertEqual(switch.parse_rules("all"), list(switch.RULES))
+        self.assertEqual(switch.parse_rules("ps-001, CD-001,PS-001"), ["PS-001", "CD-001"])
+        for bad in ("", "PS-002", "PS-001;CD-001"):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                switch.parse_rules(bad)
+
+    def test_demo_mode_changes_only_the_listed_keys(self):
+        demo = switch.demo_values(switch.DEFAULT_URL)
+        draft = switch.draft_values(switch.DEFAULT_CONF.read_text(encoding="utf-8"))
+        self.assertEqual(set(demo), set(draft))
+        self.assertEqual(demo["alert.suppress.fields"], "event_key")
+        self.assertEqual(demo["action.webhook.param.url"], "http://host.docker.internal:8766/webhook")
+
+    def test_url_check(self):
+        self.assertTrue(switch.URL_RE.fullmatch(switch.DEFAULT_URL))
+        for bad in ("http://user:pw@host:8766/webhook", "ftp://host:8766/webhook", "http://host/webhook"):
+            self.assertIsNone(switch.URL_RE.fullmatch(bad))
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -47,7 +47,80 @@ foreach ($m in 'baseline','llm') { Invoke-RestMethod -Method Post -Uri "http://1
 
 **Kết quả đã kiểm (08/12):** `baseline` → `needs_context`, `low`; `llm` (mock) → `source = llm-mock`.
 
-### Cảnh 3 · 0:40–1:20 · Tấn công thật trên VM, triage trên host (bản trực tiếp, thêm ngày 09/12)
+### Cảnh 3 · 0:40–1:40 · Real-time: tấn công trên VM, Splunk tự đẩy alert, LLM triage (thêm ngày 12/12)
+
+Luồng: VM chạy tấn công → Sysmon/PowerShell log → forwarder → Splunk chạy saved search `SOC Lab - PS-001` mỗi phút → webhook → `tools/demo_realtime_receiver.py` trên host → `POST /triage` (LLM DeepSeek, prompt `week9-v2` tức nhánh B', ngữ cảnh Splunk bật) → báo cáo in ra terminal. Không ai gõ lệnh giữa lúc tấn công và lúc có báo cáo.
+
+**Trước khi quay (một lần, khoảng 5 phút):**
+
+1. Bật VM WIN10-CLIENT, Docker Desktop và container `splunk_siem`. Kiểm giờ: DeepSeek chỉ chạy trong giờ thấp điểm (17–24, 00–08, 11–13 giờ VN); ngoài giờ đó receiver từ chối khởi động.
+2. Terminal 1 trên host, bật receiver và để chạy suốt buổi quay:
+
+   ```powershell
+   python -B tools/demo_realtime_receiver.py --llm deepseek
+   ```
+
+   Dòng đầu: `Đang chờ webhook từ Splunk tại http://127.0.0.1:8766/webhook (LLM: deepseek-flash, prompt week9-v2, ngữ cảnh Splunk bật)`. Tập dượt thì dùng `--llm mock`, không gửi gì ra ngoài.
+3. Terminal 2, chuyển saved search của luật sắp demo sang chế độ demo (hỏi mật khẩu admin Splunk, không lưu). Mặc định chỉ PS-001:
+
+   ```powershell
+   python -B tools/demo_realtime_splunk.py enable
+   ```
+
+   Demo tấn công khác thì bật đúng luật của nó, ví dụ `--rules CD-001` (credential-dumping), `--rules BF-001` (bruteforce-rdp-smb), `--rules PERSIST-REVIEW` (persistence), hoặc nhiều luật `--rules PS-001,CD-001`. Chỉ bật luật cần dùng: PERSIST-REVIEW còn bắt cả task và khóa Run do Windows hay phần mềm tự tạo, nên màn hình có thể lẫn alert nền; BF-001 gộp theo khung 5 phút nên số lần sai trong báo cáo có thể thấp hơn tổng cuối.
+
+   Với mỗi luật đã bật, kết quả phải có `disabled = 0`, `is_scheduled = 1`, `action.webhook = 1`, `action.webhook.param.url = http://host.docker.internal:8766/webhook`. Dòng `[webhook] enable_allowlist` là `false` trên lab (kiểm 12/12): Splunk không lọc URL webhook nên không cần cấu hình thêm. Nếu sau này thấy `1` hay `true`, Splunk sẽ chặn URL này: báo lại trước khi quay.
+
+**Màn hình 1:** cửa sổ VMware, PowerShell trên WIN10, thư mục `attacks\powershell`. Mở một cửa sổ PowerShell mới cho mỗi lần chạy: PowerShell chỉ ghi 4104 khi biên dịch script lần đầu trong một phiên, nên chạy lại trong cùng cửa sổ sẽ không có alert 4104 mới.
+
+```powershell
+.\run.ps1 -Variant encoded_command
+```
+
+**Lời:** "Trên máy nạn nhân, tôi chạy một kịch bản PowerShell giấu lệnh bằng mã hóa base64, kỹ thuật T1059.001. Tôi không làm gì thêm trên máy phân tích."
+
+Tùy chọn, nếu muốn một tấn công rõ hơn: `download_cradle` (tải script từ host rồi chạy bằng `IEX`, T1059.001 và T1105). Biến thể này cần một rule firewall tạm trên host (cổng 8080, chỉ cho 192.168.53.20) và `serve-payload.ps1` chạy suốt buổi quay, theo [attacks/powershell/VALIDATION.md](../attacks/powershell/VALIDATION.md) mục 1; trên WIN10 chạy `.\run.ps1 -Variant download_cradle -CradlePhase Execute` (không có `-CradlePhase Execute` thì chỉ tải, không chạy). Quay xong gỡ rule firewall theo cùng tài liệu.
+
+**Màn hình 2:** chuyển sang terminal 1 và chờ. Sau khoảng 1–2 phút (forwarder đẩy log, rồi lượt chạy tiếp theo của saved search) sẽ hiện:
+
+```text
+[23:21:00] webhook từ Splunk: PS-001 EventCode 1 -> /triage ...
+------------------------------------------------------------------------
+[23:21:00] ALERT PS-001 · EventCode 1 · host-aa0293a5ea · SOC Lab - PS-001
+  Sự kiện lúc 23:20:16 -> báo cáo lúc 23:21:03 (47 s từ sự kiện, triage 2.6 s)
+  Kết luận: TRUE_POSITIVE   Mức độ: HIGH   ATT&CK: T1059.001, T1027
+  Tóm tắt: PowerShell was launched with -NoProfile -EncodedCommand, executing a base64-encoded payload under a high-integrity user context; obfuscated encoded commands are a malicious indicator and the rule PS-001 matches this behavior.
+  Bằng chứng: alert Image; alert CommandLine; alert ParentImage; alert User; ctx-1 IntegrityLevel; ctx-2 Image
+  - Decode the base64 EncodedCommand to determine the full payload and intent
+  - Check for additional child processes or network connections spawned by this PowerShell instance
+  - Review prior PowerShell activity and parent process lineage for <lab> on <lab>
+  Ngữ cảnh Splunk: ok, 2 dòng, REST 297 ms · LLM 1977 ms · deepseek-flash · token 1656/406
+  Đề xuất cho analyst; LLM không tự đóng cảnh báo.
+```
+
+Đây là kết quả thật lần chạy 12/12 lúc 23:20 (DeepSeek); lần quay có thể khác về chữ và số. Số alert mỗi lần chạy không cố định: alert Sysmon 1 (dòng lệnh `-EncodedCommand`) luôn có; alert 4104 chỉ có khi khối script chứa `FromBase64String`, `iex`, `Net.WebClient`… và là lần biên dịch đầu trong phiên. Lần chạy đầu trong cửa sổ mới (12/12, 23:18, mock) ra 4 alert, ít nhất 3 cái là 4104; lần chạy lại trong cùng cửa sổ (23:20) ra đúng 1 alert Sysmon 1. Mỗi alert hiện một khối và là một lần gọi DeepSeek (khoảng 2 nghìn token). Muốn màn hình gọn thì quay lần chạy chỉ ra alert Sysmon 1; nếu có thêm khối 4104, đọc cả chúng, không cắt bỏ. Cắt video lúc chờ nếu cần, nhưng giữ dòng "từ sự kiện … s".
+
+**Lời:** "Splunk tự chạy luật mỗi phút, thấy alert và đẩy webhook. Dịch vụ triage lấy thêm ngữ cảnh từ Splunk bằng tài khoản chỉ đọc, che tên máy, tài khoản và IP, rồi mới gửi cho DeepSeek. Báo cáo có kết luận, mức độ, kỹ thuật ATT&CK và bằng chứng trỏ về từng dòng log. Từ lúc tấn công tới lúc có báo cáo khoảng một phút, và đây vẫn là đề xuất cho analyst, không tự đóng cảnh báo."
+
+**Sau khi quay, bắt buộc:**
+
+```powershell
+python -B tools/demo_realtime_splunk.py disable --rules all
+```
+
+`--rules all` tắt cả bốn saved search, kể cả luật quên chưa tắt. Mỗi luật phải có `disabled = 1`, `is_scheduled = 0`, `action.webhook = 0`, tức là về đúng giá trị nháp đã commit. Dừng receiver bằng Ctrl+C. Báo cáo đầy đủ của từng alert nằm trong `.local/demo-realtime/` (không commit).
+
+**Đã kiểm (12/12):**
+
+- 21:30: container Splunk gọi được receiver qua `host.docker.internal`; một webhook mô phỏng đúng định dạng Splunk với alert PS-001 thật đi qua `/triage` với mock và với DeepSeek (REST 727 ms, LLM 3,9 s, không request nào bị chặn vì rò rỉ, tên lab hiện thành `<lab>`).
+- 23:18–23:21: luồng đầy đủ với `enable` thật. Chạy `encoded_command` trên WIN10, Splunk tự chạy saved search và tự gửi webhook, không gõ lệnh nào giữa chừng. Với mock: 4 alert, 35–36 s từ sự kiện tới báo cáo. Với DeepSeek: 1 alert Sysmon 1, 47 s từ sự kiện tới báo cáo, `true_positive`, `high` (khối mẫu ở trên). `enable_allowlist = false`.
+
+**Lưu ý khi quay:**
+
+- Với `encoded_command`, payload chỉ giải mã một chuỗi vô hại. Trên alert 4104 của biến thể này (thử 21:30), DeepSeek trả `needs_context`, mức `medium`, ATT&CK `T1059.001, T1027`, với lý do không thấy tải hay chạy payload. Trên alert Sysmon 1 (thử 23:20), DeepSeek trả `true_positive`, mức `high`, cùng hai kỹ thuật, dựa vào dòng lệnh `-EncodedCommand` và tiến trình chạy quyền cao. Hai alert của cùng một lần tấn công có thể có kết luận khác nhau; đó là điều nên nói khi quay nếu cả hai cùng hiện. Kết luận nào cũng là kết quả thật; nói đúng như màn hình hiện, không chỉnh.
+- Không nói đây là luồng vận hành đã nghiệm thu: lịch chạy của saved search vẫn là bản nháp, chỉ bật cho buổi quay (xem `docs/limitations.md`).
+
+### Cảnh 3 (bản lấy alert thủ công, dự phòng) · 0:40–1:20 · Tấn công thật trên VM, triage trên host (thêm ngày 09/12)
 
 Cần VM WIN10-CLIENT và container `splunk_siem` đang chạy, tài khoản `soc_triage_reader` và chứng chỉ ghim đã có từ tuần 7 ([week7-demo-guide](week7-demo-guide.md) mục 3). Nếu lab không sẵn, dùng bản offline ngay dưới.
 
@@ -99,6 +172,8 @@ python -B .\tools\export_week7_demo.py
 **Lời:** "Cùng một cảnh báo PowerShell, chạy hai lượt. Tắt ngữ cảnh: dịch vụ không gọi Splunk. Bật ngữ cảnh: dịch vụ gọi Splunk một lần, lấy các sự kiện liên quan thành dòng `ctx-1`, `ctx-2`. Bằng chứng trong báo cáo trỏ về `ctx-1`. Mỗi giá trị model trích dẫn phải khớp đúng một dòng như vậy, nếu không cả báo cáo bị từ chối."
 
 ### Cảnh 4 · 1:10–1:40 · Báo cáo thật của model
+
+Nếu dùng cảnh 3 real-time thì báo cáo thật của model đã có trên màn hình: rút cảnh này còn khoảng 15 giây hoặc bỏ, để video vẫn khoảng 2 phút.
 
 **Màn hình:** tab `docs/samples/triage-report-sample.md`.
 - Dừng ở bảng của mẫu 1 (A, B', C × hai alert).

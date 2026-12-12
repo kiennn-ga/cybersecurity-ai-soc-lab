@@ -69,9 +69,9 @@ Luồng: VM chạy tấn công → Sysmon/PowerShell log → forwarder → Splun
 
    Demo tấn công khác thì bật đúng luật của nó, ví dụ `--rules CD-001` (credential-dumping), `--rules BF-001` (bruteforce-rdp-smb), `--rules PERSIST-REVIEW` (persistence), hoặc nhiều luật `--rules PS-001,CD-001`. Chỉ bật luật cần dùng: PERSIST-REVIEW còn bắt cả task và khóa Run do Windows hay phần mềm tự tạo, nên màn hình có thể lẫn alert nền; BF-001 gộp theo khung 5 phút nên số lần sai trong báo cáo có thể thấp hơn tổng cuối.
 
-   Với mỗi luật đã bật, kết quả phải có `disabled = 0`, `is_scheduled = 1`, `action.webhook = 1`, `action.webhook.param.url = http://host.docker.internal:8766/webhook`. Nếu dòng `[webhook] enable_allowlist` là `1` hay `true`, Splunk sẽ chặn URL này: báo lại trước khi quay.
+   Với mỗi luật đã bật, kết quả phải có `disabled = 0`, `is_scheduled = 1`, `action.webhook = 1`, `action.webhook.param.url = http://host.docker.internal:8766/webhook`. Dòng `[webhook] enable_allowlist` là `false` trên lab (kiểm 12/12): Splunk không lọc URL webhook nên không cần cấu hình thêm. Nếu sau này thấy `1` hay `true`, Splunk sẽ chặn URL này: báo lại trước khi quay.
 
-**Màn hình 1:** cửa sổ VMware, PowerShell trên WIN10, thư mục `attacks\powershell`.
+**Màn hình 1:** cửa sổ VMware, PowerShell trên WIN10, thư mục `attacks\powershell`. Mở một cửa sổ PowerShell mới cho mỗi lần chạy: PowerShell chỉ ghi 4104 khi biên dịch script lần đầu trong một phiên, nên chạy lại trong cùng cửa sổ sẽ không có alert 4104 mới.
 
 ```powershell
 .\run.ps1 -Variant encoded_command
@@ -84,18 +84,21 @@ Tùy chọn, nếu muốn một tấn công rõ hơn: `download_cradle` (tải s
 **Màn hình 2:** chuyển sang terminal 1 và chờ. Sau khoảng 1–2 phút (forwarder đẩy log, rồi lượt chạy tiếp theo của saved search) sẽ hiện:
 
 ```text
-[21:41:52] webhook từ Splunk: PS-001 EventCode 1 -> /triage ...
+[23:21:00] webhook từ Splunk: PS-001 EventCode 1 -> /triage ...
 ------------------------------------------------------------------------
-[21:41:52] ALERT PS-001 · EventCode 1 · host-… · SOC Lab - PS-001
-  Sự kiện lúc 21:40:58 -> báo cáo lúc 21:41:57 (59 s từ sự kiện, triage 4.8 s)
-  Kết luận: …   Mức độ: …   ATT&CK: …
-  Tóm tắt: …
-  Bằng chứng: alert CommandLine; ctx-1 …
-  Ngữ cảnh Splunk: ok, 2 dòng, REST … ms · LLM … ms · deepseek-flash · token …/…
+[23:21:00] ALERT PS-001 · EventCode 1 · host-aa0293a5ea · SOC Lab - PS-001
+  Sự kiện lúc 23:20:16 -> báo cáo lúc 23:21:03 (47 s từ sự kiện, triage 2.6 s)
+  Kết luận: TRUE_POSITIVE   Mức độ: HIGH   ATT&CK: T1059.001, T1027
+  Tóm tắt: PowerShell was launched with -NoProfile -EncodedCommand, executing a base64-encoded payload under a high-integrity user context; obfuscated encoded commands are a malicious indicator and the rule PS-001 matches this behavior.
+  Bằng chứng: alert Image; alert CommandLine; alert ParentImage; alert User; ctx-1 IntegrityLevel; ctx-2 Image
+  - Decode the base64 EncodedCommand to determine the full payload and intent
+  - Check for additional child processes or network connections spawned by this PowerShell instance
+  - Review prior PowerShell activity and parent process lineage for <lab> on <lab>
+  Ngữ cảnh Splunk: ok, 2 dòng, REST 297 ms · LLM 1977 ms · deepseek-flash · token 1656/406
   Đề xuất cho analyst; LLM không tự đóng cảnh báo.
 ```
 
-Một lần tấn công có thể sinh vài alert (Sysmon 1 và các khối 4104); mỗi alert hiện một khối. Cắt video lúc chờ nếu cần, nhưng giữ dòng "từ sự kiện … s".
+Đây là kết quả thật lần chạy 12/12 lúc 23:20 (DeepSeek); lần quay có thể khác về chữ và số. Số alert mỗi lần chạy không cố định: alert Sysmon 1 (dòng lệnh `-EncodedCommand`) luôn có; alert 4104 chỉ có khi khối script chứa `FromBase64String`, `iex`, `Net.WebClient`… và là lần biên dịch đầu trong phiên. Lần chạy đầu trong cửa sổ mới (12/12, 23:18, mock) ra 4 alert, ít nhất 3 cái là 4104; lần chạy lại trong cùng cửa sổ (23:20) ra đúng 1 alert Sysmon 1. Mỗi alert hiện một khối và là một lần gọi DeepSeek (khoảng 2 nghìn token). Muốn màn hình gọn thì quay lần chạy chỉ ra alert Sysmon 1; nếu có thêm khối 4104, đọc cả chúng, không cắt bỏ. Cắt video lúc chờ nếu cần, nhưng giữ dòng "từ sự kiện … s".
 
 **Lời:** "Splunk tự chạy luật mỗi phút, thấy alert và đẩy webhook. Dịch vụ triage lấy thêm ngữ cảnh từ Splunk bằng tài khoản chỉ đọc, che tên máy, tài khoản và IP, rồi mới gửi cho DeepSeek. Báo cáo có kết luận, mức độ, kỹ thuật ATT&CK và bằng chứng trỏ về từng dòng log. Từ lúc tấn công tới lúc có báo cáo khoảng một phút, và đây vẫn là đề xuất cho analyst, không tự đóng cảnh báo."
 
@@ -107,11 +110,14 @@ python -B tools/demo_realtime_splunk.py disable --rules all
 
 `--rules all` tắt cả bốn saved search, kể cả luật quên chưa tắt. Mỗi luật phải có `disabled = 1`, `is_scheduled = 0`, `action.webhook = 0`, tức là về đúng giá trị nháp đã commit. Dừng receiver bằng Ctrl+C. Báo cáo đầy đủ của từng alert nằm trong `.local/demo-realtime/` (không commit).
 
-**Đã kiểm (12/12, 21:30):** container Splunk gọi được receiver qua `host.docker.internal`; một webhook mô phỏng đúng định dạng Splunk với alert PS-001 thật đi qua `/triage` với mock và với DeepSeek (REST 727 ms, LLM 3,9 s, không request nào bị chặn vì rò rỉ, tên lab hiện thành `<lab>`). Phần Splunk tự chạy theo lịch và tự gửi webhook cần bạn chạy `enable` (mật khẩu admin) rồi thử một lần trước khi quay.
+**Đã kiểm (12/12):**
+
+- 21:30: container Splunk gọi được receiver qua `host.docker.internal`; một webhook mô phỏng đúng định dạng Splunk với alert PS-001 thật đi qua `/triage` với mock và với DeepSeek (REST 727 ms, LLM 3,9 s, không request nào bị chặn vì rò rỉ, tên lab hiện thành `<lab>`).
+- 23:18–23:21: luồng đầy đủ với `enable` thật. Chạy `encoded_command` trên WIN10, Splunk tự chạy saved search và tự gửi webhook, không gõ lệnh nào giữa chừng. Với mock: 4 alert, 35–36 s từ sự kiện tới báo cáo. Với DeepSeek: 1 alert Sysmon 1, 47 s từ sự kiện tới báo cáo, `true_positive`, `high` (khối mẫu ở trên). `enable_allowlist = false`.
 
 **Lưu ý khi quay:**
 
-- Với `encoded_command`, payload chỉ giải mã một chuỗi vô hại. Khi thử trên alert 4104 của biến thể này, DeepSeek trả `needs_context`, mức `medium`, ATT&CK `T1059.001, T1027`, với lý do không thấy tải hay chạy payload. Alert Sysmon 1 (dòng lệnh `-EncodedCommand`) có thể cho kết luận khác. Kết luận nào cũng là kết quả thật; nói đúng như màn hình hiện, không chỉnh.
+- Với `encoded_command`, payload chỉ giải mã một chuỗi vô hại. Trên alert 4104 của biến thể này (thử 21:30), DeepSeek trả `needs_context`, mức `medium`, ATT&CK `T1059.001, T1027`, với lý do không thấy tải hay chạy payload. Trên alert Sysmon 1 (thử 23:20), DeepSeek trả `true_positive`, mức `high`, cùng hai kỹ thuật, dựa vào dòng lệnh `-EncodedCommand` và tiến trình chạy quyền cao. Hai alert của cùng một lần tấn công có thể có kết luận khác nhau; đó là điều nên nói khi quay nếu cả hai cùng hiện. Kết luận nào cũng là kết quả thật; nói đúng như màn hình hiện, không chỉnh.
 - Không nói đây là luồng vận hành đã nghiệm thu: lịch chạy của saved search vẫn là bản nháp, chỉ bật cho buổi quay (xem `docs/limitations.md`).
 
 ### Cảnh 3 (bản lấy alert thủ công, dự phòng) · 0:40–1:20 · Tấn công thật trên VM, triage trên host (thêm ngày 09/12)

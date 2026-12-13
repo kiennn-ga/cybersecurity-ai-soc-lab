@@ -8,7 +8,7 @@
 >
 > Hai nhánh được so sánh qua ba vòng đánh giá. Mỗi vòng có tập kiểm tra mới, và nhãn cùng tiêu chí được chốt trước khi chạy.
 
-**Trạng thái (08/12/2026):** đã xong lab, 4 luật phát hiện, dịch vụ triage, và ba vòng đánh giá (tuần 8, 9, 10). Đang ở tuần 11: đóng gói và tài liệu.
+**Trạng thái (13/12/2026):** đã xong lab, 4 luật phát hiện, dịch vụ triage, ba vòng đánh giá (tuần 8, 9, 10) và đóng gói (tuần 11): kiểm chứng trên Splunk Attack Data, demo thời gian thực, slide, video và báo cáo cuối.
 
 > ⚠️ **Chỉ dùng trong lab cô lập của chính bạn.** Các kịch bản tấn công trong repo phục vụ học tập và kiểm thử phát hiện. Không chạy với hệ thống, mạng hoặc tài khoản không thuộc quyền sở hữu của bạn. Xem [SECURITY.md](SECURITY.md).
 
@@ -85,7 +85,8 @@ Tổng hợp: [baseline-comparison.md](docs/baseline-comparison.md) mục 4. Bá
 Chạy offline, không cần Splunk, VM hay khóa API:
 
 ```powershell
-python -m pip install -r ai-service/requirements.txt
+python -m pip install -r requirements.txt                          # cùng nội dung với ai-service/requirements.txt
+python -B -m unittest discover -s tests -p "test_*.py"             # toàn bộ test (761, đạt trên Linux/WSL như CI)
 python -B -m unittest discover -s tests -p "test_week[6-9]_*.py"   # triage, ngữ cảnh, đánh giá
 python -B -m unittest discover -s tests -p "test_week10_*.py"      # bước gộp, holdout 3
 python -m unittest tests.test_webhook_echo tests.test_splunk_app   # receiver và gói Splunk app
@@ -99,6 +100,13 @@ python -B .\tools\export_week7_demo.py                             # demo bật/
 
   Compose dùng hai volume external, `splunk-lab_splunk_var` và `splunk-lab_splunk_etc`. **Trên máy mới, tạo chúng trước** bằng `docker volume create splunk-lab_splunk_var` và `docker volume create splunk-lab_splunk_etc`. Để cài app `soc_lab` (mặc định tắt), chép thư mục `splunk-config/apps/soc_lab` vào `/opt/splunk/etc/apps/` của container, rồi khởi động lại container. Đường log từ VM được cài theo [hồ sơ tuần 5](docs/week5-acceptance-summary.md). Các bước đã kiểm trên clone sạch: [week11-day4](docs/week11-day4.md).
 - **Chạy dịch vụ triage:** `python -m uvicorn main:app --app-dir ai-service --host 127.0.0.1 --port 8001`. Dịch vụ đọc cấu hình từ biến môi trường, không tự đọc `.env`. Không dùng cổng 8000, vì Splunk Web đã chiếm.
+- **Demo thời gian thực** (tấn công trên VM → Splunk tự đẩy alert → nhánh A và nhánh B' chạy song song):
+  1. Terminal 1, bật receiver và để chạy: `python -B tools/demo_realtime_receiver.py --llm mock` (tập dượt, không gửi gì ra ngoài) hoặc `--llm deepseek` (cần `DEEPSEEK_API_KEY` và tài khoản Splunk chỉ đọc trong `.env`). Receiver nghe ở `http://127.0.0.1:8766/webhook`.
+  2. Terminal 2, bật lịch chạy và webhook cho luật cần demo: `python -B tools/demo_realtime_splunk.py enable` (mặc định PS-001; luật khác dùng `--rules CD-001` …). Lệnh hỏi mật khẩu admin Splunk, không lưu.
+  3. Trên WIN10, trong `attacks\powershell`, mở PowerShell mới rồi chạy `.\run.ps1 -Variant encoded_command`. Khoảng một phút sau, terminal 1 in bảng so sánh A | B' và báo cáo B'. File so sánh của phiên nằm ở `.local/demo-realtime/so-sanh-<giờ>.md`.
+  4. Xong thì tắt: `python -B tools/demo_realtime_splunk.py disable --rules all`, rồi Ctrl+C ở terminal 1.
+
+  Chi tiết và kết quả buổi quay ngày 13/12: [week11-day5-video.md](docs/week11-day5-video.md).
 - **Chạy đánh giá:**
   - dựng alert: `evaluation/build_alert_set.py`;
   - chạy các nhánh: `evaluation/run_triage_eval.py`;
@@ -124,8 +132,7 @@ python -B .\tools\export_week7_demo.py                             # demo bật/
 - **LLM chưa đủ an toàn để tự động đóng cảnh báo.** Kết quả "Cải thiện" của tuần 10 chỉ đúng cho một kiểu ca. Chưa thử attack có đối tượng trông giống việc quản trị.
 - **Một số phần chưa nghiệm thu:**
   - saved search tự chạy theo lịch và tự bù lượt bị lỡ;
-  - lateral movement (ngoài phạm vi bản đầu);
-  - dựng lại từ clone sạch (tuần 11).
+  - lateral movement (ngoài phạm vi bản đầu).
 
 Đầy đủ: [limitations.md](docs/limitations.md).
 
@@ -137,7 +144,7 @@ python -B .\tools\export_week7_demo.py                             # demo bật/
 | Phát hiện | 3–5 | SPL, dữ liệu benign, alert + webhook | Xong |
 | Triage | 6–7 | Dịch vụ triage, baseline, ngữ cảnh Splunk | Xong |
 | Đánh giá | 8–10 | Ba vòng đánh giá, kiểm chứng ngoài lab | Xong |
-| Đóng gói | 11 | Tài liệu, dựng lại từ clone sạch, demo, báo cáo cuối | Đang làm |
+| Đóng gói | 11 | Tài liệu, dựng lại từ clone sạch, demo, báo cáo cuối | Xong |
 
 Kế hoạch: [ke-hoach-tuan-10-11.md](docs/ke-hoach-tuan-10-11.md). Nhật ký: [devlog.md](docs/devlog.md).
 

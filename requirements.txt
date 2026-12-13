@@ -1,0 +1,3 @@
+# Cài đặt từ thư mục gốc: python -m pip install -r requirements.txt
+# Danh sách gốc nằm ở ai-service/requirements.txt (CI cài từ file đó).
+-r ai-service/requirements.txt
